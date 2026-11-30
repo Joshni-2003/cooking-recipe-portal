@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { recipes } from '../data/recipes';
 import { useFavorites } from '../context/FavoritesContext';
 import RecipeCard from '../components/RecipeCard';
+import favoritesHeroImage from '../assets/favorites-hero.png';
 import './Favorites.css';
 
 // Load approved user-submitted recipes safely.
@@ -171,7 +172,9 @@ function Favorites() {
     return (
         <div className="favorites-page">
 
+            {/* Favorites Hero Section */}
             <section className="favorites-hero">
+
                 <div className="favorites-hero-content">
 
                     <span className="favorites-eyebrow">
@@ -190,6 +193,7 @@ function Favorites() {
                     </p>
 
                     <div className="favorites-hero-stats">
+
                         <div>
                             <strong>{favoriteRecipes.length}</strong>
                             <span>Saved Recipes</span>
@@ -201,25 +205,31 @@ function Favorites() {
                             <strong>♥</strong>
                             <span>Made with Love</span>
                         </div>
+
                     </div>
                 </div>
 
                 <div className="favorites-hero-image">
+
                     <img
-                        src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=90"
-                        alt="A delicious collection of food"
+                        src={favoritesHeroImage}
+                        alt="Delicious food"
                     />
 
                     <div className="favorites-image-note">
                         <span>♥</span>
                         Your kitchen favourites
                     </div>
+
                 </div>
+
             </section>
 
+            {/* Favorites Content Section */}
             <section className="favorites-content">
 
                 <div className="favorites-heading">
+
                     <div>
                         <span className="favorites-section-label">
                             YOUR COLLECTION
@@ -239,11 +249,14 @@ function Favorites() {
                         Explore More Recipes
                         <span>→</span>
                     </Link>
+
                 </div>
 
+                {/* Loading State */}
                 {favoritesLoading ? (
 
                     <div className="empty-favorites">
+
                         <div className="empty-favorites-icon">♡</div>
 
                         <h2>Loading your favorites...</h2>
@@ -251,11 +264,14 @@ function Favorites() {
                         <p>
                             Please wait while your saved recipes load.
                         </p>
+
                     </div>
 
                 ) : favoriteRecipes.length === 0 ? (
 
+                    /* Empty Favorites State */
                     <div className="empty-favorites">
+
                         <div className="empty-favorites-icon">♡</div>
 
                         <span className="favorites-section-label">
@@ -276,10 +292,12 @@ function Favorites() {
                             Explore Recipes
                             <span>→</span>
                         </Link>
+
                     </div>
 
                 ) : (
 
+                    /* Favorite Recipe Cards */
                     <>
                         <div className="favorites-result-count">
                             Showing <strong>{favoriteRecipes.length}</strong>
@@ -291,18 +309,21 @@ function Favorites() {
                         </div>
 
                         <div className="recipe-grid favorites-recipe-grid">
+
                             {favoriteRecipes.map(recipe => (
                                 <RecipeCard
                                     key={recipe.routeId || recipe.id}
                                     recipe={recipe}
                                 />
                             ))}
+
                         </div>
                     </>
 
                 )}
 
             </section>
+
         </div>
     );
 }

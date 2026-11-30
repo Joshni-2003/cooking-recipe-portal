@@ -3,6 +3,7 @@ import './Register.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { registerUser } from '../services/portalApi';
+import registerFoodImage from '../assets/RegisterFood.jpg';
 
 function Register() {
     const navigate = useNavigate();
@@ -117,18 +118,19 @@ function Register() {
     }
 
     return (
-        <div className="register-page">
+        <main className="register-page">
 
-            <div className="register-decoration decoration-one"></div>
-            <div className="register-decoration decoration-two"></div>
+            <div className="register-decoration register-decoration-one"></div>
+            <div className="register-decoration register-decoration-two"></div>
 
             <div className="register-container">
 
-                {/* LEFT HERO SECTION */}
+                {/* LEFT IMAGE AND INTRODUCTION */}
+
                 <section className="register-left">
 
                     <Link to="/" className="register-brand">
-                        <span className="register-brand-icon">♨</span>
+                        <span className="register-brand-mark">R</span>
 
                         <span className="register-brand-name">
                             Cooking
@@ -139,93 +141,106 @@ function Register() {
                     <div className="register-left-content">
 
                         <span className="register-eyebrow">
-                            WELCOME TO OUR FOOD COMMUNITY
+                            A COMMUNITY MADE FOR FOOD LOVERS
                         </span>
 
                         <h1>
-                            Create Memories,
-                            <span>Share Flavours!</span>
+                            Your Kitchen.
+                            <span>Your Creativity.</span>
+                            Your Story.
                         </h1>
 
                         <p className="register-description">
-                            Join our food-loving community and discover
-                            delicious recipes, share your cooking skills
-                            and inspire people around the world.
+                            Discover wonderful recipes, save the dishes you
+                            love and share your own cooking creations with
+                            a community that celebrates good food.
                         </p>
 
-                        {/* FEATURES */}
                         <div className="register-features">
 
                             <div className="register-feature">
-                                <div className="register-feature-icon">♨</div>
-                                <span>
-                                    Explore<br />Recipes
-                                </span>
+                                <span className="register-feature-number">01</span>
+                                <div>
+                                    <strong>Discover</strong>
+                                    <span>Explore recipes</span>
+                                </div>
                             </div>
 
                             <div className="register-feature">
-                                <div className="register-feature-icon">♡</div>
-                                <span>
-                                    Save Your<br />Favorites
-                                </span>
+                                <span className="register-feature-number">02</span>
+                                <div>
+                                    <strong>Collect</strong>
+                                    <span>Save favourites</span>
+                                </div>
                             </div>
 
                             <div className="register-feature">
-                                <div className="register-feature-icon">♣</div>
-                                <span>
-                                    Join Our<br />Community
-                                </span>
+                                <span className="register-feature-number">03</span>
+                                <div>
+                                    <strong>Share</strong>
+                                    <span>Inspire others</span>
+                                </div>
                             </div>
 
                         </div>
+
                     </div>
 
-                    {/* FOOD IMAGE */}
                     <div className="register-food-image">
 
                         <img
-                            src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=1200&auto=format&fit=crop&q=85"
-                            alt="Fresh and colorful healthy food"
+                            src={registerFoodImage}
+                            alt="Fresh and colorful food served beautifully"
                             className="register-food-photo"
                         />
 
                         <div className="register-image-caption">
-                            <span>Made with love ❤️</span>
-                            <h3>Cook it. Share it. Inspire someone.</h3>
+                            <span>THE JOY OF COOKING</span>
+                            <h3>Every great dish begins with inspiration.</h3>
                         </div>
 
                     </div>
 
                     <p className="register-left-footer">
-                        Every recipe tells a beautiful story.
+                        Every recipe has a story. Make yours part of ours.
                     </p>
 
                 </section>
 
-                {/* RIGHT REGISTRATION SECTION */}
+                {/* RIGHT REGISTRATION FORM */}
+
                 <section className="register-right">
 
                     <div className="register-top-text">
-                        Cook <span>•</span> Share <span>•</span> Inspire
+                        <Link to="/">Home</Link>
+                        <span className="register-top-divider">/</span>
+                        <span>Create Account</span>
                     </div>
 
                     <div className="register-card">
 
-                        <div className="register-card-logo">
-                            ♨
-                        </div>
+                        <div className="register-card-heading">
 
-                        <div className="register-heading">
-                            <h2>Create Account!</h2>
+                            <span className="register-card-eyebrow">
+                                YOUR FOOD JOURNEY STARTS HERE
+                            </span>
+
+                            <h2>
+                                Create Your
+                                <span>Account</span>
+                            </h2>
+
                             <p>
-                                Join our community and start your
-                                culinary journey.
+                                Join our community and bring your
+                                favourite recipes to life.
                             </p>
+
                         </div>
 
                         <form onSubmit={handleSubmit} noValidate>
 
                             {/* FULL NAME */}
+
                             <div className="register-field">
 
                                 <label htmlFor="register-name">
@@ -234,7 +249,7 @@ function Register() {
 
                                 <div className={`register-input-wrapper ${errors.name ? 'input-error' : ''}`}>
 
-                                    <span className="register-input-icon">♟</span>
+                                    <span className="register-input-icon">A</span>
 
                                     <input
                                         id="register-name"
@@ -245,12 +260,17 @@ function Register() {
                                         onChange={handleChange}
                                         autoComplete="name"
                                         aria-invalid={Boolean(errors.name)}
+                                        aria-describedby={errors.name ? 'register-name-error' : undefined}
                                     />
 
                                 </div>
 
                                 {errors.name && (
-                                    <span className="register-error" role="alert">
+                                    <span
+                                        className="register-error"
+                                        id="register-name-error"
+                                        role="alert"
+                                    >
                                         {errors.name}
                                     </span>
                                 )}
@@ -258,6 +278,7 @@ function Register() {
                             </div>
 
                             {/* EMAIL */}
+
                             <div className="register-field">
 
                                 <label htmlFor="register-email">
@@ -266,23 +287,28 @@ function Register() {
 
                                 <div className={`register-input-wrapper ${errors.email ? 'input-error' : ''}`}>
 
-                                    <span className="register-input-icon">✉</span>
+                                    <span className="register-input-icon">@</span>
 
                                     <input
                                         id="register-email"
                                         type="email"
                                         name="email"
-                                        placeholder="Enter your email"
+                                        placeholder="Enter your email address"
                                         value={formData.email}
                                         onChange={handleChange}
                                         autoComplete="email"
                                         aria-invalid={Boolean(errors.email)}
+                                        aria-describedby={errors.email ? 'register-email-error' : undefined}
                                     />
 
                                 </div>
 
                                 {errors.email && (
-                                    <span className="register-error" role="alert">
+                                    <span
+                                        className="register-error"
+                                        id="register-email-error"
+                                        role="alert"
+                                    >
                                         {errors.email}
                                     </span>
                                 )}
@@ -290,6 +316,7 @@ function Register() {
                             </div>
 
                             {/* PASSWORD */}
+
                             <div className="register-field">
 
                                 <label htmlFor="register-password">
@@ -298,7 +325,7 @@ function Register() {
 
                                 <div className={`register-input-wrapper ${errors.password ? 'input-error' : ''}`}>
 
-                                    <span className="register-input-icon">🔒</span>
+                                    <span className="register-input-icon">P</span>
 
                                     <input
                                         id="register-password"
@@ -309,12 +336,14 @@ function Register() {
                                         onChange={handleChange}
                                         autoComplete="new-password"
                                         aria-invalid={Boolean(errors.password)}
+                                        aria-describedby={errors.password ? 'register-password-error' : undefined}
                                     />
 
                                     <button
                                         type="button"
                                         className="register-password-toggle"
-                                        onClick={() => setShowPassword(!showPassword)}
+                                        onClick={() => setShowPassword(prev => !prev)}
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
                                     >
                                         {showPassword ? 'Hide' : 'Show'}
                                     </button>
@@ -322,7 +351,11 @@ function Register() {
                                 </div>
 
                                 {errors.password && (
-                                    <span className="register-error" role="alert">
+                                    <span
+                                        className="register-error"
+                                        id="register-password-error"
+                                        role="alert"
+                                    >
                                         {errors.password}
                                     </span>
                                 )}
@@ -330,6 +363,7 @@ function Register() {
                             </div>
 
                             {/* CONFIRM PASSWORD */}
+
                             <div className="register-field">
 
                                 <label htmlFor="confirm-password">
@@ -338,23 +372,25 @@ function Register() {
 
                                 <div className={`register-input-wrapper ${errors.confirmPassword ? 'input-error' : ''}`}>
 
-                                    <span className="register-input-icon">🔒</span>
+                                    <span className="register-input-icon">P</span>
 
                                     <input
                                         id="confirm-password"
                                         type={showConfirmPassword ? 'text' : 'password'}
                                         name="confirmPassword"
-                                        placeholder="Confirm your password"
+                                        placeholder="Enter your password again"
                                         value={formData.confirmPassword}
                                         onChange={handleChange}
                                         autoComplete="new-password"
                                         aria-invalid={Boolean(errors.confirmPassword)}
+                                        aria-describedby={errors.confirmPassword ? 'register-confirm-error' : undefined}
                                     />
 
                                     <button
                                         type="button"
                                         className="register-password-toggle"
-                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        onClick={() => setShowConfirmPassword(prev => !prev)}
+                                        aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                                     >
                                         {showConfirmPassword ? 'Hide' : 'Show'}
                                     </button>
@@ -362,23 +398,26 @@ function Register() {
                                 </div>
 
                                 {errors.confirmPassword && (
-                                    <span className="register-error" role="alert">
+                                    <span
+                                        className="register-error"
+                                        id="register-confirm-error"
+                                        role="alert"
+                                    >
                                         {errors.confirmPassword}
                                     </span>
                                 )}
 
                             </div>
 
-                            {/* PASSWORD VISIBILITY CHECKBOXES */}
+                            {/* PASSWORD VISIBILITY */}
+
                             <div className="register-password-options">
 
                                 <label>
                                     <input
                                         type="checkbox"
                                         checked={showPassword}
-                                        onChange={(e) =>
-                                            setShowPassword(e.target.checked)
-                                        }
+                                        onChange={e => setShowPassword(e.target.checked)}
                                     />
                                     Show Password
                                 </label>
@@ -387,16 +426,15 @@ function Register() {
                                     <input
                                         type="checkbox"
                                         checked={showConfirmPassword}
-                                        onChange={(e) =>
-                                            setShowConfirmPassword(e.target.checked)
-                                        }
+                                        onChange={e => setShowConfirmPassword(e.target.checked)}
                                     />
                                     Show Confirm Password
                                 </label>
 
                             </div>
 
-                            {/* REGISTER BUTTON */}
+                            {/* SUBMIT BUTTON */}
+
                             <button
                                 type="submit"
                                 className="register-submit-btn"
@@ -404,37 +442,34 @@ function Register() {
                             >
                                 {isLoading
                                     ? 'Creating Account...'
-                                    : 'Create Account →'}
+                                    : 'Create My Account'}
+                                <span aria-hidden="true">→</span>
                             </button>
 
-                            {/* SUCCESS / ERROR MESSAGE */}
                             {success && (
-                                <p className="register-success" role="status">
+                                <p
+                                    className="register-success"
+                                    role="status"
+                                >
                                     {success}
                                 </p>
                             )}
 
                         </form>
 
-                        {/* DIVIDER */}
                         <div className="register-divider">
                             <span></span>
-                            <p>Welcome to our kitchen</p>
+                            <p>WELCOME TO OUR KITCHEN</p>
                             <span></span>
                         </div>
 
-                        {/* LOGIN LINK */}
                         <div className="register-login-link">
                             <p>Already have an account?</p>
-
-                            <Link to="/login">
-                                Login Now →
-                            </Link>
+                            <Link to="/login">Sign In</Link>
                         </div>
 
-                        {/* FOOTER */}
                         <p className="register-bottom-text">
-                            © 2026 Cooking Recipe Portal. Made with love ❤️
+                            © 2026 Cooking Recipe Portal
                         </p>
 
                     </div>
@@ -443,7 +478,7 @@ function Register() {
 
             </div>
 
-        </div>
+        </main>
     );
 }
 

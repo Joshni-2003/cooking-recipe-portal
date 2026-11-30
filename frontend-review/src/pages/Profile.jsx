@@ -8,6 +8,12 @@ import {
     getMyProfile,
     updateMyProfile
 } from '../services/portalApi';
+import loginFoodImage from '../assets/LoginFood.jpg';
+import biryaniImage from '../assets/Biryani.png';
+import chocolateCakeImage from '../assets/ChocolateCake.jpg';
+import paneerImage from '../assets/PaneerButterMasala.jpg';
+import dosaImage from '../assets/MasalaDosa.jpg';
+
 
 const defaultProfile = {
     name: '',
@@ -24,31 +30,31 @@ const favoriteRecipes = [
         id: 1,
         name: 'Vegetable Biryani',
         rating: '4.8',
-        image: 'https://images.unsplash.com/photo-1563379091339-03246963d96a?w=600&auto=format&fit=crop&q=85'
+        image: biryaniImage
     },
     {
         id: 2,
         name: 'Chocolate Cake',
         rating: '4.9',
-        image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600&auto=format&fit=crop&q=85'
+         image: chocolateCakeImage
     },
     {
         id: 3,
         name: 'Paneer Butter Masala',
         rating: '4.8',
-        image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600&auto=format&fit=crop&q=85'
+        image: paneerImage
+
     },
     {
         id: 4,
         name: 'Masala Dosa',
         rating: '4.7',
-        image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?w=600&auto=format&fit=crop&q=85'
+        image: dosaImage
     }
 ];
 
 
-const heroImage =
-    'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=1800&auto=format&fit=crop&q=90';
+const heroImage = loginFoodImage;
 
 
 // Load favorite count

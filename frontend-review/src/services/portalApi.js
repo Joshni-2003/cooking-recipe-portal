@@ -57,6 +57,9 @@ export const deleteUser = (id) =>
 export const getRecipes = (params = {}) =>
     apiRequest(`/recipes${toQueryString(params)}`);
 
+export const getAllAdminRecipes = () =>
+    apiRequest("/recipes/admin/all");
+
 export const getRecipe = (id) =>
     apiRequest(`/recipes/${id}`);
 
@@ -304,6 +307,7 @@ export const getReviewReports = () =>
 
 export const resolveReport = (id) =>
     apiRequest(`/reports/${id}/resolve`, { method: "PUT" });
+
 export const updateReportStatus = (id, status) =>
     apiRequest(
         `/reports/${id}/status${toQueryString({ status })}`,
@@ -332,6 +336,7 @@ export const getAdminAnalytics = () =>
 export const getAuditLogs = () =>
     apiRequest("/audit-logs/");
 
+
 // ==========================================
 // NOTIFICATIONS
 // ==========================================
@@ -355,13 +360,11 @@ export const markAllNotificationsAsRead = () =>
     );
 
 
-
 // ==========================================
 // IMAGE UPLOAD
 // ==========================================
 
 export async function uploadRecipeImage(file) {
-
     const form = new FormData();
 
     form.append("file", file);

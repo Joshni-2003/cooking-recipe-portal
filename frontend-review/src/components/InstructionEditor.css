@@ -1,159 +1,260 @@
 
-/* Instruction Editor */
-
 .instruction-editor {
     width: 100%;
-    margin: 25px 0;
-    padding: 25px;
-    background: #fffaf4;
-    border: 1px solid #eee4da;
-    border-radius: 18px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
 }
 
-/* Heading */
-
-.instruction-editor h3 {
-    font-family: Georgia, serif;
-    font-size: 23px;
-    font-weight: 700;
-    color: #302a24;
-    margin: 0 0 22px;
-}
-
-/* Instruction row */
-
-.instruction-row {
-    position: relative;
+.instruction-editor-heading {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     gap: 12px;
     margin-bottom: 18px;
-    padding: 20px;
-    background: #ffffff;
-    border: 1px solid #eee5dc;
-    border-radius: 14px;
-    transition: all 0.25s ease;
+}
+
+.instruction-editor-heading h3 {
+    margin: 0 0 6px;
+    color: #54280f;
+    font-family: Georgia, serif;
+    font-size: 21px;
+    font-weight: 600;
+}
+
+.instruction-editor-heading p {
+    margin: 0;
+    color: #927c6b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.instruction-count {
+    flex-shrink: 0;
+    padding: 8px 12px;
+    border: 1px solid #f0d5c1;
+    border-radius: 30px;
+    background: #fff0df;
+    color: #bd460c;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.instruction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.instruction-row {
+    display: grid;
+    grid-template-columns: 43px minmax(0, 1fr);
+    align-items: start;
+    gap: 13px;
+    padding: 16px;
+    background: white;
+    border: 1px solid #f0dfd0;
+    border-radius: 12px;
+    transition: 0.2s ease;
 }
 
 .instruction-row:hover {
-    border-color: #efc2a9;
-    box-shadow: 0 6px 17px rgba(60, 42, 27, 0.05);
+    border-color: #e6b18d;
+    box-shadow: 0 4px 12px rgba(80, 45, 20, 0.04);
 }
 
-/* Step label */
-
-.instruction-row label {
-    display: inline-flex;
+.instruction-step-number {
+    display: flex;
     align-items: center;
-    width: fit-content;
-    padding: 7px 14px;
-    border-radius: 20px;
-    background: #fff0e7;
-    color: #d96835;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #f2d1bd;
+    border-radius: 11px;
+    background: #fff0e6;
+    color: #c96336;
+}
+
+.instruction-step-number span {
+    font-family: Georgia, serif;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.instruction-step-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 9px;
+}
+
+.instruction-step-content label {
+    color: #59463a;
     font-size: 12px;
     font-weight: 800;
-    letter-spacing: 0.5px;
 }
-
-/* Textarea */
 
 .instruction-row textarea {
     width: 100%;
-    min-height: 95px;
-    padding: 14px;
-    border: 1px solid #e8ddd2;
-    border-radius: 10px;
-    background: #fffaf6;
-    color: #302a24;
-    font-family: inherit;
-    font-size: 13px;
-    line-height: 1.8;
-    resize: vertical;
+    min-height: 110px;
+    padding: 13px;
+    border: 1px solid #e9ded4;
+    border-radius: 9px;
     outline: none;
-    transition: all 0.25s ease;
+    background: #fffaf6;
+    color: #392b23;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.7;
+    resize: vertical;
+    transition: 0.2s ease;
 }
 
 .instruction-row textarea::placeholder {
-    color: #a49a90;
+    color: #ad9f94;
 }
 
 .instruction-row textarea:focus {
-    border-color: #e47743;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(228, 119, 67, 0.12);
+    border-color: #e85c0c;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(232, 92, 12, 0.08);
 }
 
-/* Delete button */
+.instruction-row-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.instruction-helper-text {
+    color: #a09186;
+    font-size: 10px;
+    line-height: 1.5;
+}
 
 .remove-instruction-btn {
-    align-self: flex-end;
-    padding: 10px 17px;
-    border: 1px solid #f0d8cd;
-    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex-shrink: 0;
+    min-height: 37px;
+    padding: 0 11px;
+    border: 1px solid #f0d7cc;
+    border-radius: 8px;
     background: #fff3ee;
-    color: #c65d3a;
-    font-size: 12px;
-    font-weight: 700;
+    color: #bd5c3b;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 750;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: 0.2s ease;
+}
+
+.remove-instruction-btn span:first-child {
+    font-size: 17px;
 }
 
 .remove-instruction-btn:hover {
-    background: #c95e2d;
-    border-color: #c95e2d;
-    color: #ffffff;
-    transform: translateY(-2px);
+    border-color: #c75e38;
+    background: #c75e38;
+    color: white;
 }
-
-/* Add step button */
 
 .add-instruction-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 13px 21px;
-    margin-top: 5px;
-    border: 1px dashed #e47743;
-    border-radius: 10px;
-    background: #fff0e7;
-    color: #d96835;
-    font-size: 13px;
+    gap: 8px;
+    min-height: 43px;
+    margin-top: 14px;
+    padding: 0 18px;
+    border: 1px dashed #df895f;
+    border-radius: 9px;
+    background: #fff1e8;
+    color: #c96336;
+    font-family: inherit;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: 0.2s ease;
+}
+
+.add-instruction-btn span {
+    font-size: 19px;
 }
 
 .add-instruction-btn:hover {
-    background: #e47743;
     border-style: solid;
-    color: #ffffff;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 15px rgba(228, 119, 67, 0.16);
+    border-color: #d66d3e;
+    background: #d66d3e;
+    color: white;
+    transform: translateY(-1px);
 }
 
-/* Mobile responsive */
+.remove-instruction-btn:focus-visible,
+.add-instruction-btn:focus-visible {
+    outline: 3px solid rgba(223, 120, 69, 0.25);
+    outline-offset: 3px;
+}
 
-@media (max-width: 600px) {
-    .instruction-editor {
-        padding: 17px;
+@media (max-width: 750px) {
+    .instruction-row {
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 11px;
+        padding: 14px;
     }
 
-    .instruction-editor h3 {
-        font-size: 20px;
+    .instruction-step-number {
+        width: 38px;
+        height: 38px;
+    }
+
+    .instruction-row-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .remove-instruction-btn {
+        align-self: flex-end;
+    }
+}
+
+@media (max-width: 550px) {
+    .instruction-editor-heading {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .instruction-row {
-        padding: 14px;
-        gap: 10px;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .instruction-step-number {
+        width: 38px;
+        height: 38px;
     }
 
     .instruction-row textarea {
-        min-height: 110px;
-        font-size: 12px;
+        min-height: 120px;
     }
 
     .remove-instruction-btn,
     .add-instruction-btn {
         width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .instruction-row,
+    .instruction-row textarea,
+    .remove-instruction-btn,
+    .add-instruction-btn {
+        transition: none;
     }
 }

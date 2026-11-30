@@ -1,39 +1,32 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
 import { recipes as exploreRecipes } from '../data/recipes';
 import './MyRecipes.css';
 
+import heroImage from '../assets/MyRecipesHero.jpg';
+import biryaniImage from '../assets/Biryani.png';
+import dosaImage from '../assets/MasalaDosa.jpg';
+import cakeImage from '../assets/ChocolateCake.jpg';
+import paneerImage from '../assets/PaneerButterMasala.jpg';
+import mangoImage from '../assets/MangoLassi.jpg';
+import chickenImage from '../assets/ButterChicken.jpg';
+
 const dietaryOptions = [
-    'Vegetarian',
-    'Vegan',
-    'Gluten-Free',
-    'Dairy-Free',
-    'Non-Vegetarian'
+    'Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free', 'Non-Vegetarian'
 ];
 
 const allergenOptions = [
-    'Milk',
-    'Peanuts',
-    'Tree Nuts',
-    'Soy',
-    'Wheat',
-    'Eggs',
-    'Fish',
-    'Shellfish'
+    'Milk', 'Peanuts', 'Tree Nuts', 'Soy',
+    'Wheat', 'Eggs', 'Fish', 'Shellfish'
 ];
 
 function isValidImage(image) {
-    return (
-        typeof image === 'string' &&
-        (
-            image.startsWith('data:image/') ||
-            image.startsWith('http://') ||
-            image.startsWith('https://')
-        )
-    );
+    return typeof image === 'string' &&
+        (image.startsWith('data:image/') ||
+         image.startsWith('http://') ||
+         image.startsWith('https://'));
 }
 
 function getRecipeImage(recipe) {
@@ -42,55 +35,32 @@ function getRecipeImage(recipe) {
     const recipeName = (recipe.name || '').trim().toLowerCase();
 
     const exploreRecipe = exploreRecipes.find(
-        (item) =>
-            (item.name || '').trim().toLowerCase() === recipeName
+        item => (item.name || '').trim().toLowerCase() === recipeName
     );
 
     if (exploreRecipe && isValidImage(exploreRecipe.image)) {
         return exploreRecipe.image;
     }
 
-    if (isValidImage(recipe.image)) {
-        return recipe.image;
-    }
+    if (isValidImage(recipe.image)) return recipe.image;
 
     const imageOptions = [
-        {
-            keywords: ['biryani'],
-            image: 'https://images.unsplash.com/photo-1563379091339-03246963d51a?auto=format&fit=crop&w=700&q=85'
-        },
-        {
-            keywords: ['dosa'],
-            image: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=700&q=85'
-        },
-        {
-            keywords: ['cake', 'brownie'],
-            image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=700&q=85'
-        },
-        {
-            keywords: ['paneer'],
-            image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=700&q=85'
-        },
-        {
-            keywords: ['mango', 'ice cream'],
-            image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85'
-        },
-        {
-            keywords: ['chicken'],
-            image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=700&q=85'
-        }
+        { keywords: ['biryani'], image: biryaniImage },
+        { keywords: ['dosa'], image: dosaImage },
+        { keywords: ['cake', 'brownie'], image: cakeImage },
+        { keywords: ['paneer'], image: paneerImage },
+        { keywords: ['mango', 'ice cream'], image: mangoImage },
+        { keywords: ['chicken'], image: chickenImage }
     ];
 
-    const matchedImage = imageOptions.find((option) =>
-        option.keywords.some((keyword) => recipeName.includes(keyword))
+    const matched = imageOptions.find(option =>
+        option.keywords.some(keyword => recipeName.includes(keyword))
     );
 
-    return matchedImage?.image || '';
+    return matched?.image || '';
 }
 
 function MyRecipes() {
-    const { user } = useAuth();
-
     const [myRecipes, setMyRecipes] = useState([]);
     const [categories, setCategories] = useState([]);
     const [filter, setFilter] = useState('All');
@@ -99,10 +69,8 @@ function MyRecipes() {
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
 
-    // Reference to the edit form
     const editFormRef = useRef(null);
 
-    // Scroll to the edit form whenever a recipe is selected
     useEffect(() => {
         if (editingRecipe && editFormRef.current) {
             editFormRef.current.scrollIntoView({
@@ -112,7 +80,6 @@ function MyRecipes() {
         }
     }, [editingRecipe]);
 
-    // Load recipes from backend
     async function loadRecipes() {
         try {
             setIsLoading(true);
@@ -123,22 +90,19 @@ function MyRecipes() {
             ]);
 
             const recipeData = Array.isArray(recipeResponse)
-                ? recipeResponse
-                : recipeResponse?.items || [];
+                ? recipeResponse : recipeResponse?.items || [];
 
             const categoryData = Array.isArray(categoryResponse)
-                ? categoryResponse
-                : categoryResponse?.items || [];
+                ? categoryResponse : categoryResponse?.items || [];
 
             setCategories(categoryData);
 
-            const formattedRecipes = recipeData.map((recipe) => ({
+            const formattedRecipes = recipeData.map(recipe => ({
                 id: recipe.id,
                 name: recipe.title,
-                category:
-                    categoryData.find(
-                        (category) => category.id === recipe.category_id
-                    )?.name || 'Unknown',
+                category: categoryData.find(
+                    category => category.id === recipe.category_id
+                )?.name || 'Unknown',
                 category_id: recipe.category_id,
                 status: {
                     published: 'Approved',
@@ -147,14 +111,12 @@ function MyRecipes() {
                     rejected: 'Rejected'
                 }[recipe.status] || recipe.status,
                 description: recipe.description || '',
-                cookingTime:
-                    recipe.cook_time_minutes ||
-                    recipe.prep_time_minutes ||
-                    '',
+                cookingTime: recipe.cook_time_minutes ||
+                    recipe.prep_time_minutes || '',
                 image: recipe.image_url || '',
                 dietaryTags: [],
                 allergens: [],
-                ingredients: (recipe.ingredients || []).map((item) => ({
+                ingredients: (recipe.ingredients || []).map(item => ({
                     name: item.ingredient_name,
                     quantity: item.quantity || '',
                     unit: item.unit || '',
@@ -162,11 +124,9 @@ function MyRecipes() {
                 })),
                 instructions: (recipe.steps || [])
                     .sort((a, b) => a.step_number - b.step_number)
-                    .map((step) => step.instruction),
-                reason:
-                    recipe.rejection_reason ||
-                    recipe.moderator_comments ||
-                    ''
+                    .map(step => step.instruction),
+                reason: recipe.rejection_reason ||
+                    recipe.moderator_comments || ''
             }));
 
             setMyRecipes(formattedRecipes);
@@ -181,36 +141,28 @@ function MyRecipes() {
         loadRecipes();
     }, []);
 
-    const filteredRecipes = myRecipes.filter((recipe) => {
-        if (filter === 'All') return true;
-        return recipe.status === filter;
-    });
+    const filteredRecipes = myRecipes.filter(recipe =>
+        filter === 'All' || recipe.status === filter
+    );
 
     const statusCounts = {
         All: myRecipes.length,
-        Draft: myRecipes.filter((recipe) => recipe.status === 'Draft').length,
-        Pending: myRecipes.filter((recipe) => recipe.status === 'Pending').length,
-        Approved: myRecipes.filter((recipe) => recipe.status === 'Approved').length,
-        Rejected: myRecipes.filter((recipe) => recipe.status === 'Rejected').length
+        Draft: myRecipes.filter(r => r.status === 'Draft').length,
+        Pending: myRecipes.filter(r => r.status === 'Pending').length,
+        Approved: myRecipes.filter(r => r.status === 'Approved').length,
+        Rejected: myRecipes.filter(r => r.status === 'Rejected').length
     };
 
-    // Delete recipe from backend
     async function deleteRecipe(id) {
-        const confirmDelete = window.confirm(
-            'Are you sure you want to delete this recipe?'
-        );
-
-        if (!confirmDelete) return;
+        if (!window.confirm('Are you sure you want to delete this recipe?')) {
+            return;
+        }
 
         try {
-            await apiRequest(`/recipes/${id}`, {
-                method: 'DELETE'
-            });
+            await apiRequest(`/recipes/${id}`, { method: 'DELETE' });
 
-            setMyRecipes((previousRecipes) =>
-                previousRecipes.filter(
-                    (recipe) => String(recipe.id) !== String(id)
-                )
+            setMyRecipes(previous =>
+                previous.filter(recipe => String(recipe.id) !== String(id))
             );
 
             setMessage('Recipe deleted successfully!');
@@ -219,34 +171,23 @@ function MyRecipes() {
         }
     }
 
-    // Open edit form for the selected recipe
     function handleEdit(recipe) {
         setEditingRecipe({
             ...recipe,
             cookingTime: recipe.cookingTime || recipe.time || '',
-            ingredients: (recipe.ingredients || []).map((item) =>
+            ingredients: (recipe.ingredients || []).map(item =>
                 typeof item === 'string'
-                    ? {
-                        name: item,
-                        quantity: '',
-                        unit: '',
-                        preparationNote: ''
-                    }
+                    ? { name: item, quantity: '', unit: '', preparationNote: '' }
                     : { ...item }
             ),
-            instructions: (recipe.instructions || []).map((step) =>
+            instructions: (recipe.instructions || []).map(step =>
                 typeof step === 'string'
-                    ? step
-                    : step.instruction || step.text || ''
+                    ? step : step.instruction || step.text || ''
             ),
             image: recipe.image || '',
             imageFile: null,
-            dietaryTags: Array.isArray(recipe.dietaryTags)
-                ? [...recipe.dietaryTags]
-                : [],
-            allergens: Array.isArray(recipe.allergens)
-                ? [...recipe.allergens]
-                : []
+            dietaryTags: [...(recipe.dietaryTags || [])],
+            allergens: [...(recipe.allergens || [])]
         });
 
         setMessage('');
@@ -255,49 +196,44 @@ function MyRecipes() {
     function handleChange(e) {
         const { name, value } = e.target;
 
-        setEditingRecipe((previous) => ({
+        setEditingRecipe(previous => ({
             ...previous,
             [name]: value
         }));
     }
 
     function handleDietaryChange(tag) {
-        setEditingRecipe((previous) => {
-            const currentTags = previous.dietaryTags || [];
+        setEditingRecipe(previous => {
+            const current = previous.dietaryTags || [];
 
             return {
                 ...previous,
-                dietaryTags: currentTags.includes(tag)
-                    ? currentTags.filter((item) => item !== tag)
-                    : [...currentTags, tag]
+                dietaryTags: current.includes(tag)
+                    ? current.filter(item => item !== tag)
+                    : [...current, tag]
             };
         });
     }
 
     function handleAllergenChange(allergen) {
-        setEditingRecipe((previous) => {
-            const currentAllergens = previous.allergens || [];
+        setEditingRecipe(previous => {
+            const current = previous.allergens || [];
 
             return {
                 ...previous,
-                allergens: currentAllergens.includes(allergen)
-                    ? currentAllergens.filter((item) => item !== allergen)
-                    : [...currentAllergens, allergen]
+                allergens: current.includes(allergen)
+                    ? current.filter(item => item !== allergen)
+                    : [...current, allergen]
             };
         });
     }
 
-    // Upload and preview recipe image
     function handleImageChange(e) {
         const file = e.target.files[0];
-
         if (!file) return;
 
         const allowedTypes = [
-            'image/jpeg',
-            'image/jpg',
-            'image/png',
-            'image/webp'
+            'image/jpeg', 'image/jpg', 'image/png', 'image/webp'
         ];
 
         if (!allowedTypes.includes(file.type)) {
@@ -315,12 +251,11 @@ function MyRecipes() {
         const reader = new FileReader();
 
         reader.onload = () => {
-            setEditingRecipe((previous) => ({
+            setEditingRecipe(previous => ({
                 ...previous,
                 image: reader.result,
                 imageFile: file
             }));
-
             setMessage('Image selected successfully!');
         };
 
@@ -333,7 +268,7 @@ function MyRecipes() {
     }
 
     function removeRecipeImage() {
-        setEditingRecipe((previous) => ({
+        setEditingRecipe(previous => ({
             ...previous,
             image: '',
             imageFile: null
@@ -342,115 +277,83 @@ function MyRecipes() {
         setMessage('Image removed. Save your changes to confirm.');
     }
 
-    // Ingredient editor functions
     function handleIngredientChange(index, field, value) {
-        setEditingRecipe((previous) => {
-            const updatedIngredients = [...previous.ingredients];
+        setEditingRecipe(previous => {
+            const updated = [...previous.ingredients];
+            updated[index] = { ...updated[index], [field]: value };
 
-            updatedIngredients[index] = {
-                ...updatedIngredients[index],
-                [field]: value
-            };
-
-            return {
-                ...previous,
-                ingredients: updatedIngredients
-            };
+            return { ...previous, ingredients: updated };
         });
     }
 
     function addIngredient() {
-        setEditingRecipe((previous) => ({
+        setEditingRecipe(previous => ({
             ...previous,
             ingredients: [
                 ...previous.ingredients,
-                {
-                    name: '',
-                    quantity: '',
-                    unit: '',
-                    preparationNote: ''
-                }
+                { name: '', quantity: '', unit: '', preparationNote: '' }
             ]
         }));
     }
 
     function deleteIngredient(index) {
-        setEditingRecipe((previous) => ({
+        setEditingRecipe(previous => ({
             ...previous,
-            ingredients: previous.ingredients.filter(
-                (_, i) => i !== index
-            )
+            ingredients: previous.ingredients.filter((_, i) => i !== index)
         }));
     }
 
     function moveIngredient(index, direction) {
-        setEditingRecipe((previous) => {
+        setEditingRecipe(previous => {
             const updated = [...previous.ingredients];
             const newIndex = index + direction;
 
-            if (newIndex < 0 || newIndex >= updated.length) {
-                return previous;
-            }
+            if (newIndex < 0 || newIndex >= updated.length) return previous;
 
             [updated[index], updated[newIndex]] =
                 [updated[newIndex], updated[index]];
 
-            return {
-                ...previous,
-                ingredients: updated
-            };
+            return { ...previous, ingredients: updated };
         });
     }
 
-    // Instruction editor functions
     function handleInstructionChange(index, value) {
-        setEditingRecipe((previous) => {
-            const updatedInstructions = [...previous.instructions];
-            updatedInstructions[index] = value;
+        setEditingRecipe(previous => {
+            const updated = [...previous.instructions];
+            updated[index] = value;
 
-            return {
-                ...previous,
-                instructions: updatedInstructions
-            };
+            return { ...previous, instructions: updated };
         });
     }
 
     function addInstruction() {
-        setEditingRecipe((previous) => ({
+        setEditingRecipe(previous => ({
             ...previous,
             instructions: [...previous.instructions, '']
         }));
     }
 
     function deleteInstruction(index) {
-        setEditingRecipe((previous) => ({
+        setEditingRecipe(previous => ({
             ...previous,
-            instructions: previous.instructions.filter(
-                (_, i) => i !== index
-            )
+            instructions: previous.instructions.filter((_, i) => i !== index)
         }));
     }
 
     function moveInstruction(index, direction) {
-        setEditingRecipe((previous) => {
+        setEditingRecipe(previous => {
             const updated = [...previous.instructions];
             const newIndex = index + direction;
 
-            if (newIndex < 0 || newIndex >= updated.length) {
-                return previous;
-            }
+            if (newIndex < 0 || newIndex >= updated.length) return previous;
 
             [updated[index], updated[newIndex]] =
                 [updated[newIndex], updated[index]];
 
-            return {
-                ...previous,
-                instructions: updated
-            };
+            return { ...previous, instructions: updated };
         });
     }
 
-    // Save edited recipe to backend
     async function saveRecipe(e) {
         e.preventDefault();
 
@@ -473,25 +376,25 @@ function MyRecipes() {
         }
 
         const validIngredients = editingRecipe.ingredients.filter(
-            (item) => item.name.trim()
+            item => item.name.trim()
         );
 
         const validInstructions = editingRecipe.instructions.filter(
-            (step) => step.trim()
+            step => step.trim()
         );
 
-        if (validIngredients.length === 0) {
+        if (!validIngredients.length) {
             setMessage('Please add at least one ingredient.');
             return;
         }
 
-        if (validInstructions.length === 0) {
+        if (!validInstructions.length) {
             setMessage('Please add at least one instruction.');
             return;
         }
 
         const selectedCategory = categories.find(
-            (category) =>
+            category =>
                 category.name.toLowerCase() ===
                 editingRecipe.category.trim().toLowerCase()
         );
@@ -518,17 +421,15 @@ function MyRecipes() {
                 imageUrl = uploadResult.image_url;
             }
 
-            const cookingTime = Number(editingRecipe.cookingTime);
-
             const recipeData = {
                 title: editingRecipe.name.trim(),
                 description: editingRecipe.description.trim(),
                 category_id: selectedCategory.id,
                 image_url: imageUrl || null,
-                cook_time_minutes: cookingTime,
+                cook_time_minutes: Number(editingRecipe.cookingTime),
                 servings: 1,
                 difficulty: 'easy',
-                ingredients: validIngredients.map((item) => ({
+                ingredients: validIngredients.map(item => ({
                     ingredient_name: item.name.trim(),
                     quantity: item.quantity || null,
                     unit: item.unit || null
@@ -546,7 +447,6 @@ function MyRecipes() {
 
             setEditingRecipe(null);
             setMessage('Recipe updated successfully!');
-
             await loadRecipes();
         } catch (error) {
             setMessage(error.message || 'Unable to update recipe.');
@@ -562,8 +462,16 @@ function MyRecipes() {
     return (
         <div className="my-recipes-page">
 
-            {/* Hero */}
+            {/* Dashboard-style hero */}
             <section className="my-recipes-hero">
+                <img
+                    className="my-recipes-hero-background"
+                    src={heroImage}
+                    alt="Beautiful kitchen and cooking space"
+                />
+
+                <div className="my-recipes-hero-overlay"></div>
+
                 <div className="my-recipes-hero-content">
                     <span className="my-recipes-eyebrow">
                         YOUR PERSONAL RECIPE SPACE
@@ -579,25 +487,33 @@ function MyRecipes() {
                         dishes, and follow the journey of every recipe you share.
                     </p>
 
-                    <Link to="/create-recipe" className="my-recipes-create-link">
-                        + Create New Recipe
-                    </Link>
+                    <div className="my-recipes-hero-actions">
+                        <Link to="/create-recipe" className="my-recipes-create-link">
+                            + Create New Recipe <span>→</span>
+                        </Link>
+
+                        <Link to="/recipes" className="my-recipes-explore-link">
+                            Explore Recipes
+                        </Link>
+                    </div>
+
+                    <div className="my-recipes-hero-footer">
+                        Your creations. Your kitchen. Your story.
+                    </div>
                 </div>
 
-                <div className="my-recipes-hero-image">
-                    <img
-                        src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1100&q=90"
-                        alt="A warm and beautiful home kitchen"
-                    />
-                    <div className="my-recipes-hero-caption">
-                        Made with love
-                    </div>
+                <div className="my-recipes-hero-caption">
+                    Made with love
+                </div>
+
+                <div className="my-recipes-hero-bottom-text">
+                    <span>GOOD FOOD, GOOD MOOD</span>
+                    <strong>Every recipe tells a story.</strong>
                 </div>
             </section>
 
             <main className="my-recipes-main">
 
-                {/* Page heading */}
                 <div className="my-recipes-heading">
                     <div>
                         <span className="my-recipes-section-label">
@@ -613,57 +529,29 @@ function MyRecipes() {
                     </div>
                 </div>
 
-                {/* Status summary */}
                 <div className="my-recipes-stats">
-                    <button
-                        type="button"
-                        className={`my-recipes-stat-card ${filter === 'All' ? 'active' : ''}`}
-                        onClick={() => setFilter('All')}
-                    >
-                        <span className="my-recipes-stat-icon">ALL</span>
-                        <span className="my-recipes-stat-number">{statusCounts.All}</span>
-                        <span className="my-recipes-stat-label">All Recipes</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`my-recipes-stat-card ${filter === 'Draft' ? 'active' : ''}`}
-                        onClick={() => setFilter('Draft')}
-                    >
-                        <span className="my-recipes-stat-icon">DR</span>
-                        <span className="my-recipes-stat-number">{statusCounts.Draft}</span>
-                        <span className="my-recipes-stat-label">Drafts</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`my-recipes-stat-card ${filter === 'Pending' ? 'active' : ''}`}
-                        onClick={() => setFilter('Pending')}
-                    >
-                        <span className="my-recipes-stat-icon">PN</span>
-                        <span className="my-recipes-stat-number">{statusCounts.Pending}</span>
-                        <span className="my-recipes-stat-label">Pending</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`my-recipes-stat-card ${filter === 'Approved' ? 'active' : ''}`}
-                        onClick={() => setFilter('Approved')}
-                    >
-                        <span className="my-recipes-stat-icon">OK</span>
-                        <span className="my-recipes-stat-number">{statusCounts.Approved}</span>
-                        <span className="my-recipes-stat-label">Approved</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`my-recipes-stat-card ${filter === 'Rejected' ? 'active' : ''}`}
-                        onClick={() => setFilter('Rejected')}
-                    >
-                        <span className="my-recipes-stat-icon">RJ</span>
-                        <span className="my-recipes-stat-number">{statusCounts.Rejected}</span>
-                        <span className="my-recipes-stat-label">Rejected</span>
-                    </button>
+                    {[
+                        ['All', 'All Recipes'],
+                        ['Draft', 'Drafts'],
+                        ['Pending', 'Pending'],
+                        ['Approved', 'Approved'],
+                        ['Rejected', 'Rejected']
+                    ].map(([key, label]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            className={`my-recipes-stat-card ${filter === key ? 'active' : ''}`}
+                            onClick={() => setFilter(key)}
+                        >
+                            <span className="my-recipes-stat-icon">
+                                {key === 'All' ? 'ALL' : key.slice(0, 2).toUpperCase()}
+                            </span>
+                            <span className="my-recipes-stat-number">
+                                {statusCounts[key]}
+                            </span>
+                            <span className="my-recipes-stat-label">{label}</span>
+                        </button>
+                    ))}
                 </div>
 
                 {message && (
@@ -685,7 +573,6 @@ function MyRecipes() {
                     </div>
                 )}
 
-                {/* Edit recipe form */}
                 {editingRecipe && (
                     <form
                         ref={editFormRef}
@@ -708,7 +595,6 @@ function MyRecipes() {
                                     setEditingRecipe(null);
                                     setMessage('');
                                 }}
-                                aria-label="Close editor"
                             >
                                 Close
                             </button>
@@ -735,11 +621,8 @@ function MyRecipes() {
                                     required
                                 >
                                     <option value="">Select category</option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.name}
-                                        >
+                                    {categories.map(category => (
+                                        <option key={category.id} value={category.name}>
                                             {category.name}
                                         </option>
                                     ))}
@@ -773,9 +656,8 @@ function MyRecipes() {
                         <div className="my-recipe-edit-subsection">
                             <h3>Dietary Tags</h3>
                             <p>Select all dietary categories that apply.</p>
-
                             <div className="my-recipe-edit-options">
-                                {dietaryOptions.map((tag) => (
+                                {dietaryOptions.map(tag => (
                                     <label key={tag}>
                                         <input
                                             type="checkbox"
@@ -791,9 +673,8 @@ function MyRecipes() {
                         <div className="my-recipe-edit-subsection">
                             <h3>Allergen Details</h3>
                             <p>Select ingredients that may cause allergies.</p>
-
                             <div className="my-recipe-edit-options">
-                                {allergenOptions.map((allergen) => (
+                                {allergenOptions.map(allergen => (
                                     <label key={allergen}>
                                         <input
                                             type="checkbox"
@@ -811,14 +692,8 @@ function MyRecipes() {
 
                             {isValidImage(editingRecipe.image) ? (
                                 <div className="my-recipe-edit-image">
-                                    <img
-                                        src={editingRecipe.image}
-                                        alt="Recipe preview"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={removeRecipeImage}
-                                    >
+                                    <img src={editingRecipe.image} alt="Recipe preview" />
+                                    <button type="button" onClick={removeRecipeImage}>
                                         Remove Image
                                     </button>
                                 </div>
@@ -841,7 +716,6 @@ function MyRecipes() {
                             <small>JPG, JPEG, PNG or WEBP. Maximum size: 5 MB.</small>
                         </div>
 
-                        {/* Ingredients */}
                         <div className="my-recipe-edit-subsection">
                             <h3>Ingredients</h3>
 
@@ -859,43 +733,24 @@ function MyRecipes() {
                                     </div>
 
                                     <div className="my-recipe-ingredient-grid">
-                                        <input
-                                            type="text"
-                                            value={ingredient.name}
-                                            onChange={(e) =>
-                                                handleIngredientChange(index, 'name', e.target.value)
-                                            }
-                                            placeholder="Ingredient name"
-                                        />
-
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="any"
-                                            value={ingredient.quantity}
-                                            onChange={(e) =>
-                                                handleIngredientChange(index, 'quantity', e.target.value)
-                                            }
-                                            placeholder="Quantity"
-                                        />
-
-                                        <input
-                                            type="text"
-                                            value={ingredient.unit}
-                                            onChange={(e) =>
-                                                handleIngredientChange(index, 'unit', e.target.value)
-                                            }
-                                            placeholder="Unit"
-                                        />
-
-                                        <input
-                                            type="text"
-                                            value={ingredient.preparationNote || ''}
-                                            onChange={(e) =>
-                                                handleIngredientChange(index, 'preparationNote', e.target.value)
-                                            }
-                                            placeholder="Preparation note"
-                                        />
+                                        {[
+                                            ['name', 'Ingredient name', 'text'],
+                                            ['quantity', 'Quantity', 'number'],
+                                            ['unit', 'Unit', 'text'],
+                                            ['preparationNote', 'Preparation note', 'text']
+                                        ].map(([field, placeholder, type]) => (
+                                            <input
+                                                key={field}
+                                                type={type}
+                                                min={type === 'number' ? '0' : undefined}
+                                                step={type === 'number' ? 'any' : undefined}
+                                                value={ingredient[field] || ''}
+                                                onChange={e =>
+                                                    handleIngredientChange(index, field, e.target.value)
+                                                }
+                                                placeholder={placeholder}
+                                            />
+                                        ))}
                                     </div>
 
                                     <div className="my-recipe-row-actions">
@@ -926,7 +781,6 @@ function MyRecipes() {
                             </button>
                         </div>
 
-                        {/* Instructions */}
                         <div className="my-recipe-edit-subsection">
                             <h3>Cooking Instructions</h3>
 
@@ -945,7 +799,7 @@ function MyRecipes() {
 
                                     <textarea
                                         value={step}
-                                        onChange={(e) =>
+                                        onChange={e =>
                                             handleInstructionChange(index, e.target.value)
                                         }
                                         rows="3"
@@ -988,7 +842,6 @@ function MyRecipes() {
                             >
                                 {isSaving ? 'Saving...' : 'Save Changes'}
                             </button>
-
                             <button
                                 type="button"
                                 className="my-recipe-cancel-btn"
@@ -1003,23 +856,25 @@ function MyRecipes() {
                     </form>
                 )}
 
-                {/* Recipe list */}
                 {!isLoading && (
                     <>
                         <div className="my-recipes-list-heading">
                             <div>
                                 <h2>
-                                    {filter === 'All' ? 'All Your Creations' : `${filter} Recipes`}
+                                    {filter === 'All'
+                                        ? 'All Your Creations'
+                                        : `${filter} Recipes`}
                                 </h2>
                                 <p>
-                                    {filteredRecipes.length} {filteredRecipes.length === 1 ? 'recipe' : 'recipes'} found
+                                    {filteredRecipes.length}{' '}
+                                    {filteredRecipes.length === 1 ? 'recipe' : 'recipes'} found
                                 </p>
                             </div>
 
                             <select
                                 className="my-recipes-filter-select"
                                 value={filter}
-                                onChange={(e) => setFilter(e.target.value)}
+                                onChange={e => setFilter(e.target.value)}
                                 aria-label="Filter recipes by status"
                             >
                                 <option value="All">All Recipes</option>
@@ -1032,11 +887,6 @@ function MyRecipes() {
 
                         {filteredRecipes.length === 0 ? (
                             <div className="no-my-recipes">
-                                <div
-                                    className="no-my-recipes-icon"
-                                    aria-hidden="true"
-                                ></div>
-
                                 <h2>No Recipes Found</h2>
                                 <p>
                                     There are no recipes in this category yet.
@@ -1048,14 +898,14 @@ function MyRecipes() {
                             </div>
                         ) : (
                             <div className="my-recipes-grid">
-                                {filteredRecipes.map((recipe) => (
+                                {filteredRecipes.map(recipe => (
                                     <article className="my-recipe-card" key={recipe.id}>
                                         <div className="my-recipe-card-image">
                                             {getRecipeImage(recipe) ? (
                                                 <img
                                                     src={getRecipeImage(recipe)}
                                                     alt={recipe.name}
-                                                    onError={(e) => {
+                                                    onError={e => {
                                                         e.currentTarget.style.display = 'none';
                                                     }}
                                                 />
@@ -1078,7 +928,8 @@ function MyRecipes() {
                                             <h3>{recipe.name}</h3>
 
                                             <p className="my-recipe-description">
-                                                {recipe.description || 'A delicious recipe waiting to be discovered.'}
+                                                {recipe.description ||
+                                                    'A delicious recipe waiting to be discovered.'}
                                             </p>
 
                                             <div className="my-recipe-card-meta">
@@ -1105,7 +956,6 @@ function MyRecipes() {
                                                 >
                                                     Edit Recipe
                                                 </button>
-
                                                 <button
                                                     type="button"
                                                     className="my-recipe-delete-btn"
@@ -1121,7 +971,6 @@ function MyRecipes() {
                         )}
                     </>
                 )}
-
             </main>
         </div>
     );

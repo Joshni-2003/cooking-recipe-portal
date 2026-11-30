@@ -2,12 +2,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { recipes as staticRecipes } from '../data/recipes';
 import RecipeCard from '../components/RecipeCard';
+
 import {
     getRecipes,
     getCategories,
     getTags,
     getRecipeTags
 } from '../services/portalApi';
+
+import exploreHero from '../assets/explore-hero.jpg';
 import './ExploreRecipes.css';
 
 function getMinutes(value) {
@@ -30,7 +33,6 @@ function normalizeTagNames(response) {
         .filter(Boolean);
 }
 
-// Convert backend recipe response into the existing RecipeCard format.
 function normalizeDatabaseRecipe(recipe, categoryMap, dietaryTags = []) {
     const ingredients = Array.isArray(recipe.ingredients)
         ? recipe.ingredients.map(item => ({
@@ -51,33 +53,24 @@ function normalizeDatabaseRecipe(recipe, categoryMap, dietaryTags = []) {
         databaseId: Number(recipe.id),
         routeId: `db-${recipe.id}`,
         source: 'database',
-
         name: recipe.title,
         category:
-            categoryMap.get(Number(recipe.category_id)) ||
-            'Other',
-
+            categoryMap.get(Number(recipe.category_id)) || 'Other',
         cuisine: '',
         description: recipe.description || '',
-
         image: recipe.image_url || '🍲',
-
         time: recipe.cook_time_minutes ?? '',
         cookingTime: recipe.cook_time_minutes ?? '',
         preparationTime: recipe.prep_time_minutes ?? '',
-
         difficulty: recipe.difficulty
             ? recipe.difficulty.charAt(0).toUpperCase() +
               recipe.difficulty.slice(1)
             : 'Not specified',
-
         servings: recipe.servings || 1,
         ingredients,
         instructions,
-
         dietaryTags,
         author: `User ${recipe.author_id}`,
-
         status: recipe.status
     };
 }
@@ -107,9 +100,7 @@ function ExploreRecipes() {
 
     const recipesPerPage = 6;
 
-    // ==========================================
     // FETCH DATABASE RECIPES, CATEGORIES AND TAGS
-    // ==========================================
 
     useEffect(() => {
         let isMounted = true;
@@ -161,7 +152,6 @@ function ExploreRecipes() {
                     recipe => recipe.status === 'published'
                 );
 
-                // Load the tags assigned to each published recipe.
                 const normalizedRecipes = await Promise.all(
                     publishedRecipes.map(async recipe => {
                         let recipeTags = [];
@@ -187,6 +177,7 @@ function ExploreRecipes() {
                 if (!isMounted) return;
 
                 setDatabaseRecipes(normalizedRecipes);
+
             } catch (error) {
                 if (isMounted) {
                     console.error(
@@ -214,9 +205,7 @@ function ExploreRecipes() {
         };
     }, []);
 
-    // ==========================================
     // COMBINE STATIC + DATABASE RECIPES
-    // ==========================================
 
     const allRecipes = useMemo(() => {
         const existingStaticRecipes = staticRecipes.map(recipe => ({
@@ -230,9 +219,7 @@ function ExploreRecipes() {
         ];
     }, [databaseRecipes]);
 
-    // ==========================================
     // DYNAMIC FILTER OPTIONS
-    // ==========================================
 
     const categories = [
         'All',
@@ -261,8 +248,6 @@ function ExploreRecipes() {
         )
     ];
 
-    // Load dropdown options directly from the database tags API.
-    // Also retain dietary tags already present in static recipes.
     const dietaryOptions = [
         'All',
         ...new Set([
@@ -284,9 +269,7 @@ function ExploreRecipes() {
         )
     ];
 
-    // ==========================================
     // SEARCH AND FILTER
-    // ==========================================
 
     const filteredRecipes = allRecipes.filter(recipe => {
         const search = searchTerm.toLowerCase().trim();
@@ -375,9 +358,7 @@ function ExploreRecipes() {
         );
     });
 
-    // ==========================================
     // SORT RECIPES
-    // ==========================================
 
     const sortedRecipes = [...filteredRecipes].sort((a, b) => {
         const timeA = getMinutes(a.time || a.cookingTime);
@@ -407,9 +388,7 @@ function ExploreRecipes() {
         }
     });
 
-    // ==========================================
     // PAGINATION
-    // ==========================================
 
     const filterKey = JSON.stringify([
         searchTerm,
@@ -449,9 +428,7 @@ function ExploreRecipes() {
         });
     }
 
-    // ==========================================
     // CLEAR FILTERS
-    // ==========================================
 
     function clearFilters() {
         setSearchTerm('');
@@ -470,16 +447,26 @@ function ExploreRecipes() {
         });
     }
 
-    // ==========================================
     // UI
-    // ==========================================
 
     return (
         <main className="explore-page">
 
             {/* PAGE HERO */}
 
-            <section className="explore-hero">
+            <section
+                className="explore-hero"
+                style={{
+                    backgroundImage: `
+                        linear-gradient(
+                            90deg,
+                            rgba(35, 22, 15, 0.94),
+                            rgba(48, 30, 20, 0.72)
+                        ),
+                        url(${exploreHero})
+                    `
+                }}
+            >
 
                 <div className="explore-hero-content">
 
@@ -516,14 +503,6 @@ function ExploreRecipes() {
 
                     </div>
 
-                </div>
-
-                <div className="explore-hero-decoration">
-                    <span>🍛</span>
-                    <div>
-                        <strong>Cook something wonderful</strong>
-                        <small>Every great meal starts with an idea.</small>
-                    </div>
                 </div>
 
             </section>
@@ -617,9 +596,7 @@ function ExploreRecipes() {
                         >
                             {categories.map(item => (
                                 <option key={item} value={item}>
-                                    {item === 'All'
-                                        ? 'All Categories'
-                                        : item}
+                                    {item === 'All' ? 'All Categories' : item}
                                 </option>
                             ))}
                         </select>
@@ -636,9 +613,7 @@ function ExploreRecipes() {
                         >
                             {cuisines.map(item => (
                                 <option key={item} value={item}>
-                                    {item === 'All'
-                                        ? 'All Cuisines'
-                                        : item}
+                                    {item === 'All' ? 'All Cuisines' : item}
                                 </option>
                             ))}
                         </select>
@@ -655,9 +630,7 @@ function ExploreRecipes() {
                         >
                             {difficulties.map(item => (
                                 <option key={item} value={item}>
-                                    {item === 'All'
-                                        ? 'All Levels'
-                                        : item}
+                                    {item === 'All' ? 'All Levels' : item}
                                 </option>
                             ))}
                         </select>
@@ -674,9 +647,7 @@ function ExploreRecipes() {
                         >
                             {dietaryOptions.map(item => (
                                 <option key={item} value={item}>
-                                    {item === 'All'
-                                        ? 'All Dietary Options'
-                                        : item}
+                                    {item === 'All' ? 'All Dietary Options' : item}
                                 </option>
                             ))}
                         </select>
@@ -693,9 +664,7 @@ function ExploreRecipes() {
                         >
                             {servingsOptions.map(item => (
                                 <option key={item} value={item}>
-                                    {item === 'All'
-                                        ? 'Any Servings'
-                                        : `${item} Servings`}
+                                    {item === 'All' ? 'Any Servings' : `${item} Servings`}
                                 </option>
                             ))}
                         </select>
@@ -727,9 +696,7 @@ function ExploreRecipes() {
                                 setSelectedPreparationTime(event.target.value)
                             }
                         >
-                            <option value="All">
-                                Any Preparation Time
-                            </option>
+                            <option value="All">Any Preparation Time</option>
                             <option value="10">Up to 10 minutes</option>
                             <option value="15">Up to 15 minutes</option>
                             <option value="30">Up to 30 minutes</option>
@@ -749,12 +716,8 @@ function ExploreRecipes() {
                             <option value="default">Default Order</option>
                             <option value="name-asc">Name: A to Z</option>
                             <option value="name-desc">Name: Z to A</option>
-                            <option value="time-asc">
-                                Cooking Time: Low to High
-                            </option>
-                            <option value="time-desc">
-                                Cooking Time: High to Low
-                            </option>
+                            <option value="time-asc">Cooking Time: Low to High</option>
+                            <option value="time-desc">Cooking Time: High to Low</option>
                         </select>
                     </label>
 
@@ -776,9 +739,7 @@ function ExploreRecipes() {
                         <h2>Explore delicious dishes</h2>
 
                         <p aria-live="polite">
-                            Showing {sortedRecipes.length === 0
-                                ? 0
-                                : startIndex + 1}
+                            Showing {sortedRecipes.length === 0 ? 0 : startIndex + 1}
                             {' – '}
                             {Math.min(
                                 startIndex + recipesPerPage,
@@ -813,31 +774,25 @@ function ExploreRecipes() {
                 )}
 
                 {sortedRecipes.length > 0 ? (
-
                     <>
 
                         <div className="explore-recipes-grid">
 
                             {currentRecipes.map(recipe => (
-
                                 <RecipeCard
                                     key={`${recipe.source}-${recipe.id}`}
                                     recipe={recipe}
                                 />
-
                             ))}
 
                         </div>
 
                         {totalPages > 1 && (
-
                             <div className="explore-pagination">
 
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        changePage(currentPage - 1)
-                                    }
+                                    onClick={() => changePage(currentPage - 1)}
                                     disabled={currentPage === 1}
                                 >
                                     ← Previous
@@ -849,45 +804,35 @@ function ExploreRecipes() {
                                         { length: totalPages },
                                         (_, index) => index + 1
                                     ).map(page => (
-
                                         <button
                                             key={page}
                                             type="button"
                                             className={
-                                                currentPage === page
-                                                    ? 'active'
-                                                    : ''
+                                                currentPage === page ? 'active' : ''
                                             }
                                             onClick={() => changePage(page)}
                                             aria-current={
-                                                currentPage === page
-                                                    ? 'page'
-                                                    : undefined
+                                                currentPage === page ? 'page' : undefined
                                             }
                                         >
                                             {page}
                                         </button>
-
                                     ))}
 
                                 </div>
 
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        changePage(currentPage + 1)
-                                    }
+                                    onClick={() => changePage(currentPage + 1)}
                                     disabled={currentPage === totalPages}
                                 >
                                     Next →
                                 </button>
 
                             </div>
-
                         )}
 
                     </>
-
                 ) : (
 
                     <div className="explore-empty-state">

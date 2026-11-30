@@ -6,6 +6,7 @@ import {
     getAdminSettings,
     updateAdminSettings
 } from '../services/portalApi';
+import adminSettingsHero from '../assets/admin-settings-hero.jpg';
 
 const defaultSettings = {
     recipeSubmissions: true,
@@ -242,7 +243,7 @@ function AdminSettings() {
                 <div className="settings-hero-image">
 
                     <img
-                        src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1200&q=85"
+                        src={adminSettingsHero}
                         alt="Delicious Indian biryani"
                     />
 

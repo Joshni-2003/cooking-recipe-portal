@@ -27,7 +27,6 @@ import {
     reportReview
 } from '../services/portalApi';
 
-// Load saved reviews from localStorage
 function loadSavedReviews(storageKey) {
     try {
         const savedReviews = localStorage.getItem(storageKey);
@@ -42,7 +41,6 @@ function loadSavedReviews(storageKey) {
     }
 }
 
-// Load saved reports from localStorage
 function loadSavedReports() {
     try {
         const savedReports = localStorage.getItem('recipe-review-reports');
@@ -57,9 +55,17 @@ function loadSavedReports() {
     }
 }
 
-// Synchronize current user's reviews with My Reviews page
-function syncMyReviews(recipeId, recipeName, reviews, loggedInEmail, name) {
+function syncMyReviews(
+    recipeId,
+    recipeName,
+    reviews,
+    loggedInEmail,
+    name,
+    loggedInUserId
+) {
     try {
+        if (!loggedInUserId && !loggedInEmail) return;
+
         const saved = JSON.parse(
             localStorage.getItem('my-reviews-data') || '[]'
         );
@@ -72,6 +78,13 @@ function syncMyReviews(recipeId, recipeName, reviews, loggedInEmail, name) {
 
         const userReviews = reviews
             .filter(review => {
+                if (review.isBackendReview) {
+                    return (
+                        loggedInUserId &&
+                        String(review.userId) === String(loggedInUserId)
+                    );
+                }
+
                 if (loggedInEmail && review.reviewerId) {
                     return review.reviewerId === `email:${loggedInEmail}`;
                 }
@@ -115,7 +128,6 @@ function ReviewSection({
 }) {
     const reviewFormRef = useRef(null);
 
-    // Get authenticated user from the actual AuthContext
     const {
         user: loggedInUser,
         isAuthenticated,
@@ -194,7 +206,6 @@ function ReviewSection({
         ? `email:${loggedInEmail}`
         : `name:${String(name || '').trim().toLowerCase()}`;
 
-    // Convert backend review into the existing frontend review format
     function normalizeBackendReview(review) {
         return {
             id: `backend-${review.id}`,
@@ -207,12 +218,10 @@ function ReviewSection({
             comment: review.comment || '',
             date: formatReviewDate(review.created_at),
             status: review.status,
-            isHidden: review.status === 'hidden'
+            isHidden: String(review.status || '').trim().toLowerCase() === 'hidden'
         };
     }
 
-    // Load demo reviews immediately and backend data when authenticated.
-    // Rating summaries load independently from review lists.
     useEffect(() => {
         let active = true;
 
@@ -224,7 +233,6 @@ function ReviewSection({
                 review => !review.isBackendReview
             );
 
-            // Preserve demo reviews while logged out or restoring session
             if (!isAuthenticated || !loggedInUser || authLoading) {
                 setReviews(savedLocalReviews);
                 setMyBackendRating(null);
@@ -235,7 +243,6 @@ function ReviewSection({
                 }
             }
 
-            // Load rating summary independently
             const summaryRequest = isDatabaseRecipe
                 ? getRatingSummary(recipeId)
                 : getStaticRatingSummary(recipeId);
@@ -259,7 +266,6 @@ function ReviewSection({
                 setBackendRatingSummary(null);
             }
 
-            // Review list endpoints require authentication
             if (!isAuthenticated || !loggedInUser) {
                 setLoadingReviews(false);
                 return;
@@ -299,7 +305,6 @@ function ReviewSection({
                 );
             }
 
-            // Load current user's rating
             const myRatingRequest = isDatabaseRecipe
                 ? getMyRating(recipeId)
                 : getMyStaticRating(recipeId);
@@ -316,8 +321,6 @@ function ReviewSection({
                     setMyBackendRating(null);
                     setRating(0);
                 }
-
-                // A user without an existing rating may receive a 404.
             }
 
             if (active) {
@@ -349,7 +352,6 @@ function ReviewSection({
         authLoading
     ]);
 
-    // Keep the name field synchronized with AuthContext
     useEffect(() => {
         if (!editingReviewId) {
             setName(
@@ -366,7 +368,6 @@ function ReviewSection({
         editingReviewId
     ]);
 
-    // Listen for Admin Settings changes
     useEffect(() => {
         function checkReviewSetting() {
             try {
@@ -414,7 +415,6 @@ function ReviewSection({
         };
     }, []);
 
-    // Save local demo reviews and synchronize My Reviews
     useEffect(() => {
         const localReviews = reviews.filter(
             review => !review.isBackendReview
@@ -434,7 +434,8 @@ function ReviewSection({
             recipeName,
             reviews,
             loggedInEmail,
-            name
+            name,
+            loggedInUser?.id
         );
     }, [
         reviews,
@@ -442,10 +443,10 @@ function ReviewSection({
         recipeId,
         recipeName,
         loggedInEmail,
-        name
+        name,
+        loggedInUser?.id
     ]);
 
-    // Save reports
     useEffect(() => {
         try {
             localStorage.setItem(
@@ -481,13 +482,9 @@ function ReviewSection({
     });
 
     const filteredReviews = reviews.filter(review => {
-        if (review.isHidden && !canViewHiddenReviews) {
-            return false;
-        }
+        if (review.isHidden && !canViewHiddenReviews) return false;
 
-        if (filterRating === 'all') {
-            return true;
-        }
+        if (filterRating === 'all') return true;
 
         return Number(review.rating) === Number(filterRating);
     });
@@ -529,8 +526,7 @@ function ReviewSection({
         0
     );
 
-    const totalVisibleRatings =
-        localReviews.length + backendCount;
+    const totalVisibleRatings = localReviews.length + backendCount;
 
     const averageRating = totalVisibleRatings > 0
         ? (
@@ -541,7 +537,6 @@ function ReviewSection({
         ).toFixed(1)
         : '0.0';
 
-    // Submit or update review and rating
     async function handleSubmitReview(event) {
         event.preventDefault();
 
@@ -581,8 +576,7 @@ function ReviewSection({
         const currentReviewerId = getReviewerId(name);
         const ratingValue = Number(rating);
 
-        // Save rating using the correct database/static endpoint
-        const saveRating = async (shouldUpdate) => {
+        const saveRating = async shouldUpdate => {
             if (isDatabaseRecipe) {
                 return shouldUpdate
                     ? updateRating(recipeId, ratingValue)
@@ -594,7 +588,6 @@ function ReviewSection({
                 : createStaticRating(recipeId, ratingValue);
         };
 
-        // Refresh rating summary after changes
         const refreshRatingSummary = async () => {
             try {
                 const summary = isDatabaseRecipe
@@ -611,7 +604,6 @@ function ReviewSection({
         };
 
         try {
-            // EDIT EXISTING REVIEW
             if (editingReviewId !== null) {
                 const editingReview = reviews.find(
                     review =>
@@ -625,13 +617,11 @@ function ReviewSection({
                 }
 
                 if (editingReview.isBackendReview) {
-                    // Update review comment first
                     await updateReview(
                         editingReview.backendId,
                         comment.trim()
                     );
 
-                    // Immediately reflect the successful review update
                     setReviews(previous =>
                         previous.map(review =>
                             String(review.id) === String(editingReviewId)
@@ -645,7 +635,6 @@ function ReviewSection({
                         )
                     );
 
-                    // Update the separate rating record
                     try {
                         const ratingResponse = await saveRating(
                             Boolean(myBackendRating)
@@ -660,7 +649,6 @@ function ReviewSection({
                         );
                     }
                 } else {
-                    // Update local demo review
                     setReviews(previous =>
                         previous.map(review =>
                             String(review.id) === String(editingReviewId)
@@ -687,7 +675,6 @@ function ReviewSection({
                 return;
             }
 
-            // CREATE NEW REVIEW
             if (existingReview) {
                 alert(
                     'You have already reviewed this recipe. Please edit your existing review.'
@@ -699,8 +686,6 @@ function ReviewSection({
                 ? await createReview(recipeId, comment.trim())
                 : await createStaticReview(recipeId, comment.trim());
 
-            // The review has been saved. Display it immediately.
-            // Rating is a separate API operation.
             const newReview = normalizeBackendReview({
                 ...reviewResponse,
                 rating: ratingValue,
@@ -751,8 +736,6 @@ function ReviewSection({
                 );
             }
 
-            // Notify recipe owner only for static/demo recipes.
-            // Database recipes are notified by the backend review endpoint.
             if (!isDatabaseRecipe) {
                 const recipeOwnerEmail = getRecipeOwnerEmail(recipeId);
 
@@ -833,7 +816,6 @@ function ReviewSection({
         setComment('');
     }
 
-    // Delete review
     async function handleDeleteReview(reviewId) {
         const confirmDelete = window.confirm(
             'Are you sure you want to delete this review?'
@@ -870,8 +852,10 @@ function ReviewSection({
         }
     }
 
-    // Submit review report to the backend
+    // Submit review report to backend
     async function handleReportReview(review) {
+        console.log('REPORT FUNCTION STARTED', review);
+
         if (!reviewReportsEnabled) {
             alert(
                 'Review reporting is currently disabled by the administrator.'
@@ -904,20 +888,28 @@ function ReviewSection({
         }
 
         try {
-            await reportReview(review.backendId, {
+            console.log('SENDING REPORT TO BACKEND', {
+                reviewId: review.backendId,
                 reason: reportReason,
                 details: reportDetails.trim() || null
             });
 
+            const response = await reportReview(review.backendId, {
+                reason: reportReason,
+                details: reportDetails.trim() || null
+            });
+
+            console.log('REPORT API SUCCESS:', response);
+
             const newReport = {
-                id: Date.now(),
+                id: response?.id || Date.now(),
                 reviewId: review.id,
                 recipeId,
                 reporterId: reviewerId,
                 reason: reportReason,
                 details: reportDetails.trim(),
                 date: new Date().toLocaleString(),
-                status: 'Pending'
+                status: 'pending'
             };
 
             setReports(previous => [
@@ -950,11 +942,10 @@ function ReviewSection({
 
     return (
         <section className="review-section">
-            <h2>⭐ Ratings and Reviews</h2>
+            <h2>Ratings and Reviews</h2>
 
-            {/* Rating Summary */}
             <div className="rating-summary">
-                <h3>{averageRating} / 5 ⭐</h3>
+                <h3>{averageRating} / 5</h3>
                 <p>
                     Based on {totalVisibleRatings} ratings
                 </p>
@@ -966,7 +957,6 @@ function ReviewSection({
                 </p>
             )}
 
-            {/* Review Form */}
             {reviewsEnabled ? (
                 <div
                     className="review-form"
@@ -974,7 +964,7 @@ function ReviewSection({
                 >
                     <h3>
                         {editingReviewId !== null
-                            ? '✏️ Edit Your Review'
+                            ? 'Edit Your Review'
                             : 'Write a Review'}
                     </h3>
 
@@ -1067,7 +1057,6 @@ function ReviewSection({
                 </div>
             )}
 
-            {/* Customer Reviews */}
             <div className="reviews-list">
                 <h3>Customer Reviews</h3>
 
@@ -1157,7 +1146,7 @@ function ReviewSection({
 
                                 {review.isHidden && canViewHiddenReviews && (
                                     <p className="hidden-review-label">
-                                        🚫 This review is hidden from normal users.
+                                        This review is hidden from normal users.
                                     </p>
                                 )}
 
@@ -1175,7 +1164,7 @@ function ReviewSection({
                                                 type="button"
                                                 onClick={() => handleEditReview(review)}
                                             >
-                                                ✏️ Edit
+                                                Edit
                                             </button>
                                         )}
 
@@ -1184,7 +1173,7 @@ function ReviewSection({
                                             className="delete-review-btn"
                                             onClick={() => handleDeleteReview(review.id)}
                                         >
-                                            🗑️ Delete
+                                            Delete
                                         </button>
                                     </div>
                                 )}
@@ -1195,7 +1184,7 @@ function ReviewSection({
                                         <div className="report-review-section">
                                             {reportingReviewId === review.id ? (
                                                 <div className="report-form">
-                                                    <h4>🚩 Report this review</h4>
+                                                    <h4>Report this review</h4>
 
                                                     <label>
                                                         Reason for reporting:
@@ -1260,7 +1249,7 @@ function ReviewSection({
                                                         setReportingReviewId(review.id)
                                                     }
                                                 >
-                                                    🚩 Report Review
+                                                    Report Review
                                                 </button>
                                             )}
                                         </div>

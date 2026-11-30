@@ -25,7 +25,6 @@ function Navbar() {
                 return;
             }
 
-            // Count existing local notifications.
             const localNotifications = loadNotifications();
 
             const localUnreadCount = localNotifications.filter(
@@ -35,7 +34,6 @@ function Navbar() {
             ).length;
 
             try {
-                // Get unread notification count from backend.
                 const response = await getUnreadNotificationCount();
 
                 const backendUnreadCount = Number(
@@ -53,7 +51,6 @@ function Navbar() {
                     error
                 );
 
-                // Keep local notifications working if backend is unavailable.
                 if (isMounted) {
                     setUnreadCount(localUnreadCount);
                 }
@@ -96,6 +93,7 @@ function Navbar() {
     const navClass = ({ isActive }) =>
         `premium-nav-link ${isActive ? 'active' : ''}`;
 
+    // CLOSE MOBILE MENU
     function closeMenu() {
         setMenuOpen(false);
     }
@@ -299,6 +297,10 @@ function Navbar() {
                                     Categories
                                 </NavLink>
 
+                                <NavLink to="/tag-management" className={navClass} onClick={closeMenu}>
+                                    Tag Management
+                                </NavLink>
+
                                 <NavLink to="/featured-recipes" className={navClass} onClick={closeMenu}>
                                     Featured
                                 </NavLink>
@@ -321,9 +323,9 @@ function Navbar() {
                         {user && (
                             <NavLink
                                 to="/notifications"
-                                className={`${navClass({
-                                    isActive: false
-                                })} premium-notification-link`}
+                                className={({ isActive }) =>
+                                    `${navClass({ isActive })} premium-notification-link`
+                                }
                                 onClick={closeMenu}
                             >
                                 <span>🔔</span>

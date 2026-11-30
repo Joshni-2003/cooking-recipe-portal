@@ -1,9 +1,11 @@
 
 import './Login.css';
+
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { loginUser, getMyProfile } from '../services/portalApi';
 import { useAuth } from '../context/AuthContext';
+import loginFoodImage from '../assets/LoginFood.jpg';
 
 function Login() {
     const navigate = useNavigate();
@@ -22,12 +24,12 @@ function Login() {
     function handleChange(e) {
         const { name, value } = e.target;
 
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
             [name]: value
         }));
 
-        setErrors(prev => ({
+        setErrors((prev) => ({
             ...prev,
             [name]: ''
         }));
@@ -69,7 +71,6 @@ function Login() {
         setIsLoading(true);
 
         try {
-            // Authenticate using FastAPI
             const response = await loginUser({
                 email: formData.email.trim(),
                 password: formData.password
@@ -81,18 +82,14 @@ function Login() {
 
             const token = response.access_token;
 
-            // Temporarily save token so getMyProfile can use it
             localStorage.setItem('portalToken', token);
 
-            // Fetch the authenticated user's profile
             const profile = await getMyProfile();
 
-            // Save authenticated session in AuthContext
             loginWithToken(profile, token);
 
             setMessage('Login successful!');
 
-            // Redirect according to the user's actual backend role
             if (profile.role === 'admin') {
                 navigate('/admin-dashboard', { replace: true });
             } else if (profile.role === 'moderator') {
@@ -100,7 +97,6 @@ function Login() {
             } else {
                 navigate('/', { replace: true });
             }
-
         } catch (error) {
             localStorage.removeItem('portalToken');
             localStorage.removeItem('portalUser');
@@ -114,113 +110,133 @@ function Login() {
     }
 
     return (
-        <div className="login-page">
+        <main className="login-page">
+            <div className="login-background-shape login-shape-one"></div>
+            <div className="login-background-shape login-shape-two"></div>
 
-            {/* Decorative background */}
-            <div className="login-decoration login-decoration-one"></div>
-            <div className="login-decoration login-decoration-two"></div>
+            <div className="login-layout">
 
-            <div className="login-container">
+                {/* LEFT FOOD SHOWCASE */}
+                <section className="login-showcase">
 
-                {/* LEFT SIDE */}
-                <section className="login-left">
+                    <img
+                        className="login-showcase-image"
+                        src={loginFoodImage}
+                        alt="Freshly prepared delicious food"
+                    />
 
-                    <Link to="/" className="login-brand">
-                        <span className="brand-icon">♨</span>
-                        <span className="brand-name">
-                            Cooking
-                            <strong>Recipe Portal</strong>
-                        </span>
-                    </Link>
+                    <div className="login-showcase-overlay"></div>
 
-                    <div className="login-left-content">
-                        <span className="login-eyebrow">
-                            WELCOME TO OUR FOOD COMMUNITY
-                        </span>
+                    <div className="login-showcase-content">
 
-                        <h1>
-                            Good Food,
-                            <span>Good Mood!</span>
-                        </h1>
+                        <Link to="/" className="login-brand">
+                            <span className="login-brand-mark">R</span>
 
-                        <p className="login-description">
-                            Discover, share and enjoy amazing recipes
-                            from food lovers around the world.
-                        </p>
+                            <span className="login-brand-text">
+                                <strong>Recipe</strong>
+                                <span>PORTAL</span>
+                            </span>
+                        </Link>
 
-                        <div className="login-features">
+                        <div className="login-showcase-copy">
 
-                            <div className="login-feature">
-                                <span className="feature-icon">♨</span>
-                                <span>Explore<br />Recipes</span>
-                            </div>
+                            <span className="login-eyebrow">
+                                A COMMUNITY BUILT AROUND FOOD
+                            </span>
 
-                            <div className="login-feature">
-                                <span className="feature-icon">♡</span>
-                                <span>Save Your<br />Favorites</span>
-                            </div>
+                            <h1>
+                                Every recipe
+                                <br />
+                                has a <span>story.</span>
+                            </h1>
 
-                            <div className="login-feature">
-                                <span className="feature-icon">♧</span>
-                                <span>Join Our<br />Community</span>
+                            <p>
+                                Discover new flavours, share your favourite
+                                dishes and find inspiration from a community
+                                that loves cooking as much as you do.
+                            </p>
+
+                            <div className="login-showcase-features">
+
+                                <div className="login-showcase-feature">
+                                    <span className="feature-number">01</span>
+                                    <span>Discover recipes</span>
+                                </div>
+
+                                <div className="login-showcase-feature">
+                                    <span className="feature-number">02</span>
+                                    <span>Save your favourites</span>
+                                </div>
+
+                                <div className="login-showcase-feature">
+                                    <span className="feature-number">03</span>
+                                    <span>Share your creations</span>
+                                </div>
+
                             </div>
 
                         </div>
-                    </div>
 
-                    <div className="login-food-image">
-                        <img
-                            src="https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=1000&auto=format&fit=crop&q=85"
-                            alt="Delicious pasta dish"
-                        />
-                        <div className="food-image-caption">
-                            <span>Made with love ❤️</span>
-                            <h3>Cook it. Share it. Inspire someone.</h3>
+                        <div className="login-showcase-caption">
+                            <span>THE JOY OF HOME COOKING</span>
+                            <h2>Cook it. Share it. Inspire someone.</h2>
                         </div>
-                    </div>
 
-                    <div className="login-left-footer">
-                        A little spice, a lot of love!
-                    </div>
+                        <div className="login-showcase-footer">
+                            <span>Good food brings people together.</span>
+                            <span>EST. 2026</span>
+                        </div>
 
+                    </div>
                 </section>
 
-                {/* RIGHT SIDE */}
-                <section className="login-right">
+                {/* RIGHT LOGIN SECTION */}
+                <section className="login-form-section">
 
-                    <div className="login-top-text">
-                        <span>Cook</span>
-                        <span className="top-dot">•</span>
-                        <span>Share</span>
-                        <span className="top-dot">•</span>
-                        <span>Inspire</span>
-                        <span className="top-heart">♡</span>
+                    <div className="login-form-top">
+                        <Link to="/" className="login-mobile-brand">
+                            <span className="login-brand-mark">R</span>
+                            <strong>RecipePORTAL</strong>
+                        </Link>
+
+                        <p>
+                            New to RecipePORTAL?
+                            <Link to="/register"> Create an account</Link>
+                        </p>
                     </div>
 
-                    <div className="login-card">
+                    <div className="login-form-content">
 
-                        <div className="login-card-logo">
-                            ♨
-                        </div>
+                        <div className="login-form-heading">
+                            <span className="login-form-kicker">
+                                YOUR KITCHEN IS WAITING
+                            </span>
 
-                        <div className="login-heading">
-                            <h2>Welcome Back!</h2>
+                            <h2>Welcome back.</h2>
+
                             <p>
-                                Login to your account and continue
-                                your culinary journey.
+                                Sign in to continue your cooking journey
+                                and explore something delicious.
                             </p>
                         </div>
 
                         <form onSubmit={handleSubmit} noValidate>
 
-                            {/* EMAIL */}
+                            {/* EMAIL FIELD */}
                             <div className="login-field">
+
                                 <label htmlFor="login-email">
-                                    Email Address
+                                    Email address
                                 </label>
 
-                                <div className={`login-input-wrapper ${errors.email ? 'input-error' : ''}`}>
-                                    <span className="input-icon">✉</span>
+                                <div
+                                    className={`login-input-box ${
+                                        errors.email ? 'has-error' : ''
+                                    }`}
+                                >
+                                    <span className="login-input-symbol">
+                                        @
+                                    </span>
 
                                     <input
                                         id="login-email"
@@ -232,7 +248,9 @@ function Login() {
                                         autoComplete="email"
                                         aria-invalid={Boolean(errors.email)}
                                         aria-describedby={
-                                            errors.email ? 'login-email-error' : undefined
+                                            errors.email
+                                                ? 'login-email-error'
+                                                : undefined
                                         }
                                     />
                                 </div>
@@ -240,22 +258,30 @@ function Login() {
                                 {errors.email && (
                                     <span
                                         id="login-email-error"
-                                        className="error"
+                                        className="login-error"
                                         role="alert"
                                     >
                                         {errors.email}
                                     </span>
                                 )}
+
                             </div>
 
-                            {/* PASSWORD */}
+                            {/* PASSWORD FIELD */}
                             <div className="login-field">
+
                                 <label htmlFor="login-password">
                                     Password
                                 </label>
 
-                                <div className={`login-input-wrapper ${errors.password ? 'input-error' : ''}`}>
-                                    <span className="input-icon">🔒</span>
+                                <div
+                                    className={`login-input-box ${
+                                        errors.password ? 'has-error' : ''
+                                    }`}
+                                >
+                                    <span className="login-input-symbol password-symbol">
+                                        *
+                                    </span>
 
                                     <input
                                         id="login-password"
@@ -267,15 +293,23 @@ function Login() {
                                         autoComplete="current-password"
                                         aria-invalid={Boolean(errors.password)}
                                         aria-describedby={
-                                            errors.password ? 'login-password-error' : undefined
+                                            errors.password
+                                                ? 'login-password-error'
+                                                : undefined
                                         }
                                     />
 
                                     <button
                                         type="button"
-                                        className="password-toggle"
-                                        onClick={() => setShowPassword(prev => !prev)}
-                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        className="login-password-toggle"
+                                        onClick={() =>
+                                            setShowPassword((prev) => !prev)
+                                        }
+                                        aria-label={
+                                            showPassword
+                                                ? 'Hide password'
+                                                : 'Show password'
+                                        }
                                     >
                                         {showPassword ? 'Hide' : 'Show'}
                                     </button>
@@ -284,70 +318,84 @@ function Login() {
                                 {errors.password && (
                                     <span
                                         id="login-password-error"
-                                        className="error"
+                                        className="login-error"
                                         role="alert"
                                     >
                                         {errors.password}
                                     </span>
                                 )}
+
                             </div>
 
                             {/* SHOW PASSWORD */}
-                            <div className="show-password">
-                                <input
-                                    id="show-login-password"
-                                    type="checkbox"
-                                    checked={showPassword}
-                                    onChange={(e) => setShowPassword(e.target.checked)}
-                                />
-
-                                <label htmlFor="show-login-password">
-                                    Show Password
+                            <div className="login-options">
+                                <label className="login-show-password">
+                                    <input
+                                        type="checkbox"
+                                        checked={showPassword}
+                                        onChange={(e) =>
+                                            setShowPassword(e.target.checked)
+                                        }
+                                    />
+                                    <span>Show password</span>
                                 </label>
                             </div>
 
-                            {/* LOGIN BUTTON */}
+                            {/* SUBMIT BUTTON */}
                             <button
                                 type="submit"
-                                className="login-submit-btn"
+                                className="login-submit"
                                 disabled={isLoading}
                             >
-                                {isLoading ? 'Please wait...' : 'Login'}
-                                {!isLoading && <span> →</span>}
+                                <span>
+                                    {isLoading ? 'Signing in...' : 'Sign in to your account'}
+                                </span>
+
+                                {!isLoading && (
+                                    <span className="login-submit-arrow">→</span>
+                                )}
                             </button>
 
-                            {/* MESSAGE */}
                             {message && (
-                                <p className="login-message" role="status">
+                                <p
+                                    className={`login-message ${
+                                        message === 'Login successful!'
+                                            ? 'success'
+                                            : 'failure'
+                                    }`}
+                                    role="status"
+                                >
                                     {message}
                                 </p>
                             )}
 
                         </form>
 
-                        <div className="login-divider">
+                        <div className="login-form-divider">
                             <span></span>
-                            <p>Welcome to our kitchen</p>
+                            <p>WELCOME TO OUR KITCHEN</p>
                             <span></span>
                         </div>
 
-                        <div className="register-link">
-                            <p>Don't have an account?</p>
+                        <div className="login-register">
+                            <p>Don't have an account yet?</p>
                             <Link to="/register">
-                                Register Now →
+                                Register now <span>→</span>
                             </Link>
                         </div>
 
                     </div>
 
-                    <div className="login-bottom-text">
-                        © 2026 Cooking Recipe Portal. Made with ♡
+                    <div className="login-form-footer">
+                        <span>RecipePORTAL</span>
+                        <span>Cooking is better when shared.</span>
+                        <span>© 2026</span>
                     </div>
 
                 </section>
 
             </div>
-        </div>
+        </main>
     );
 }
 

@@ -1,4 +1,35 @@
 
+import biryaniImage from '../assets/Biryani.png';
+import chickenBiryaniImage from '../assets/ChickenBiryani.jpg';
+import muttonBiryaniImage from '../assets/MuttonBiryani.jpg';
+import eggBiryaniImage from '../assets/EggBiryani.jpg';
+import paneerBiryaniImage from '../assets/PaneerBiryani.jpg';
+import prawnBiryaniImage from '../assets/PrawnBiryani.png';
+import chicken65Image from '../assets/Chicken65.jpg';
+import chickenTikkaImage from '../assets/ChickenTikka.jpg';
+import chilliChickenImage from '../assets/ChilliChicken.jpg';
+import paneerTikkaImage from '../assets/PaneerTikka.jpg';
+import vegManchurianImage from '../assets/VegManchurian.jpg';
+import gobiManchurianImage from '../assets/GobiManchurian.jpg';
+import butterChickenImage from '../assets/ButterChicken.jpg';
+import paneerButterMasalaImage from '../assets/PaneerButterMasala.jpg';
+import chickenCurryImage from '../assets/ChickenCurry.jpg';
+import muttonCurryImage from '../assets/MuttonCurry.jpg';
+import dalTadkaImage from '../assets/DalTadka.jpg';
+import choleBhatureImage from '../assets/CholeBhature.jpg';
+import masalaDosaImage from '../assets/MasalaDosa.jpg';
+import idliSambarImage from '../assets/IdliSambar.jpg';
+import pesarattuImage from '../assets/Pesarattu.jpg';
+import pooriMasalaImage from '../assets/PooriMasala.jpg';
+import friedRiceImage from '../assets/FriedRice.jpg';
+import chickenFriedRiceImage from '../assets/ChickenFriedRice.jpg';
+import hakkaNoodlesImage from '../assets/HakkaNoodles.jpg';
+import margheritaPizzaImage from '../assets/MargheritaPizza.jpg';
+import whiteSaucePastaImage from '../assets/WhiteSaucePasta.jpg';
+import chocolateCakeImage from '../assets/ChocolateCake.jpg';
+import gulabJamunImage from '../assets/GulabJamun.jpg';
+import rasmalaiImage from '../assets/Rasmalai.jpg';
+
 export const recipes = [
     {
         id: 1,
@@ -9,7 +40,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indian",
         description: "Aromatic basmati rice cooked with fresh vegetables and traditional biryani spices.",
-        image: "https://restoboxmauritius.com/assets/uploads/menus/menu_20260407_214122_81b9aa03.png",
+        image: biryaniImage,
         servings: 2,
         ingredients: [
             { name: "Basmati Rice", quantity: 1, unit: "cup" },
@@ -37,7 +68,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indian",
         description: "Hotel-style chicken biryani prepared with marinated chicken, basmati rice and aromatic spices.",
-        image: "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=85",
+        image: chickenBiryaniImage,
         servings: 2,
         ingredients: [
             { name: "Chicken", quantity: 300, unit: "g" },
@@ -65,7 +96,7 @@ export const recipes = [
         difficulty: "Hard",
         cuisine: "Indian",
         description: "Traditional dum-style mutton biryani with tender meat, fragrant rice and rich spices.",
-        image: "https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=800&q=85",
+        image: muttonBiryaniImage,
         servings: 3,
         ingredients: [
             { name: "Mutton", quantity: 400, unit: "g" },
@@ -93,7 +124,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "Indian",
         description: "Flavourful biryani made with boiled eggs, basmati rice and spicy onion masala.",
-        image: "https://images.unsplash.com/photo-1599043513900-ed6fe01d3833?auto=format&fit=crop&w=800&q=85",
+        image: eggBiryaniImage,
         servings: 2,
         ingredients: [
             { name: "Eggs", quantity: 3, unit: "pieces" },
@@ -120,7 +151,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indian",
         description: "A delicious vegetarian biryani prepared with soft paneer cubes and fragrant spices.",
-        image: "https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=800&q=85",
+        image: paneerBiryaniImage,
         servings: 2,
         ingredients: [
             { name: "Paneer", quantity: 200, unit: "g" },
@@ -147,7 +178,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indian",
         description: "Coastal-style biryani with juicy prawns, basmati rice and aromatic masala.",
-        image: "https://images.unsplash.com/photo-1625944525533-473f1a3d54e7?auto=format&fit=crop&w=800&q=85",
+        image: prawnBiryaniImage,
         servings: 2,
         ingredients: [
             { name: "Prawns", quantity: 250, unit: "g" },
@@ -174,7 +205,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "South Indian",
         description: "Crispy and spicy deep-fried chicken pieces tossed with curry leaves and green chillies.",
-        image: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?auto=format&fit=crop&w=800&q=85",
+        image: chicken65Image,
         servings: 2,
         ingredients: [
             { name: "Boneless Chicken", quantity: 300, unit: "g" },
@@ -201,7 +232,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "North Indian",
         description: "Juicy chicken pieces marinated in yoghurt and spices, grilled until smoky and tender.",
-        image: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=800&q=85",
+        image: chickenTikkaImage,
         servings: 2,
         ingredients: [
             { name: "Chicken", quantity: 300, unit: "g" },
@@ -228,7 +259,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indo-Chinese",
         description: "Popular restaurant-style chilli chicken tossed with capsicum, onions and spicy sauces.",
-        image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=800&q=85",
+        image: chilliChickenImage,
         servings: 2,
         ingredients: [
             { name: "Boneless Chicken", quantity: 250, unit: "g" },
@@ -255,7 +286,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "North Indian",
         description: "Grilled paneer cubes marinated in spiced yoghurt with capsicum and onions.",
-        image: "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=800&q=85",
+        image: paneerTikkaImage,
         servings: 2,
         ingredients: [
             { name: "Paneer", quantity: 200, unit: "g" },
@@ -282,7 +313,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indo-Chinese",
         description: "Crispy vegetable balls tossed in a delicious Indo-Chinese garlic and soy sauce.",
-        image: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=800&q=85",
+        image: vegManchurianImage,
         servings: 2,
         ingredients: [
             { name: "Cabbage", quantity: 1, unit: "cup" },
@@ -309,7 +340,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indo-Chinese",
         description: "Crispy cauliflower florets coated in a spicy, tangy restaurant-style Manchurian sauce.",
-        image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=85",
+        image: gobiManchurianImage,
         servings: 2,
         ingredients: [
             { name: "Cauliflower", quantity: 1, unit: "small" },
@@ -336,7 +367,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "North Indian",
         description: "Creamy tomato-based curry with tender chicken, butter and fragrant Indian spices.",
-        image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=800&q=85",
+        image: butterChickenImage,
         servings: 3,
         ingredients: [
             { name: "Chicken", quantity: 300, unit: "g" },
@@ -363,7 +394,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "North Indian",
         description: "Soft paneer cubes cooked in a rich and creamy tomato-butter gravy.",
-        image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=85",
+        image: paneerButterMasalaImage,
         servings: 2,
         ingredients: [
             { name: "Paneer", quantity: 200, unit: "g" },
@@ -390,7 +421,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indian",
         description: "Traditional Indian chicken curry cooked with onions, tomatoes and aromatic spices.",
-        image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=800&q=85",
+        image: chickenCurryImage,
         servings: 3,
         ingredients: [
             { name: "Chicken", quantity: 400, unit: "g" },
@@ -417,7 +448,7 @@ export const recipes = [
         difficulty: "Hard",
         cuisine: "Indian",
         description: "A hearty mutton curry with tender meat simmered in a rich onion and tomato gravy.",
-        image: "https://images.unsplash.com/photo-1545247181-516773cae754?auto=format&fit=crop&w=800&q=85",
+        image: muttonCurryImage,
         servings: 3,
         ingredients: [
             { name: "Mutton", quantity: 400, unit: "g" },
@@ -444,7 +475,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "North Indian",
         description: "Comforting yellow lentils finished with a sizzling tempering of garlic, cumin and chillies.",
-        image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=85",
+        image: dalTadkaImage,
         servings: 2,
         ingredients: [
             { name: "Toor Dal", quantity: 1, unit: "cup" },
@@ -471,7 +502,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "North Indian",
         description: "A famous North Indian combination of spicy chickpea curry and fluffy deep-fried bread.",
-        image: "https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=800&q=85",
+        image: choleBhatureImage,
         servings: 2,
         ingredients: [
             { name: "Chickpeas", quantity: 1, unit: "cup" },
@@ -498,7 +529,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "South Indian",
         description: "Crispy golden dosa filled with spiced potato masala, served with chutney and sambar.",
-        image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=800&q=85",
+        image: masalaDosaImage,
         servings: 2,
         ingredients: [
             { name: "Dosa Batter", quantity: 2, unit: "cups" },
@@ -525,7 +556,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "South Indian",
         description: "Soft steamed idlis served with traditional vegetable sambar and coconut chutney.",
-        image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=85",
+        image: idliSambarImage,
         servings: 2,
         ingredients: [
             { name: "Idli Batter", quantity: 2, unit: "cups" },
@@ -551,7 +582,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "South Indian",
         description: "Andhra-style green gram dosa served with ginger chutney and chopped onions.",
-        image: "https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=800&q=85",
+        image: pesarattuImage,
         servings: 2,
         ingredients: [
             { name: "Green Gram", quantity: 1, unit: "cup" },
@@ -578,7 +609,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "South Indian",
         description: "Golden puffed pooris served with a mildly spiced potato masala.",
-        image: "https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=800&q=85",
+        image: pooriMasalaImage,
         servings: 2,
         ingredients: [
             { name: "Wheat Flour", quantity: 2, unit: "cups" },
@@ -605,7 +636,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "Indo-Chinese",
         description: "Restaurant-style fried rice tossed with colourful vegetables, garlic and soy sauce.",
-        image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=85",
+        image: friedRiceImage,
         servings: 2,
         ingredients: [
             { name: "Cooked Rice", quantity: 2, unit: "cups" },
@@ -632,7 +663,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indo-Chinese",
         description: "Popular Indo-Chinese fried rice with chicken pieces, vegetables and savoury sauces.",
-        image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=85",
+        image: chickenFriedRiceImage,
         servings: 2,
         ingredients: [
             { name: "Cooked Rice", quantity: 2, unit: "cups" },
@@ -659,7 +690,7 @@ export const recipes = [
         difficulty: "Easy",
         cuisine: "Indo-Chinese",
         description: "Street-style Hakka noodles tossed with crunchy vegetables and spicy sauces.",
-        image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=85",
+        image: hakkaNoodlesImage,
         servings: 2,
         ingredients: [
             { name: "Noodles", quantity: 200, unit: "g" },
@@ -686,7 +717,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Italian",
         description: "Classic Italian pizza topped with tomato sauce, mozzarella cheese and fresh basil.",
-        image: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=85",
+        image: margheritaPizzaImage,
         servings: 2,
         ingredients: [
             { name: "Pizza Base", quantity: 1, unit: "piece" },
@@ -713,7 +744,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Italian",
         description: "Creamy pasta prepared with white sauce, milk, butter, cheese and mixed vegetables.",
-        image: "https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&w=800&q=85",
+        image: whiteSaucePastaImage,
         servings: 2,
         ingredients: [
             { name: "Pasta", quantity: 200, unit: "g" },
@@ -740,7 +771,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "International",
         description: "Soft and moist chocolate cake made with cocoa, flour, sugar and milk.",
-        image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=85",
+        image: chocolateCakeImage,
         servings: 4,
         ingredients: [
             { name: "All-purpose Flour", quantity: 1, unit: "cup" },
@@ -767,7 +798,7 @@ export const recipes = [
         difficulty: "Medium",
         cuisine: "Indian",
         description: "Soft milk-solid dumplings soaked in warm cardamom and sugar syrup.",
-        image: "https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_300%2Ch_300%2Ce_grayscale%2Cc_fit/FOOD_CATALOG/IMAGES/CMS/2025/7/25/0e80b187-03b4-4e42-8037-02dfedf0f1f1_4d2c1c80-f646-4e5e-847d-5cf12b8e527c.jpg",
+        image: gulabJamunImage,
         servings: 4,
         ingredients: [
             { name: "Milk Powder", quantity: 1, unit: "cup" },
@@ -794,7 +825,7 @@ export const recipes = [
         difficulty: "Hard",
         cuisine: "Indian",
         description: "Delicate soft cheese dumplings soaked in chilled saffron and cardamom-flavoured milk.",
-        image: "https://sendgiftstopakistan.ca/cdn/shop/files/1-dozen-12-pcs-ka-creamy-aromatic-aur-elegant-dessert-yeh-rasmalai-ka-selection-reputable-vendors-ki-taraf-se-curated-kiya-gaya-hai-jo-apni-quality-aur-consistency-ke-liye-jaane-jaat.png?v=1763944317&width=3840",
+        image: rasmalaiImage,
         servings: 4,
         ingredients: [
             { name: "Milk", quantity: 1, unit: "litre" },

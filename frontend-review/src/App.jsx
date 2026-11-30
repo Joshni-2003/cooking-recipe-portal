@@ -26,8 +26,9 @@ import MyDrafts from './pages/MyDrafts';
 import MyReviews from './pages/MyReviews';
 
 import CategoryManagement from './pages/CategoryManagement';
+import TagManagement from './pages/TagManagement';
 import FeaturedRecipes from './pages/FeaturedRecipes';
-import Reports from './pages/Reports';
+import Reports from './pages/Reports.jsx';
 import ReviewReports from './pages/ReviewReports';
 import AdminSettings from './pages/AdminSettings';
 
@@ -165,6 +166,14 @@ function App() {
                             element={
                                 <ProtectedRoute allowedRoles={['admin']}>
                                     <CategoryManagement />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/tag-management"
+                            element={
+                                <ProtectedRoute allowedRoles={['admin']}>
+                                    <TagManagement />
                                 </ProtectedRoute>
                             }
                         />

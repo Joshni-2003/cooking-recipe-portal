@@ -1,173 +1,177 @@
 
 import './CategoryManagement.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+import indianImage from '../assets/indian.jpg';
+import chineseImage from '../assets/chinese.jpg';
+import italianImage from '../assets/italian.jpg';
+import dessertsImage from '../assets/desserts.jpg';
+import mainCourseImage from '../assets/main-course.jpg';
+import categoryHeroImage from '../assets/category-hero.jpg';
 
 import {
     getCategories,
     createCategory,
     updateCategory,
-    deleteCategory,
-    getTags,
-    createTag,
-    updateTag,
-    deleteTag
+    deleteCategory as deleteCategoryApi
 } from '../services/portalApi';
 
 const defaultCategories = [
-    { id: 1, name: 'Indian', description: 'Traditional Indian recipes', isStatic: true },
-    { id: 2, name: 'Chinese', description: 'Chinese food recipes', isStatic: true },
-    { id: 3, name: 'Italian', description: 'Italian food recipes', isStatic: true },
-    { id: 4, name: 'Desserts', description: 'Sweet dishes and desserts', isStatic: true }
+    {
+        id: 1,
+        name: 'Indian',
+        description: 'Traditional Indian recipes',
+        isStatic: true
+    },
+    {
+        id: 2,
+        name: 'Chinese',
+        description: 'Chinese food recipes',
+        isStatic: true
+    },
+    {
+        id: 3,
+        name: 'Italian',
+        description: 'Italian food recipes',
+        isStatic: true
+    },
+    {
+        id: 4,
+        name: 'Desserts',
+        description: 'Sweet dishes and desserts',
+        isStatic: true
+    }
 ];
 
-const defaultTags = [
-    { id: 1, name: 'Vegetarian', isStatic: true },
-    { id: 2, name: 'Spicy', isStatic: true },
-    { id: 3, name: 'Healthy', isStatic: true },
-    { id: 4, name: 'Vegan', isStatic: true }
-];
+const getCategoryImage = (name = '') => {
+    const category = name.toLowerCase();
 
-const categoryImages = {
-    indian: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300',
-    chinese: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=300',
-    italian: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=300',
-    desserts: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300'
+    if (
+        category.includes('indian') ||
+        category.includes('biryani') ||
+        category.includes('starter') ||
+        category.includes('south indian')
+    ) {
+        return indianImage;
+    }
+
+    if (category.includes('chinese')) {
+        return chineseImage;
+    }
+
+    if (category.includes('italian')) {
+        return italianImage;
+    }
+
+    if (
+        category.includes('dessert') ||
+        category.includes('sweet')
+    ) {
+        return dessertsImage;
+    }
+
+    return mainCourseImage;
 };
 
-function loadSavedData(key, defaultData) {
+const loadSavedData = (key, fallback) => {
     try {
-        const saved = JSON.parse(localStorage.getItem(key) || 'null');
-        return Array.isArray(saved) ? saved : defaultData;
+        const saved = localStorage.getItem(key);
+        return saved ? JSON.parse(saved) : fallback;
     } catch {
-        return defaultData;
+        return fallback;
     }
-}
+};
 
-function getResponseMessage(error, fallback) {
-    return error?.message || fallback;
-}
+const getResponseData = (response) => {
+    if (Array.isArray(response)) return response;
+    if (Array.isArray(response?.data)) return response.data;
+    if (Array.isArray(response?.data?.categories)) {
+        return response.data.categories;
+    }
+    if (Array.isArray(response?.categories)) {
+        return response.categories;
+    }
+    return [];
+};
 
-function mergeRecords(staticRecords, databaseRecords) {
-    const databaseNames = new Set(
-        databaseRecords.map(item => item.name?.trim().toLowerCase())
+const mergeRecords = (staticRecords, databaseRecords) => {
+    const databaseNames = databaseRecords.map((item) =>
+        String(item.name || '').trim().toLowerCase()
     );
 
-    const remainingStatic = staticRecords.filter(
-        item => !databaseNames.has(item.name?.trim().toLowerCase())
+    const savedDefaults = staticRecords.filter(
+        (item) =>
+            !databaseNames.includes(
+                String(item.name || '').trim().toLowerCase()
+            )
     );
 
     return [
-        ...databaseRecords.map(item => ({
+        ...databaseRecords.map((item) => ({
             ...item,
             isStatic: false
         })),
-        ...remainingStatic
+        ...savedDefaults.map((item) => ({
+            ...item,
+            isStatic: true
+        }))
     ];
-}
+};
 
 function CategoryManagement() {
     const [categories, setCategories] = useState(() =>
         loadSavedData('recipe-categories', defaultCategories)
     );
 
-    const [tags, setTags] = useState(() =>
-        loadSavedData('recipe-tags', defaultTags)
-    );
-
     const [categoryName, setCategoryName] = useState('');
     const [categoryDescription, setCategoryDescription] = useState('');
-    const [tagName, setTagName] = useState('');
-
     const [editingCategoryId, setEditingCategoryId] = useState(null);
-    const [editingTagId, setEditingTagId] = useState(null);
+
+    const [searchTerm, setSearchTerm] = useState('');
+    const [activeFilter, setActiveFilter] = useState('all');
 
     const [message, setMessage] = useState('');
-    const [loading, setLoading] = useState(true);
+    const [messageType, setMessageType] = useState('success');
 
-    // ==========================================
-    // LOAD CATEGORIES AND TAGS FROM BACKEND
-    // ==========================================
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [showForm, setShowForm] = useState(false);
 
     useEffect(() => {
-        let active = true;
+        const loadCategories = async () => {
+            try {
+                const response = await getCategories();
+                const databaseCategories = getResponseData(response);
 
-        Promise.all([
-            getCategories(),
-            getTags()
-        ])
-            .then(([categoryResponse, tagResponse]) => {
-                if (!active) return;
-
-                const databaseCategories = Array.isArray(categoryResponse)
-                    ? categoryResponse
-                    : [];
-
-                const databaseTags = Array.isArray(tagResponse)
-                    ? tagResponse
-                    : [];
-
-                const savedCategories = loadSavedData(
+                const savedDefaults = loadSavedData(
                     'recipe-categories',
                     defaultCategories
                 );
 
-                const savedTags = loadSavedData(
-                    'recipe-tags',
-                    defaultTags
-                );
-
                 setCategories(
-                    mergeRecords(
-                        savedCategories.map(item => ({
-                            ...item,
-                            isStatic: true
-                        })),
-                        databaseCategories
-                    )
+                    mergeRecords(savedDefaults, databaseCategories)
                 );
-
-                setTags(
-                    mergeRecords(
-                        savedTags.map(item => ({
-                            ...item,
-                            isStatic: true
-                        })),
-                        databaseTags
-                    )
+            } catch (error) {
+                console.error('Error loading categories:', error);
+                setCategories(
+                    loadSavedData('recipe-categories', defaultCategories)
                 );
-            })
-            .catch(error => {
-                if (!active) return;
-
-                console.error('Unable to load categories and tags:', error);
-
-                setMessage(
-                    getResponseMessage(
-                        error,
-                        'Unable to load categories and tags from the server.'
-                    )
-                );
-            })
-            .finally(() => {
-                if (active) setLoading(false);
-            });
-
-        return () => {
-            active = false;
+            } finally {
+                setLoading(false);
+            }
         };
-    }, []);
 
-    // ==========================================
-    // SAVE STATIC DATA LOCALLY
-    // ==========================================
+        loadCategories();
+    }, []);
 
     useEffect(() => {
         const staticCategories = categories
-            .filter(item => item.isStatic)
+            .filter((category) => category.isStatic)
             .map(({ id, name, description }) => ({
                 id,
                 name,
-                description
+                description,
+                isStatic: true
             }));
 
         localStorage.setItem(
@@ -176,557 +180,551 @@ function CategoryManagement() {
         );
     }, [categories]);
 
-    useEffect(() => {
-        const staticTags = tags
-            .filter(item => item.isStatic)
-            .map(({ id, name }) => ({
-                id,
-                name
-            }));
+    const databaseCategoryCount = categories.filter(
+        (category) => !category.isStatic
+    ).length;
 
-        localStorage.setItem(
-            'recipe-tags',
-            JSON.stringify(staticTags)
-        );
-    }, [tags]);
+    const defaultCategoryCount = categories.filter(
+        (category) => category.isStatic
+    ).length;
 
-    // ==========================================
-    // RESET FORMS
-    // ==========================================
+    const filteredCategories = useMemo(() => {
+        return categories.filter((category) => {
+            const matchesSearch =
+                category.name
+                    ?.toLowerCase()
+                    .includes(searchTerm.toLowerCase()) ||
+                category.description
+                    ?.toLowerCase()
+                    .includes(searchTerm.toLowerCase());
 
-    function resetCategoryForm() {
+            const matchesFilter =
+                activeFilter === 'all' ||
+                (activeFilter === 'custom' && !category.isStatic) ||
+                (activeFilter === 'default' && category.isStatic);
+
+            return matchesSearch && matchesFilter;
+        });
+    }, [categories, searchTerm, activeFilter]);
+
+    const resetForm = () => {
         setCategoryName('');
         setCategoryDescription('');
         setEditingCategoryId(null);
-    }
+        setShowForm(false);
+    };
 
-    function resetTagForm() {
-        setTagName('');
-        setEditingTagId(null);
-    }
+    const showFeedback = (text, type = 'success') => {
+        setMessage(text);
+        setMessageType(type);
+    };
 
-    // ==========================================
-    // CATEGORY CREATE / UPDATE
-    // ==========================================
+    const handleCategorySubmit = async (event) => {
+        event.preventDefault();
 
-    function handleCategorySubmit(e) {
-        e.preventDefault();
+        const trimmedName = categoryName.trim();
+        const trimmedDescription = categoryDescription.trim();
 
-        if (!categoryName.trim() || !categoryDescription.trim()) {
-            setMessage('Please enter category name and description.');
+        if (!trimmedName || !trimmedDescription) {
+            showFeedback(
+                'Please enter both category name and description.',
+                'error'
+            );
             return;
         }
 
-        const duplicate = categories.some(
-            category =>
-                category.name.toLowerCase() ===
-                    categoryName.trim().toLowerCase() &&
+        const duplicateCategory = categories.find(
+            (category) =>
+                category.name.toLowerCase() === trimmedName.toLowerCase() &&
                 String(category.id) !== String(editingCategoryId)
         );
 
-        if (duplicate) {
-            setMessage('This category already exists.');
+        if (duplicateCategory) {
+            showFeedback('This category already exists.', 'error');
             return;
         }
 
         const categoryData = {
-            name: categoryName.trim(),
-            description: categoryDescription.trim()
+            name: trimmedName,
+            description: trimmedDescription
         };
 
-        const request = editingCategoryId !== null
-            ? updateCategory(editingCategoryId, categoryData)
-            : createCategory(categoryData);
+        setSaving(true);
+        setMessage('');
 
-        request
-            .then(savedCategory => {
-                if (editingCategoryId !== null) {
-                    setCategories(previous =>
-                        previous.map(category =>
-                            String(category.id) === String(editingCategoryId)
-                                ? { ...savedCategory, isStatic: false }
-                                : category
-                        )
-                    );
+        try {
+            if (editingCategoryId !== null) {
+                await updateCategory(editingCategoryId, categoryData);
 
-                    setMessage('Category updated successfully!');
-                } else {
-                    setCategories(previous =>
-                        mergeRecords(
-                            previous,
-                            [...previous.filter(item => !item.isStatic), savedCategory]
-                        )
-                    );
-
-                    setMessage('Category added successfully!');
-                }
-
-                resetCategoryForm();
-            })
-            .catch(error => {
-                setMessage(
-                    getResponseMessage(
-                        error,
-                        'Unable to save category.'
+                setCategories((previous) =>
+                    previous.map((category) =>
+                        String(category.id) === String(editingCategoryId)
+                            ? {
+                                  ...category,
+                                  ...categoryData,
+                                  isStatic: false
+                              }
+                            : category
                     )
                 );
-            });
-    }
 
-    function editCategory(category) {
+                showFeedback('Category updated successfully.');
+            } else {
+                const response = await createCategory(categoryData);
+
+                const createdCategory =
+                    response?.data?.category ||
+                    response?.category ||
+                    response?.data ||
+                    response;
+
+                const newCategory = {
+                    ...categoryData,
+                    ...(createdCategory &&
+                    typeof createdCategory === 'object'
+                        ? createdCategory
+                        : {}),
+                    isStatic: false
+                };
+
+                setCategories((previous) => [
+                    ...previous,
+                    newCategory
+                ]);
+
+                showFeedback('Category added successfully.');
+            }
+
+            resetForm();
+        } catch (error) {
+            console.error('Category save error:', error);
+
+            showFeedback(
+                error?.response?.data?.detail ||
+                    error?.message ||
+                    'Unable to save category. Please try again.',
+                'error'
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const editCategory = (category) => {
         if (category.isStatic) {
-            setMessage(
-                'Default demo categories are read-only. Create a database category to manage it.'
+            showFeedback(
+                'Default categories cannot be edited.',
+                'error'
             );
             return;
         }
 
         setEditingCategoryId(category.id);
-        setCategoryName(category.name);
+        setCategoryName(category.name || '');
         setCategoryDescription(category.description || '');
+        setShowForm(true);
         setMessage('');
 
-        window.scrollTo({
-            top: 250,
-            behavior: 'smooth'
-        });
-    }
+        setTimeout(() => {
+            document
+                .getElementById('category-editor')
+                ?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+        }, 100);
+    };
 
-    // ==========================================
-    // CATEGORY DELETE
-    // ==========================================
-
-    function deleteCategory(id) {
-        const category = categories.find(
-            item => String(item.id) === String(id)
-        );
-
-        if (!category) return;
-
+    const handleDeleteCategory = async (category) => {
         if (category.isStatic) {
-            setMessage('Default demo categories cannot be deleted.');
-            return;
-        }
-
-        if (!window.confirm('Are you sure you want to delete this category?')) {
-            return;
-        }
-
-        deleteCategoryRequest(id);
-    }
-
-    function deleteCategoryRequest(id) {
-        deleteCategory(id)
-            .then(() => {
-                setCategories(previous =>
-                    previous.filter(
-                        category => String(category.id) !== String(id)
-                    )
-                );
-
-                setMessage('Category deleted successfully!');
-
-                if (String(editingCategoryId) === String(id)) {
-                    resetCategoryForm();
-                }
-            })
-            .catch(error => {
-                setMessage(
-                    getResponseMessage(
-                        error,
-                        'Unable to delete category.'
-                    )
-                );
-            });
-    }
-
-    // ==========================================
-    // TAG CREATE / UPDATE
-    // ==========================================
-
-    function handleTagSubmit(e) {
-        e.preventDefault();
-
-        if (!tagName.trim()) {
-            setMessage('Please enter a tag name.');
-            return;
-        }
-
-        const duplicate = tags.some(
-            tag =>
-                tag.name.toLowerCase() ===
-                    tagName.trim().toLowerCase() &&
-                String(tag.id) !== String(editingTagId)
-        );
-
-        if (duplicate) {
-            setMessage('This tag already exists.');
-            return;
-        }
-
-        const tagData = {
-            name: tagName.trim()
-        };
-
-        const request = editingTagId !== null
-            ? updateTag(editingTagId, tagData)
-            : createTag(tagData);
-
-        request
-            .then(savedTag => {
-                if (editingTagId !== null) {
-                    setTags(previous =>
-                        previous.map(tag =>
-                            String(tag.id) === String(editingTagId)
-                                ? { ...savedTag, isStatic: false }
-                                : tag
-                        )
-                    );
-
-                    setMessage('Tag updated successfully!');
-                } else {
-                    setTags(previous =>
-                        mergeRecords(
-                            previous,
-                            [...previous.filter(item => !item.isStatic), savedTag]
-                        )
-                    );
-
-                    setMessage('Tag added successfully!');
-                }
-
-                resetTagForm();
-            })
-            .catch(error => {
-                setMessage(
-                    getResponseMessage(
-                        error,
-                        'Unable to save tag.'
-                    )
-                );
-            });
-    }
-
-    function editTag(tag) {
-        if (tag.isStatic) {
-            setMessage(
-                'Default demo tags are read-only. Create a database tag to manage it.'
+            showFeedback(
+                'Default categories cannot be deleted.',
+                'error'
             );
             return;
         }
 
-        setEditingTagId(tag.id);
-        setTagName(tag.name);
-        setMessage('');
-    }
-
-    // ==========================================
-    // TAG DELETE
-    // ==========================================
-
-    function deleteTag(id) {
-        const tag = tags.find(
-            item => String(item.id) === String(id)
+        const confirmed = window.confirm(
+            `Are you sure you want to delete "${category.name}"?`
         );
 
-        if (!tag) return;
+        if (!confirmed) return;
 
-        if (tag.isStatic) {
-            setMessage('Default demo tags cannot be deleted.');
-            return;
+        try {
+            await deleteCategoryApi(category.id);
+
+            setCategories((previous) =>
+                previous.filter(
+                    (item) => String(item.id) !== String(category.id)
+                )
+            );
+
+            if (
+                String(editingCategoryId) === String(category.id)
+            ) {
+                resetForm();
+            }
+
+            showFeedback('Category deleted successfully.');
+        } catch (error) {
+            console.error('Category delete error:', error);
+
+            showFeedback(
+                error?.response?.data?.detail ||
+                    error?.message ||
+                    'Unable to delete category. Please try again.',
+                'error'
+            );
         }
+    };
 
-        if (!window.confirm('Are you sure you want to delete this tag?')) {
-            return;
-        }
+    const openAddForm = () => {
+        resetForm();
+        setShowForm(true);
+        setMessage('');
 
-        deleteTagRequest(id);
-    }
-
-    function deleteTagRequest(id) {
-        deleteTag(id)
-            .then(() => {
-                setTags(previous =>
-                    previous.filter(
-                        tag => String(tag.id) !== String(id)
-                    )
-                );
-
-                setMessage('Tag deleted successfully!');
-
-                if (String(editingTagId) === String(id)) {
-                    resetTagForm();
-                }
-            })
-            .catch(error => {
-                setMessage(
-                    getResponseMessage(
-                        error,
-                        'Unable to delete tag. It may already be assigned to a recipe.'
-                    )
-                );
-            });
-    }
-
-    // ==========================================
-    // UI
-    // ==========================================
+        setTimeout(() => {
+            document
+                .getElementById('category-editor')
+                ?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+        }, 100);
+    };
 
     return (
         <div className="category-management-page">
 
             {/* Hero Banner */}
-            <section className="category-hero">
+            <section
+                className="category-hero"
+                style={{
+                    backgroundImage: `linear-gradient(90deg, rgba(130, 42, 5, 0.96), rgba(190, 71, 12, 0.78), rgba(80, 35, 12, 0.12)), url(${categoryHeroImage})`
+                }}
+            >
                 <div className="category-hero-content">
-                    <span className="category-hero-label">
-                        RECIPE PORTAL / ADMINISTRATION
+                    <span className="category-breadcrumb">
+                        ADMIN DASHBOARD / CATEGORIES
                     </span>
 
-                    <h1>Category and Tag Management</h1>
+                    <h1>Category Management</h1>
 
                     <p>
-                        Organize your culinary world. Manage recipe categories
-                        and tags in one beautiful place.
+                        Organize your recipe collections and explore
+                        delicious categories.
                     </p>
 
-                    <div className="category-hero-line"></div>
+                    <span className="category-hero-line"></span>
                 </div>
             </section>
 
-            {message && (
-                <div className="category-management-message">
-                    <span>{message}</span>
+            {/* Summary Cards */}
+            <section className="category-summary">
+
+                <div className="category-summary-card">
+                    <div className="summary-icon">▦</div>
+
+                    <div className="summary-information">
+                        <h2>{categories.length}</h2>
+                        <p>Total Categories</p>
+                    </div>
+
+                    <span className="summary-arrow">→</span>
+                </div>
+
+                <div className="category-summary-card">
+                    <div className="summary-icon">✳</div>
+
+                    <div className="summary-information">
+                        <h2>{databaseCategoryCount}</h2>
+                        <p>Created Categories</p>
+                    </div>
+
+                    <span className="summary-arrow">→</span>
+                </div>
+
+                <div className="category-summary-card">
+                    <div className="summary-icon">♡</div>
+
+                    <div className="summary-information">
+                        <h2>{defaultCategoryCount}</h2>
+                        <p>Default Categories</p>
+                    </div>
+
+                    <span className="summary-arrow">→</span>
+                </div>
+
+            </section>
+
+            {/* Categories Heading */}
+            <section className="category-section">
+
+                <div className="category-section-heading">
+                    <div>
+                        <span className="category-eyebrow">
+                            YOUR CATEGORIES
+                        </span>
+
+                        <h2>All Categories</h2>
+
+                        <p>
+                            View, edit and manage your recipe categories.
+                        </p>
+                    </div>
+
                     <button
                         type="button"
-                        onClick={() => setMessage('')}
-                        aria-label="Close message"
+                        className="category-add-button"
+                        onClick={openAddForm}
                     >
-                        ×
+                        <span>+</span> Add Category
                     </button>
                 </div>
-            )}
 
-            {/* Category Form */}
-            <section className="category-form-panel">
+                {/* Search and Filters */}
+                <div className="category-toolbar">
 
-                <div className="category-panel-heading">
-                    <div className="category-heading-icon">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <rect x="3" y="3" width="8" height="8" rx="2" />
-                            <rect x="13" y="3" width="8" height="8" rx="2" />
-                            <rect x="3" y="13" width="8" height="8" rx="2" />
-                            <rect x="13" y="13" width="8" height="8" rx="2" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h2>
-                            {editingCategoryId !== null
-                                ? 'Update Category'
-                                : 'Manage Categories'}
-                        </h2>
-                        <p>Create and organize your recipe collections</p>
-                    </div>
-                </div>
+                    <div className="category-search">
+                        <span className="category-search-icon">⌕</span>
 
-                <form
-                    className="category-management-form"
-                    onSubmit={handleCategorySubmit}
-                >
-                    <div className="category-input-group">
-                        <label htmlFor="category-name">Category Name</label>
                         <input
-                            id="category-name"
                             type="text"
-                            value={categoryName}
-                            onChange={e => setCategoryName(e.target.value)}
-                            placeholder="Enter category name"
+                            placeholder="Search categories..."
+                            value={searchTerm}
+                            onChange={(event) =>
+                                setSearchTerm(event.target.value)
+                            }
                         />
                     </div>
 
-                    <div className="category-input-group">
-                        <label htmlFor="category-description">
-                            Category Description
-                        </label>
-                        <textarea
-                            id="category-description"
-                            value={categoryDescription}
-                            onChange={e => setCategoryDescription(e.target.value)}
-                            placeholder="Enter category description"
-                            rows="3"
-                        />
-                    </div>
-
-                    <div className="category-form-actions">
-                        <button type="submit" className="category-primary-btn">
-                            <span>{editingCategoryId !== null ? '✓' : '+'}</span>
-                            {editingCategoryId !== null
-                                ? 'Update Category'
-                                : 'Add Category'}
+                    <div className="category-filters">
+                        <button
+                            type="button"
+                            className={
+                                activeFilter === 'all' ? 'active' : ''
+                            }
+                            onClick={() => setActiveFilter('all')}
+                        >
+                            All
                         </button>
 
                         <button
                             type="button"
-                            className="category-reset-btn"
-                            onClick={resetCategoryForm}
+                            className={
+                                activeFilter === 'custom' ? 'active' : ''
+                            }
+                            onClick={() => setActiveFilter('custom')}
                         >
-                            Reset
+                            Created
+                        </button>
+
+                        <button
+                            type="button"
+                            className={
+                                activeFilter === 'default' ? 'active' : ''
+                            }
+                            onClick={() => setActiveFilter('default')}
+                        >
+                            Default
                         </button>
                     </div>
-                </form>
-            </section>
 
-            {/* Category List */}
-            <section className="category-list-panel">
-
-                <div className="category-panel-heading">
-                    <div className="category-heading-icon list-icon">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M9 5H21M9 12H21M9 19H21" />
-                            <circle cx="4" cy="5" r="1.5" />
-                            <circle cx="4" cy="12" r="1.5" />
-                            <circle cx="4" cy="19" r="1.5" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h2>Categories List</h2>
-                        <p>{categories.length} categories available</p>
-                    </div>
                 </div>
 
-                {loading && (
-                    <p className="admin-empty">Loading categories...</p>
+                {/* Feedback */}
+                {message && (
+                    <div
+                        className={`category-message ${messageType}`}
+                        role="status"
+                    >
+                        {message}
+                        <button
+                            type="button"
+                            onClick={() => setMessage('')}
+                            aria-label="Close message"
+                        >
+                            ×
+                        </button>
+                    </div>
                 )}
 
-                {!loading && categories.length > 0 ? (
-                    <div className="category-list">
-                        {categories.map(category => {
-                            const image =
-                                categoryImages[category.name.toLowerCase()] ||
-                                'https://images.unsplash.com/photo-1547592180-85f173990554?w=300';
+                {/* Category Cards */}
+                {loading ? (
+                    <div className="category-empty-state">
+                        Loading categories...
+                    </div>
+                ) : filteredCategories.length > 0 ? (
 
-                            return (
-                                <article className="category-item" key={`${category.isStatic ? 'static' : 'db'}-${category.id}`}>
+                    <div className="category-grid">
+                        {filteredCategories.map((category) => (
+
+                            <article
+                                className="category-card"
+                                key={category.id ?? category.name}
+                            >
+                                <div className="category-card-image">
                                     <img
-                                        className="category-food-image"
-                                        src={image}
-                                        alt={category.name + ' food'}
-                                        loading="lazy"
+                                        src={getCategoryImage(category.name)}
+                                        alt={category.name}
                                     />
 
-                                    <div className="category-item-info">
-                                        <h3>{category.name}</h3>
-                                        <p>{category.description}</p>
-                                    </div>
+                                    {category.isStatic && (
+                                        <span className="category-default-label">
+                                            DEFAULT
+                                        </span>
+                                    )}
+                                </div>
 
-                                    <div className="category-item-actions">
+                                <div className="category-card-content">
+                                    <h3>{category.name}</h3>
+
+                                    <p>
+                                        {category.description ||
+                                            'Explore delicious recipes'}
+                                    </p>
+
+                                    <div className="category-card-actions">
+
                                         <button
                                             type="button"
-                                            className="category-edit-btn"
-                                            onClick={() => editCategory(category)}
+                                            className="category-edit-button"
+                                            disabled={category.isStatic}
+                                            onClick={() =>
+                                                editCategory(category)
+                                            }
                                         >
-                                            Edit
+                                            <span>✎</span> Edit
                                         </button>
 
                                         <button
                                             type="button"
-                                            className="category-delete-btn"
-                                            onClick={() => deleteCategory(category.id)}
+                                            className="category-delete-button"
+                                            disabled={category.isStatic}
+                                            onClick={() =>
+                                                handleDeleteCategory(category)
+                                            }
                                         >
-                                            Delete
+                                            <span>▤</span> Delete
                                         </button>
+
                                     </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-                ) : (
-                    !loading && (
-                        <p className="admin-empty">No categories available.</p>
-                    )
-                )}
-            </section>
-
-            {/* Tags Management */}
-            <section className="tag-management-section">
-
-                <div className="category-panel-heading">
-                    <div className="category-heading-icon tag-heading-icon">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M20 13L13 20L3 10V3H10L20 13Z" />
-                            <circle cx="7" cy="7" r="1.5" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h2>Manage Recipe Tags</h2>
-                        <p>Organize recipes using useful tags</p>
-                    </div>
-                </div>
-
-                <form className="tag-management-form" onSubmit={handleTagSubmit}>
-                    <input
-                        type="text"
-                        value={tagName}
-                        onChange={e => setTagName(e.target.value)}
-                        placeholder="Enter a new recipe tag"
-                    />
-
-                    <button type="submit" className="category-primary-btn">
-                        {editingTagId !== null ? 'Update Tag' : 'Add Tag'}
-                    </button>
-
-                    {editingTagId !== null && (
-                        <button
-                            type="button"
-                            className="category-reset-btn"
-                            onClick={resetTagForm}
-                        >
-                            Cancel
-                        </button>
-                    )}
-                </form>
-
-                {loading && (
-                    <p className="admin-empty">Loading tags...</p>
-                )}
-
-                {!loading && tags.length > 0 ? (
-                    <div className="tag-list">
-                        {tags.map(tag => (
-                            <div className="tag-item" key={`${tag.isStatic ? 'static' : 'db'}-${tag.id}`}>
-                                <div className="tag-item-name">
-                                    <span className="tag-dot"></span>
-                                    {tag.name}
                                 </div>
+                            </article>
 
-                                <div className="tag-item-actions">
-                                    <button
-                                        type="button"
-                                        onClick={() => editTag(tag)}
-                                    >
-                                        Edit
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => deleteTag(tag.id)}
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            </div>
                         ))}
                     </div>
+
                 ) : (
-                    !loading && (
-                        <p className="admin-empty">No tags available.</p>
-                    )
+                    <div className="category-empty-state">
+                        <h3>No categories found</h3>
+                        <p>
+                            Try another search or add a new category.
+                        </p>
+                    </div>
                 )}
+
             </section>
 
-            <div className="category-bottom-note">
-                <span>RECIPE PORTAL</span>
-                <span>Organize • Create • Inspire</span>
-            </div>
+            {/* Add / Edit Category Form */}
+            {showForm && (
+                <section
+                    className="category-editor"
+                    id="category-editor"
+                >
+                    <div className="category-editor-heading">
+                        <div>
+                            <span className="category-eyebrow">
+                                CATEGORY DETAILS
+                            </span>
+
+                            <h2>
+                                {editingCategoryId !== null
+                                    ? 'Edit Category'
+                                    : 'Add New Category'}
+                            </h2>
+
+                            <p>
+                                Enter the details for your recipe category.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="category-close-button"
+                            onClick={resetForm}
+                            aria-label="Close form"
+                        >
+                            ×
+                        </button>
+                    </div>
+
+                    <form onSubmit={handleCategorySubmit}>
+                        <div className="category-form-grid">
+
+                            <div className="category-form-field">
+                                <label htmlFor="categoryName">
+                                    Category Name
+                                </label>
+
+                                <input
+                                    id="categoryName"
+                                    type="text"
+                                    placeholder="Enter category name"
+                                    value={categoryName}
+                                    onChange={(event) =>
+                                        setCategoryName(event.target.value)
+                                    }
+                                    required
+                                />
+                            </div>
+
+                            <div className="category-form-field">
+                                <label htmlFor="categoryDescription">
+                                    Category Description
+                                </label>
+
+                                <input
+                                    id="categoryDescription"
+                                    type="text"
+                                    placeholder="Enter category description"
+                                    value={categoryDescription}
+                                    onChange={(event) =>
+                                        setCategoryDescription(
+                                            event.target.value
+                                        )
+                                    }
+                                    required
+                                />
+                            </div>
+
+                        </div>
+
+                        <div className="category-form-actions">
+                            <button
+                                type="button"
+                                className="category-cancel-button"
+                                onClick={resetForm}
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="submit"
+                                className="category-save-button"
+                                disabled={saving}
+                            >
+                                {saving
+                                    ? 'Saving...'
+                                    : editingCategoryId !== null
+                                      ? 'Update Category'
+                                      : 'Save Category'}
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            )}
+
         </div>
     );
 }

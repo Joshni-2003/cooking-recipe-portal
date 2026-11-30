@@ -10,12 +10,17 @@ from app.models.recipe import Recipe
 from app.models.user import User
 from app.models.admin_setting import AdminSetting
 from app.schemas.review import ReviewCreate, ReviewUpdate, ReviewResponse
-from app.api.dependencies import get_current_user, require_admin
+from app.api.dependencies import (
+    get_current_user,
+    require_moderator_or_admin
+)
 from app.models.notification import Notification
 
 
 router = APIRouter(prefix="/reviews", tags=["Reviews"])
 
+
+# ---------------- COMMON REVIEW RESPONSE ----------------
 
 def get_review_response(db: Session, review: Review):
     user = db.query(User).filter(
@@ -57,6 +62,8 @@ def get_review_response(db: Session, review: Review):
     }
 
 
+# ---------------- COMMON FUNCTIONS ----------------
+
 def is_admin(user: User):
     return str(
         getattr(user, "role", "")
@@ -75,8 +82,7 @@ def check_reviews_enabled(db: Session):
         )
 
 
-# ---------------- DATABASE RECIPE REVIEWS ----------------
-
+# ---------------- CREATE DATABASE RECIPE REVIEW ----------------
 
 @router.post("/{recipe_id}", response_model=ReviewResponse)
 def create_review(
@@ -118,7 +124,6 @@ def create_review(
 
     db.add(review)
 
-    # Notify the recipe author when another user submits a review
     if recipe.author_id != current_user.id:
         notification = Notification(
             recipient_id=recipe.author_id,
@@ -142,7 +147,6 @@ def create_review(
 
 
 # ---------------- GET DATABASE RECIPE REVIEWS ----------------
-
 
 @router.get(
     "/recipe/{recipe_id}",
@@ -187,10 +191,12 @@ def get_recipe_reviews(
     ]
 
 
-# ---------------- STATIC RECIPE REVIEWS ----------------
+# ---------------- CREATE STATIC RECIPE REVIEW ----------------
 
-
-@router.post("/static/{static_recipe_id}", response_model=ReviewResponse)
+@router.post(
+    "/static/{static_recipe_id}",
+    response_model=ReviewResponse
+)
 def create_static_review(
     static_recipe_id: str,
     review_data: ReviewCreate,
@@ -231,6 +237,8 @@ def create_static_review(
     return get_review_response(db, review)
 
 
+# ---------------- GET STATIC RECIPE REVIEWS ----------------
+
 @router.get(
     "/static/{static_recipe_id}",
     response_model=list[ReviewResponse]
@@ -257,7 +265,6 @@ def get_static_recipe_reviews(
 
 
 # ---------------- UPDATE REVIEW ----------------
-
 
 @router.put("/{review_id}", response_model=ReviewResponse)
 def update_review(
@@ -298,7 +305,6 @@ def update_review(
 
 # ---------------- DELETE REVIEW ----------------
 
-
 @router.delete("/{review_id}")
 def delete_review(
     review_id: int,
@@ -337,7 +343,6 @@ def delete_review(
 
 
 # ---------------- MY REVIEWS ----------------
-
 
 @router.get("/my-reviews")
 def get_my_reviews(
@@ -404,15 +409,14 @@ def get_my_reviews(
     ]
 
 
-# ---------------- ADMIN: HIDE OR RESTORE REVIEW ----------------
-
+# ---------------- MODERATOR / ADMIN: HIDE OR RESTORE REVIEW ----------------
 
 @router.put("/{review_id}/visibility")
 def update_review_visibility(
     review_id: int,
     is_hidden: bool,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin)
+    current_user: User = Depends(require_moderator_or_admin)
 ):
     review = db.query(Review).filter(
         Review.id == review_id
@@ -424,20 +428,22 @@ def update_review_visibility(
             detail="Review not found"
         )
 
-    if review.status == "deleted":
-        raise HTTPException(
-            status_code=400,
-            detail="Deleted reviews cannot be restored or modified"
-        )
-
-    review.status = "hidden" if is_hidden else "active"
+    # Moderators and admins can now hide or restore
+    # reviews, including reviews previously marked deleted.
+    if is_hidden:
+        review.status = "hidden"
+    else:
+        review.status = "active"
 
     db.commit()
     db.refresh(review)
 
     return {
-        "message": "Review hidden successfully" if is_hidden
-        else "Review restored successfully",
+        "message": (
+            "Review hidden successfully"
+            if is_hidden
+            else "Review restored successfully"
+        ),
         "id": review.id,
         "status": review.status
     }

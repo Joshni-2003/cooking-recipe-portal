@@ -4,17 +4,18 @@ import { useEffect, useState, useCallback } from 'react';
 
 import {
     getAllUsers,
+    createModerator,
     updateUserStatus,
     deleteUser,
     getModerationStats,
-    getRecipes,
-    getPendingRecipes,
-    getModerationHistory,
+    getAllAdminRecipes,
     approveRecipe,
     rejectRecipe,
     deleteRecipe,
     getCategories
 } from '../services/portalApi';
+
+import recipeHero from '../assets/admin-settings-hero.jpg';
 
 function readStorage(key, fallback) {
     try {
@@ -53,12 +54,14 @@ function AdminDashboard() {
     const [actionLoading, setActionLoading] = useState(false);
     const [error, setError] = useState('');
 
+    const [moderatorName, setModeratorName] = useState('');
+    const [moderatorEmail, setModeratorEmail] = useState('');
+    const [moderatorPassword, setModeratorPassword] = useState('');
+    const [moderatorMessage, setModeratorMessage] = useState('');
+    const [moderatorMessageType, setModeratorMessageType] = useState('');
+
     const usersPerPage = 5;
     const currentUser = readStorage('portalUser', null);
-
-    // ==========================================
-    // LOAD USERS, RECIPES AND STATISTICS
-    // ==========================================
 
     const loadDashboardData = useCallback(async () => {
         setLoading(true);
@@ -68,16 +71,12 @@ function AdminDashboard() {
             const [
                 usersResponse,
                 statsResponse,
-                publishedResponse,
-                pendingResponse,
-                historyResponse,
+                allRecipesResponse,
                 categoriesResponse
             ] = await Promise.all([
                 getAllUsers(),
                 getModerationStats(),
-                getRecipes({ page: 1, page_size: 100 }),
-                getPendingRecipes(),
-                getModerationHistory(),
+                getAllAdminRecipes(),
                 getCategories()
             ]);
 
@@ -85,16 +84,8 @@ function AdminDashboard() {
                 ? usersResponse
                 : [];
 
-            const publishedRecipes = Array.isArray(publishedResponse?.items)
-                ? publishedResponse.items
-                : [];
-
-            const pendingRecipes = Array.isArray(pendingResponse)
-                ? pendingResponse
-                : [];
-
-            const moderationHistory = Array.isArray(historyResponse)
-                ? historyResponse
+            const allRecipes = Array.isArray(allRecipesResponse)
+                ? allRecipesResponse
                 : [];
 
             const categories = Array.isArray(categoriesResponse)
@@ -102,64 +93,38 @@ function AdminDashboard() {
                 : [];
 
             const categoryMap = new Map(
-                categories.map(category => [
-                    category.id,
-                    category.name
-                ])
+                categories.map(category => [category.id, category.name])
             );
 
             const userMap = new Map(
-                loadedUsers.map(user => [
-                    user.id,
-                    user.display_name
-                ])
+                loadedUsers.map(user => [user.id, user.display_name])
             );
 
-            const published = publishedRecipes.map(recipe => ({
-                id: recipe.id,
-                name: recipe.title,
-                category:
-                    categoryMap.get(recipe.category_id) ||
-                    `Category ${recipe.category_id}`,
-                submittedBy:
-                    userMap.get(recipe.author_id) ||
-                    `User ${recipe.author_id}`,
-                status: 'Approved'
-            }));
-
-            const pending = pendingRecipes.map(recipe => ({
-                id: recipe.id,
-                name: recipe.title,
-                category:
-                    categoryMap.get(recipe.category_id) ||
-                    `Category ${recipe.category_id}`,
-                submittedBy:
-                    userMap.get(recipe.author_id) ||
-                    `User ${recipe.author_id}`,
-                status: 'Pending'
-            }));
-
-            const rejected = moderationHistory
-                .filter(item => item.status === 'rejected')
-                .map(item => ({
-                    id: item.recipe_id,
-                    name: item.recipe_title,
-                    category: '—',
+            const formattedRecipes = allRecipes
+                .filter(recipe => recipe.status !== 'archived')
+                .map(recipe => ({
+                    id: recipe.id,
+                    name: recipe.title,
+                    category:
+                        categoryMap.get(recipe.category_id) ||
+                        `Category ${recipe.category_id}`,
                     submittedBy:
-                        userMap.get(item.author_id) ||
-                        `User ${item.author_id}`,
-                    status: 'Rejected'
+                        userMap.get(recipe.author_id) ||
+                        `User ${recipe.author_id}`,
+                    status:
+                        recipe.status === 'published'
+                            ? 'Approved'
+                            : recipe.status === 'pending'
+                                ? 'Pending'
+                                : recipe.status === 'rejected'
+                                    ? 'Rejected'
+                                    : recipe.status === 'draft'
+                                        ? 'Draft'
+                                        : recipe.status
                 }));
 
-            // Avoid duplicate recipes in the table.
-            const recipeMap = new Map();
-
-            [...published, ...pending, ...rejected].forEach(recipe => {
-                recipeMap.set(recipe.id, recipe);
-            });
-
             setUsers(loadedUsers);
-            setRecipes(Array.from(recipeMap.values()));
+            setRecipes(formattedRecipes);
 
             setStats({
                 total_users: statsResponse.total_users ?? loadedUsers.length,
@@ -168,7 +133,6 @@ function AdminDashboard() {
                 approved_recipes: statsResponse.approved_recipes ?? 0,
                 rejected_recipes: statsResponse.rejected_recipes ?? 0
             });
-
         } catch (err) {
             setError(
                 err.message ||
@@ -183,10 +147,6 @@ function AdminDashboard() {
         loadDashboardData();
     }, [loadDashboardData]);
 
-    // ==========================================
-    // ADMIN CHECK
-    // ==========================================
-
     function isCurrentAdmin(user) {
         return (
             user.email?.toLowerCase() ===
@@ -194,9 +154,47 @@ function AdminDashboard() {
         );
     }
 
-    // ==========================================
-    // USER FILTERING
-    // ==========================================
+    async function handleCreateModerator(event) {
+        event.preventDefault();
+
+        if (
+            !moderatorName.trim() ||
+            !moderatorEmail.trim() ||
+            !moderatorPassword
+        ) {
+            setModeratorMessageType('error');
+            setModeratorMessage('Please fill in all moderator details.');
+            return;
+        }
+
+        try {
+            setActionLoading(true);
+            setModeratorMessage('');
+            setModeratorMessageType('');
+
+            await createModerator({
+                display_name: moderatorName.trim(),
+                email: moderatorEmail.trim(),
+                password: moderatorPassword
+            });
+
+            setModeratorName('');
+            setModeratorEmail('');
+            setModeratorPassword('');
+
+            setModeratorMessageType('success');
+            setModeratorMessage('Moderator created successfully!');
+
+            await loadDashboardData();
+        } catch (err) {
+            setModeratorMessageType('error');
+            setModeratorMessage(
+                err.message || 'Unable to create moderator.'
+            );
+        } finally {
+            setActionLoading(false);
+        }
+    }
 
     const filteredUsers = users.filter(user => {
         const search = searchUser.toLowerCase();
@@ -207,23 +205,16 @@ function AdminDashboard() {
 
         const matchesRole =
             roleFilter === 'All' ||
-            (user.role || 'user').toLowerCase() ===
-            roleFilter.toLowerCase();
+            (user.role || 'user').toLowerCase() === roleFilter.toLowerCase();
 
         const matchesStatus =
             statusFilter === 'All' ||
-            (
-                user.status?.toLowerCase() === 'active'
-                    ? 'Active'
-                    : 'Inactive'
-            ) === statusFilter;
+            (user.status?.toLowerCase() === 'active'
+                ? 'Active'
+                : 'Inactive') === statusFilter;
 
         return matchesSearch && matchesRole && matchesStatus;
     });
-
-    // ==========================================
-    // USER PAGINATION
-    // ==========================================
 
     const totalPages = Math.max(
         1,
@@ -239,10 +230,6 @@ function AdminDashboard() {
         setCurrentPage(1);
     }, [searchUser, roleFilter, statusFilter]);
 
-    // ==========================================
-    // RECIPE FILTERING
-    // ==========================================
-
     const filteredRecipes = recipes.filter(recipe => {
         const search = recipeSearch.toLowerCase();
 
@@ -251,25 +238,17 @@ function AdminDashboard() {
             (recipe.submittedBy || '').toLowerCase().includes(search);
 
         const matchesStatus =
-            recipeFilter === 'All' ||
-            recipe.status === recipeFilter;
+            recipeFilter === 'All' || recipe.status === recipeFilter;
 
         return matchesSearch && matchesStatus;
     });
 
-    // ==========================================
-    // ACTIVATE / DEACTIVATE USER
-    // ==========================================
-
     async function toggleUserStatus(id) {
         const selectedUser = users.find(user => user.id === id);
-
         if (!selectedUser) return;
 
         if (isCurrentAdmin(selectedUser)) {
-            window.alert(
-                'You cannot deactivate your own Admin account.'
-            );
+            window.alert('You cannot deactivate your own Admin account.');
             return;
         }
 
@@ -280,15 +259,12 @@ function AdminDashboard() {
 
         try {
             setActionLoading(true);
-
             await updateUserStatus(id, newStatus);
-
             await loadDashboardData();
 
             window.alert(
                 `User ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully.`
             );
-
         } catch (err) {
             window.alert(err.message || 'Unable to update user.');
         } finally {
@@ -296,19 +272,12 @@ function AdminDashboard() {
         }
     }
 
-    // ==========================================
-    // DELETE USER
-    // ==========================================
-
     async function handleDeleteUser(id) {
         const selectedUser = users.find(user => user.id === id);
-
         if (!selectedUser) return;
 
         if (isCurrentAdmin(selectedUser)) {
-            window.alert(
-                'You cannot delete your own Admin account.'
-            );
+            window.alert('You cannot delete your own Admin account.');
             return;
         }
 
@@ -318,13 +287,9 @@ function AdminDashboard() {
 
         try {
             setActionLoading(true);
-
             await deleteUser(id);
-
             await loadDashboardData();
-
             window.alert('User deleted successfully.');
-
         } catch (err) {
             window.alert(err.message || 'Unable to delete user.');
         } finally {
@@ -332,34 +297,20 @@ function AdminDashboard() {
         }
     }
 
-    // ==========================================
-    // APPROVE RECIPE
-    // ==========================================
-
     async function handleApproveRecipe(id) {
-        if (!window.confirm('Approve this recipe?')) {
-            return;
-        }
+        if (!window.confirm('Approve this recipe?')) return;
 
         try {
             setActionLoading(true);
-
             await approveRecipe(id);
-
             await loadDashboardData();
-
             window.alert('Recipe approved successfully.');
-
         } catch (err) {
             window.alert(err.message || 'Unable to approve recipe.');
         } finally {
             setActionLoading(false);
         }
     }
-
-    // ==========================================
-    // REJECT RECIPE
-    // ==========================================
 
     async function handleRejectRecipe(id) {
         const reason = window.prompt(
@@ -375,13 +326,9 @@ function AdminDashboard() {
 
         try {
             setActionLoading(true);
-
             await rejectRecipe(id, reason.trim());
-
             await loadDashboardData();
-
             window.alert('Recipe rejected successfully.');
-
         } catch (err) {
             window.alert(err.message || 'Unable to reject recipe.');
         } finally {
@@ -389,28 +336,16 @@ function AdminDashboard() {
         }
     }
 
-    // ==========================================
-    // DELETE / ARCHIVE RECIPE
-    // ==========================================
-
     async function handleDeleteRecipe(id) {
-        if (
-            !window.confirm(
-                'Are you sure you want to archive this recipe?'
-            )
-        ) {
+        if (!window.confirm('Are you sure you want to archive this recipe?')) {
             return;
         }
 
         try {
             setActionLoading(true);
-
             await deleteRecipe(id);
-
             await loadDashboardData();
-
             window.alert('Recipe archived successfully.');
-
         } catch (err) {
             window.alert(err.message || 'Unable to archive recipe.');
         } finally {
@@ -418,183 +353,205 @@ function AdminDashboard() {
         }
     }
 
-    // ==========================================
-    // STATUS FORMAT
-    // ==========================================
-
     function formatUserStatus(status) {
-        return status?.toLowerCase() === 'active'
-            ? 'Active'
-            : 'Inactive';
+        return status?.toLowerCase() === 'active' ? 'Active' : 'Inactive';
     }
 
     return (
         <main className="admin-dashboard">
-
-            {/* HERO BANNER */}
-
             <section className="admin-hero">
-
-                <div className="hero-content">
-
-                    <span className="hero-label">
-                        <span>🛡️</span> ADMIN PANEL
-                    </span>
-
-                    <h1>Admin Dashboard</h1>
-
-                    <p>
-                        Welcome, Admin! Manage users and recipes,
-                        review submissions, and keep your community
-                        engaged.
-                    </p>
-
-                    <div className="hero-line"></div>
-
-                </div>
-
-                <div className="hero-food-decoration" aria-hidden="true">
+                <div className="admin-hero-image">
                     <img
-                        src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1400&q=90"
-                        alt=""
-                        onError={event => {
-                            event.currentTarget.style.display = 'none';
-                            event.currentTarget.parentElement.classList.add(
-                                'image-unavailable'
-                            );
-                        }}
+                        src={recipeHero}
+                        alt="Fresh food ingredients and spices"
                     />
                 </div>
+                <div className="admin-hero-overlay"></div>
 
-                <span className="hero-leaf hero-leaf-one">🌿</span>
-                <span className="hero-leaf hero-leaf-two">✦</span>
-                <span className="hero-chef-decoration">♨</span>
-
+                <div className="hero-content">
+                    <span className="hero-label">ADMIN PANEL</span>
+                    <h1>Admin Dashboard</h1>
+                    <p>
+                        Manage your recipe community and keep your platform
+                        organized. Review submissions, manage users and maintain
+                        your recipe collection.
+                    </p>
+                    <div className="hero-line"></div>
+                </div>
             </section>
 
-            {/* DATABASE STATISTICS */}
-
             <section className="admin-stats">
-
                 <article className="admin-stat-card users-card">
-                    <div className="stat-icon">👥</div>
+                    <div className="stat-icon"><span>U</span></div>
                     <div className="stat-info">
                         <h2>{loading ? '...' : stats.total_users}</h2>
                         <p>Total Users</p>
                         <span>Registered platform users</span>
                     </div>
-                    <span className="stat-arrow">›</span>
+                    <span className="stat-arrow">→</span>
                 </article>
 
                 <article className="admin-stat-card recipes-card">
-                    <div className="stat-icon">🍲</div>
+                    <div className="stat-icon"><span>R</span></div>
                     <div className="stat-info">
                         <h2>{loading ? '...' : stats.total_recipes}</h2>
                         <p>Total Recipes</p>
                         <span>All submitted recipes</span>
                     </div>
-                    <span className="stat-arrow">›</span>
+                    <span className="stat-arrow">→</span>
                 </article>
 
                 <article className="admin-stat-card pending-card">
-                    <div className="stat-icon">⏳</div>
+                    <div className="stat-icon"><span>P</span></div>
                     <div className="stat-info">
                         <h2>{loading ? '...' : stats.pending_recipes}</h2>
                         <p>Pending Recipes</p>
                         <span>Awaiting approval</span>
                     </div>
-                    <span className="stat-arrow">›</span>
+                    <span className="stat-arrow">→</span>
                 </article>
 
                 <article className="admin-stat-card approved-card">
-                    <div className="stat-icon">✅</div>
+                    <div className="stat-icon"><span>A</span></div>
                     <div className="stat-info">
                         <h2>{loading ? '...' : stats.approved_recipes}</h2>
                         <p>Approved Recipes</p>
                         <span>Live on platform</span>
                     </div>
-                    <span className="stat-arrow">›</span>
+                    <span className="stat-arrow">→</span>
                 </article>
-
             </section>
-
-            {/* ERROR MESSAGE */}
 
             {error && (
                 <p className="admin-empty" role="alert">
                     {error}
-                    <button
-                        type="button"
-                        onClick={loadDashboardData}
-                    >
+                    <button type="button" onClick={loadDashboardData}>
                         Retry
                     </button>
                 </p>
             )}
 
-            {/* MANAGEMENT PANEL */}
-
             <section className="admin-management">
+                <div className="management-intro">
+                    <span className="management-eyebrow">ADMIN MANAGEMENT</span>
+                    <h2>Manage Your Platform</h2>
+                    <p>Handle users, review recipes and maintain content.</p>
+                </div>
 
                 <div className="admin-tabs">
-
                     <button
                         type="button"
                         className={activeTab === 'users' ? 'active-tab' : ''}
                         onClick={() => setActiveTab('users')}
                     >
-                        👥 Manage Users
+                        Manage Users
                     </button>
-
                     <button
                         type="button"
                         className={activeTab === 'recipes' ? 'active-tab' : ''}
                         onClick={() => setActiveTab('recipes')}
                     >
-                        🍲 Manage Recipes
+                        Manage Recipes
                     </button>
-
-                    <span className="tabs-decoration">🌿</span>
-
                 </div>
 
-                {/* ================================== */}
-                {/* USER MANAGEMENT */}
-                {/* ================================== */}
-
                 {activeTab === 'users' && (
-
                     <div className="admin-table-section">
+                        <section className="create-moderator-panel">
+                            <div className="create-moderator-heading">
+                                <div className="create-moderator-icon">+</div>
+                                <div>
+                                    <h2>Create Moderator</h2>
+                                    <p>
+                                        Add a new moderator to help manage the
+                                        platform.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <form
+                                className="create-moderator-form"
+                                onSubmit={handleCreateModerator}
+                            >
+                                <div className="moderator-input-group">
+                                    <label htmlFor="moderatorName">Full Name *</label>
+                                    <input
+                                        id="moderatorName"
+                                        type="text"
+                                        placeholder="Enter full name"
+                                        value={moderatorName}
+                                        onChange={e => setModeratorName(e.target.value)}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="moderator-input-group">
+                                    <label htmlFor="moderatorEmail">Email Address *</label>
+                                    <input
+                                        id="moderatorEmail"
+                                        type="email"
+                                        placeholder="Enter email address"
+                                        value={moderatorEmail}
+                                        onChange={e => setModeratorEmail(e.target.value)}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="moderator-input-group">
+                                    <label htmlFor="moderatorPassword">Password *</label>
+                                    <input
+                                        id="moderatorPassword"
+                                        type="password"
+                                        placeholder="Enter password"
+                                        value={moderatorPassword}
+                                        onChange={e => setModeratorPassword(e.target.value)}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="create-moderator-actions">
+                                    <button
+                                        type="submit"
+                                        className="create-moderator-btn"
+                                        disabled={actionLoading}
+                                    >
+                                        {actionLoading ? 'Creating...' : 'Create Moderator'}
+                                    </button>
+                                </div>
+                            </form>
+
+                            {moderatorMessage && (
+                                <div
+                                    className={`moderator-form-message ${moderatorMessageType}`}
+                                    role="alert"
+                                >
+                                    {moderatorMessage}
+                                </div>
+                            )}
+                        </section>
 
                         <div className="section-toolbar">
-
                             <div className="section-heading">
-                                <span className="heading-icon">👤</span>
                                 <div>
                                     <h2>Registered Users</h2>
-                                    <p>Search, filter and manage user accounts</p>
+                                    <p>Search, filter and manage user accounts.</p>
                                 </div>
                             </div>
 
                             <div className="admin-user-filters">
-
                                 <label className="admin-search-box">
                                     <span>⌕</span>
                                     <input
                                         type="search"
                                         placeholder="Search by name or email..."
                                         value={searchUser}
-                                        onChange={event =>
-                                            setSearchUser(event.target.value)
-                                        }
+                                        onChange={event => setSearchUser(event.target.value)}
                                     />
                                 </label>
 
                                 <select
                                     value={roleFilter}
-                                    onChange={event =>
-                                        setRoleFilter(event.target.value)
-                                    }
+                                    onChange={event => setRoleFilter(event.target.value)}
                                 >
                                     <option value="All">All Roles</option>
                                     <option value="user">User</option>
@@ -604,23 +561,17 @@ function AdminDashboard() {
 
                                 <select
                                     value={statusFilter}
-                                    onChange={event =>
-                                        setStatusFilter(event.target.value)
-                                    }
+                                    onChange={event => setStatusFilter(event.target.value)}
                                 >
                                     <option value="All">All Statuses</option>
                                     <option value="Active">Active</option>
                                     <option value="Inactive">Inactive</option>
                                 </select>
-
                             </div>
-
                         </div>
 
                         <div className="admin-table-wrapper">
-
                             <table className="admin-table">
-
                                 <thead>
                                     <tr>
                                         <th>ID</th>
@@ -631,9 +582,7 @@ function AdminDashboard() {
                                         <th className="actions-column">Actions</th>
                                     </tr>
                                 </thead>
-
                                 <tbody>
-
                                     {displayedUsers.map(user => {
                                         const status = formatUserStatus(user.status);
                                         const role = user.role || 'user';
@@ -641,9 +590,7 @@ function AdminDashboard() {
 
                                         return (
                                             <tr key={user.id}>
-
                                                 <td>{user.id}</td>
-
                                                 <td>
                                                     <div className="user-name-cell">
                                                         <span className="user-avatar">
@@ -651,92 +598,64 @@ function AdminDashboard() {
                                                                 .charAt(0)
                                                                 .toUpperCase()}
                                                         </span>
-                                                        <span>
-                                                            {user.display_name || 'Unnamed'}
-                                                        </span>
+                                                        <span>{user.display_name || 'Unnamed'}</span>
                                                     </div>
                                                 </td>
-
                                                 <td>{user.email}</td>
-
                                                 <td>
                                                     <span className={`role-badge ${role.toLowerCase()}`}>
                                                         {role.charAt(0).toUpperCase() + role.slice(1)}
                                                     </span>
                                                 </td>
-
                                                 <td>
                                                     <span className={`admin-status ${status.toLowerCase()}`}>
-                                                        <span className="status-dot"></span>
                                                         {status}
                                                     </span>
                                                 </td>
-
                                                 <td className="actions-cell">
                                                     <div className="admin-action-buttons">
-
                                                         <button
                                                             type="button"
                                                             className="toggle-user-btn"
                                                             disabled={isAdmin || actionLoading}
                                                             onClick={() => toggleUserStatus(user.id)}
                                                         >
-                                                            {status === 'Active'
-                                                                ? 'Ⅱ Deactivate'
-                                                                : '▶ Activate'}
+                                                            {status === 'Active' ? 'Deactivate' : 'Activate'}
                                                         </button>
-
                                                         <button
                                                             type="button"
                                                             className="delete-admin-btn"
                                                             disabled={isAdmin || actionLoading}
                                                             onClick={() => handleDeleteUser(user.id)}
                                                         >
-                                                            ▤ Delete
+                                                            Delete
                                                         </button>
-
                                                     </div>
                                                 </td>
-
                                             </tr>
                                         );
                                     })}
-
                                 </tbody>
-
                             </table>
 
                             {loading && (
-                                <p className="admin-empty">
-                                    Loading users from MySQL...
-                                </p>
+                                <p className="admin-empty">Loading users from MySQL...</p>
                             )}
-
                             {!loading && filteredUsers.length === 0 && (
-                                <p className="admin-empty">
-                                    No users found.
-                                </p>
+                                <p className="admin-empty">No users found.</p>
                             )}
-
                         </div>
 
                         <div className="admin-pagination">
-
                             <p>
-                                Showing{' '}
-                                {filteredUsers.length === 0
+                                Showing {filteredUsers.length === 0
                                     ? 0
                                     : (currentPage - 1) * usersPerPage + 1}
-                                –
-                                {Math.min(
-                                    currentPage * usersPerPage,
-                                    filteredUsers.length
-                                )}
+                                –{Math.min(currentPage * usersPerPage, filteredUsers.length)}
                                 {' '}of {filteredUsers.length} users
                             </p>
 
                             <div className="pagination-buttons">
-
                                 <button
                                     type="button"
                                     disabled={currentPage === 1}
@@ -745,19 +664,17 @@ function AdminDashboard() {
                                     ‹
                                 </button>
 
-                                {Array.from(
-                                    { length: totalPages },
-                                    (_, index) => index + 1
-                                ).map(page => (
-                                    <button
-                                        type="button"
-                                        key={page}
-                                        className={currentPage === page ? 'current-page' : ''}
-                                        onClick={() => setCurrentPage(page)}
-                                    >
-                                        {page}
-                                    </button>
-                                ))}
+                                {Array.from({ length: totalPages }, (_, index) => index + 1)
+                                    .map(page => (
+                                        <button
+                                            type="button"
+                                            key={page}
+                                            className={currentPage === page ? 'current-page' : ''}
+                                            onClick={() => setCurrentPage(page)}
+                                        >
+                                            {page}
+                                        </button>
+                                    ))}
 
                                 <button
                                     type="button"
@@ -766,68 +683,47 @@ function AdminDashboard() {
                                 >
                                     ›
                                 </button>
-
                             </div>
-
                         </div>
-
                     </div>
                 )}
 
-                {/* ================================== */}
-                {/* RECIPE MANAGEMENT */}
-                {/* ================================== */}
-
                 {activeTab === 'recipes' && (
-
                     <div className="admin-table-section">
-
                         <div className="section-toolbar">
-
                             <div className="section-heading">
-                                <span className="heading-icon">🍲</span>
                                 <div>
                                     <h2>Manage Recipes</h2>
-                                    <p>
-                                        Review, approve and manage submitted recipes
-                                    </p>
+                                    <p>Review, approve and manage submitted recipes.</p>
                                 </div>
                             </div>
 
                             <div className="admin-user-filters recipe-filters">
-
                                 <label className="admin-search-box">
                                     <span>⌕</span>
                                     <input
                                         type="search"
                                         placeholder="Search recipes..."
                                         value={recipeSearch}
-                                        onChange={event =>
-                                            setRecipeSearch(event.target.value)
-                                        }
+                                        onChange={event => setRecipeSearch(event.target.value)}
                                     />
                                 </label>
 
                                 <select
                                     value={recipeFilter}
-                                    onChange={event =>
-                                        setRecipeFilter(event.target.value)
-                                    }
+                                    onChange={event => setRecipeFilter(event.target.value)}
                                 >
                                     <option value="All">All Statuses</option>
                                     <option value="Pending">Pending</option>
                                     <option value="Approved">Approved</option>
                                     <option value="Rejected">Rejected</option>
+                                    <option value="Draft">Draft</option>
                                 </select>
-
                             </div>
-
                         </div>
 
                         <div className="admin-table-wrapper">
-
                             <table className="admin-table recipe-admin-table">
-
                                 <thead>
                                     <tr>
                                         <th>ID</th>
@@ -838,104 +734,67 @@ function AdminDashboard() {
                                         <th className="actions-column">Actions</th>
                                     </tr>
                                 </thead>
-
                                 <tbody>
-
                                     {filteredRecipes.map(recipe => (
-
                                         <tr key={recipe.id}>
-
                                             <td>{recipe.id}</td>
-
                                             <td>
-                                                <strong className="recipe-name">
-                                                    🍽️ {recipe.name}
-                                                </strong>
+                                                <strong className="recipe-name">{recipe.name}</strong>
                                             </td>
-
                                             <td>{recipe.category}</td>
-
                                             <td>{recipe.submittedBy}</td>
-
                                             <td>
                                                 <span className={`admin-status ${recipe.status.toLowerCase()}`}>
-                                                    <span className="status-dot"></span>
                                                     {recipe.status}
                                                 </span>
                                             </td>
-
                                             <td className="actions-cell">
-
                                                 <div className="admin-action-buttons">
-
                                                     {recipe.status === 'Pending' && (
                                                         <>
                                                             <button
                                                                 type="button"
                                                                 className="approve-admin-btn"
                                                                 disabled={actionLoading}
-                                                                onClick={() =>
-                                                                    handleApproveRecipe(recipe.id)
-                                                                }
+                                                                onClick={() => handleApproveRecipe(recipe.id)}
                                                             >
-                                                                ✓ Approve
+                                                                Approve
                                                             </button>
-
                                                             <button
                                                                 type="button"
                                                                 className="reject-admin-btn"
                                                                 disabled={actionLoading}
-                                                                onClick={() =>
-                                                                    handleRejectRecipe(recipe.id)
-                                                                }
+                                                                onClick={() => handleRejectRecipe(recipe.id)}
                                                             >
-                                                                ✕ Reject
+                                                                Reject
                                                             </button>
                                                         </>
                                                     )}
-
                                                     <button
                                                         type="button"
                                                         className="delete-admin-btn"
                                                         disabled={actionLoading}
-                                                        onClick={() =>
-                                                            handleDeleteRecipe(recipe.id)
-                                                        }
+                                                        onClick={() => handleDeleteRecipe(recipe.id)}
                                                     >
-                                                        ▤ Delete
+                                                        Archive
                                                     </button>
-
                                                 </div>
-
                                             </td>
-
                                         </tr>
-
                                     ))}
-
                                 </tbody>
-
                             </table>
 
                             {loading && (
-                                <p className="admin-empty">
-                                    Loading recipes from MySQL...
-                                </p>
+                                <p className="admin-empty">Loading recipes from MySQL...</p>
                             )}
-
                             {!loading && filteredRecipes.length === 0 && (
-                                <p className="admin-empty">
-                                    🍲 No recipes found.
-                                </p>
+                                <p className="admin-empty">No recipes found.</p>
                             )}
-
                         </div>
-
                     </div>
                 )}
-
             </section>
-
         </main>
     );
 }

@@ -4,8 +4,11 @@
 ===================================== */
 
 .review-reports-page {
+    width: 100%;
     min-height: 100vh;
-    padding: 25px clamp(18px, 4vw, 65px) 55px;
+    max-width: none;
+    margin: 0;
+    padding: 35px 4% 60px;
     background:
         radial-gradient(circle at 10% 15%, #fff0df, transparent 35%),
         #fff8f0;
@@ -19,25 +22,53 @@
 }
 
 /* =====================================
-   HERO SECTION
+   HERO SECTION - FULL BACKGROUND IMAGE
 ===================================== */
 
 .reports-hero {
     position: relative;
     display: flex;
-    align-items: stretch;
-    min-height: 390px;
+    align-items: center;
+    width: 100%;
+    min-height: 350px;
     max-width: 1600px;
     margin: 0 auto 43px;
+    padding: 45px 6%;
     overflow: hidden;
-    border-radius: 34px;
-    background: linear-gradient(
-        110deg,
-        #a93608 0%,
-        #d94b06 55%,
-        #ff650e 100%
-    );
+    isolation: isolate;
+    border-radius: 30px;
+    background: linear-gradient(110deg, #a93608, #ff650e);
     box-shadow: 0 22px 45px rgba(170, 72, 20, 0.13);
+}
+
+.reports-hero-image {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.reports-hero-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 48%;
+}
+
+.reports-hero-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+        90deg,
+        rgba(139, 42, 5, 0.94) 0%,
+        rgba(191, 58, 4, 0.83) 42%,
+        rgba(221, 77, 7, 0.48) 72%,
+        rgba(70, 27, 10, 0.20) 100%
+    );
 }
 
 .reports-hero-content {
@@ -46,73 +77,58 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    width: 62%;
-    padding: 45px 8%;
+    width: 100%;
+    max-width: 760px;
 }
 
 .hero-label {
     display: inline-flex;
     align-items: center;
     align-self: flex-start;
-    padding: 13px 28px;
-    margin-bottom: 27px;
-    border: 1px solid rgba(255,255,255,0.4);
+    padding: 12px 25px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
     border-radius: 30px;
-    background: rgba(255,255,255,0.14);
+    background: rgba(255, 255, 255, 0.14);
     color: #fff;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 2.5px;
 }
 
 .reports-hero h1 {
-    margin: 0 0 22px;
+    max-width: 700px;
+    margin: 0 0 18px;
     color: #fffaf3;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: clamp(48px, 5.5vw, 76px);
+    font-size: clamp(43px, 5vw, 70px);
     font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: -2px;
+    line-height: 1.08;
+    letter-spacing: -1.5px;
 }
 
 .reports-hero-content p {
-    max-width: 560px;
+    max-width: 590px;
     margin: 0;
     color: #fff6ed;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.8;
 }
 
 .hero-line {
     display: block;
-    width: 80px;
-    height: 6px;
-    margin-top: 27px;
+    width: 78px;
+    height: 5px;
+    margin-top: 25px;
     border-radius: 10px;
     background: #fff5e8;
 }
 
-.reports-hero-image {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 42%;
-    height: 100%;
-    overflow: hidden;
-    clip-path: ellipse(85% 115% at 85% 50%);
-}
-
-.reports-hero-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-}
-
 .hero-decoration {
     position: absolute;
+    z-index: 1;
     pointer-events: none;
-    border: 1px solid rgba(255,255,255,0.17);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 50%;
 }
 
@@ -120,14 +136,14 @@
     width: 400px;
     height: 400px;
     top: -230px;
-    right: 27%;
+    right: 15%;
 }
 
 .hero-circle-two {
     width: 370px;
     height: 370px;
     bottom: -285px;
-    right: 36%;
+    right: 28%;
 }
 
 /* =====================================
@@ -135,6 +151,7 @@
 ===================================== */
 
 .reports-overview {
+    width: 100%;
     max-width: 1500px;
     margin: 0 auto 38px;
 }
@@ -177,6 +194,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
+    width: 100%;
 }
 
 .report-stat-card {
@@ -187,14 +205,14 @@
     padding: 22px;
     border: 1px solid #f4dfcd;
     border-radius: 24px;
-    background: rgba(255,255,255,0.88);
-    box-shadow: 0 8px 25px rgba(91,48,22,0.045);
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 8px 25px rgba(91, 48, 22, 0.045);
     transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .report-stat-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgba(91,48,22,0.09);
+    box-shadow: 0 12px 28px rgba(91, 48, 22, 0.09);
 }
 
 .stat-icon {
@@ -257,6 +275,7 @@
 ===================================== */
 
 .reports-moderation {
+    width: 100%;
     max-width: 1500px;
     margin: 0 auto;
 }
@@ -325,7 +344,7 @@
     border-color: #e95005;
     background: linear-gradient(135deg, #f16a12, #dc4800);
     color: white;
-    box-shadow: 0 7px 15px rgba(221,76,6,0.2);
+    box-shadow: 0 7px 15px rgba(221, 76, 6, 0.2);
 }
 
 .report-search {
@@ -367,6 +386,7 @@
     display: flex;
     flex-direction: column;
     gap: 19px;
+    width: 100%;
 }
 
 /* =====================================
@@ -381,14 +401,14 @@
     padding: 23px;
     border: 1px solid #f2d8c3;
     border-radius: 25px;
-    background: rgba(255,255,255,0.88);
-    box-shadow: 0 8px 25px rgba(91,48,22,0.045);
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 8px 25px rgba(91, 48, 22, 0.045);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .reported-review-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(91,48,22,0.09);
+    box-shadow: 0 12px 28px rgba(91, 48, 22, 0.09);
 }
 
 .report-recipe-image {
@@ -573,8 +593,13 @@
     transition: all 0.2s ease;
 }
 
-.report-actions button:hover {
+.report-actions button:hover:not(:disabled) {
     transform: translateY(-2px);
+}
+
+.report-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .mark-reviewed-btn {
@@ -658,26 +683,28 @@
     font-size: 14px;
 }
 
+.no-reports button {
+    margin-top: 18px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 25px;
+    background: #e95005;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
 /* =====================================
    RESPONSIVE DESIGN
 ===================================== */
 
 @media (max-width: 1100px) {
     .reports-hero {
-        min-height: 340px;
-    }
-
-    .reports-hero-content {
-        width: 65%;
-        padding: 35px 6%;
-    }
-
-    .reports-hero-image {
-        width: 43%;
+        min-height: 330px;
     }
 
     .report-statistics {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .reported-review-card {
@@ -704,17 +731,17 @@
 
 @media (max-width: 760px) {
     .review-reports-page {
-        padding: 16px 14px 40px;
+        padding: 20px 14px 40px;
     }
 
     .reports-hero {
-        min-height: 330px;
+        min-height: 320px;
+        padding: 30px;
         border-radius: 23px;
     }
 
     .reports-hero-content {
         width: 100%;
-        padding: 30px;
     }
 
     .reports-hero h1 {
@@ -724,10 +751,6 @@
     .reports-hero-content p {
         max-width: 90%;
         font-size: 14px;
-    }
-
-    .reports-hero-image {
-        display: none;
     }
 
     .overview-heading h2,
@@ -880,59 +903,5 @@
 
     .report-actions button {
         width: 100%;
-    }
-}
-
-
-/* FIX: Make Review Reports page use full screen width */
-
-.review-reports-page {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 35px 4% 60px !important;
-    box-sizing: border-box;
-}
-
-.review-hero,
-.review-overview,
-.review-moderation,
-.report-statistics,
-.reports-list {
-    width: 100% !important;
-    max-width: none !important;
-    box-sizing: border-box;
-}
-
-/* Four equal-width statistic cards */
-.report-statistics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-/* Prevent parent containers from restricting width */
-main,
-.page-content,
-.admin-content {
-    max-width: none;
-}
-
-/* Responsive */
-@media (max-width: 900px) {
-    .review-reports-page {
-        padding: 25px 20px 45px !important;
-    }
-
-    .report-statistics {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .review-reports-page {
-        padding: 18px 14px 35px !important;
-    }
-
-    .report-statistics {
-        grid-template-columns: 1fr 1fr;
     }
 }

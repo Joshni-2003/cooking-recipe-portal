@@ -1,6 +1,8 @@
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
+
 from app.models.notification import Notification
 from app.db.database import get_db
 from app.models.recipe import Recipe
@@ -36,6 +38,30 @@ def check_recipe_access(recipe, user):
             status_code=403,
             detail="You cannot modify this recipe"
         )
+
+
+# --------------------------------------------------
+# ADMIN: GET ALL NON-ARCHIVED RECIPES
+# --------------------------------------------------
+
+@router.get(
+    "/admin/all",
+    response_model=list[RecipeResponse]
+)
+def get_all_admin_recipes(
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin)
+):
+    recipes = db.query(Recipe).options(
+        joinedload(Recipe.ingredients),
+        joinedload(Recipe.steps)
+    ).filter(
+        Recipe.status != "archived"
+    ).order_by(
+        Recipe.created_at.desc()
+    ).all()
+
+    return recipes
 
 
 # --------------------------------------------------
@@ -224,7 +250,6 @@ def create_recipe(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user)
 ):
-    # CHECK ADMIN SUBMISSION SETTINGS
     settings = db.query(AdminSetting).filter(
         AdminSetting.id == 1
     ).first()
@@ -235,7 +260,6 @@ def create_recipe(
             detail="Recipe submissions are currently disabled"
         )
 
-    # CHECK CATEGORY
     category = db.get(Category, data.category_id)
 
     if not category or category.status != "active":
@@ -244,7 +268,6 @@ def create_recipe(
             detail="Category not found"
         )
 
-    # CREATE RECIPE
     recipe = Recipe(
         author_id=user.id,
         category_id=data.category_id,
@@ -258,13 +281,11 @@ def create_recipe(
         status="draft"
     )
 
-    # ADD INGREDIENTS
     for item in data.ingredients:
         recipe.ingredients.append(
             RecipeIngredient(**item.model_dump())
         )
 
-    # ADD STEPS
     for item in data.steps:
         recipe.steps.append(
             RecipeStep(**item.model_dump())
@@ -274,7 +295,6 @@ def create_recipe(
     db.commit()
     db.refresh(recipe)
 
-    # AUDIT LOG
     create_audit_log(
         db=db,
         user_id=user.id,
@@ -691,11 +711,6 @@ def delete_recipe(
 # 10. SUBMIT RECIPE FOR ADMIN APPROVAL
 # --------------------------------------------------
 
-
-# --------------------------------------------------
-# 10. SUBMIT RECIPE FOR ADMIN APPROVAL
-# --------------------------------------------------
-
 @router.post("/{recipe_id}/submit")
 def submit_recipe(
     recipe_id: int,
@@ -744,7 +759,6 @@ def submit_recipe(
 
         db.add(moderation)
 
-        # Notify recipe author about automatic approval
         notification = Notification(
             recipient_id=user.id,
             actor_id=None,
@@ -768,13 +782,11 @@ def submit_recipe(
 
         recipe.status = "pending"
 
-        # Find all admins and moderators
         moderators = db.query(User).filter(
             User.role.in_(["admin", "moderator"]),
             User.id != user.id
         ).all()
 
-        # Notify admins and moderators about the submission
         for moderator in moderators:
             notification = Notification(
                 recipient_id=moderator.id,

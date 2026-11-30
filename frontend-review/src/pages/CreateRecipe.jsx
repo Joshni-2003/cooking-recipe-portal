@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import IngredientEditor from '../components/IngredientEditor';
 import InstructionEditor from '../components/InstructionEditor';
-import { recipes as staticRecipes } from '../data/recipes';
+
 import {
     getCategories,
     getTags,
@@ -10,6 +10,8 @@ import {
     createRecipe as createBackendRecipe,
     uploadRecipeImage
 } from '../services/portalApi';
+
+import { getImageUrl } from '../api';
 import './CreateRecipe.css';
 
 const dietaryOptions = [
@@ -17,277 +19,128 @@ const dietaryOptions = [
     'Vegan',
     'Gluten-Free',
     'Dairy-Free',
-    'Non-Vegetarian'
+    'Healthy'
 ];
 
 const allergenOptions = [
     'Milk',
-    'Peanuts',
-    'Tree Nuts',
-    'Soy',
-    'Wheat',
     'Eggs',
     'Fish',
-    'Shellfish'
+    'Shellfish',
+    'Soy',
+    'Peanuts',
+    'Tree Nuts',
+    'Wheat'
 ];
 
-const normalizeName = name =>
-    String(name || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '');
-
 function CreateRecipe() {
-    const [submissionsEnabled, setSubmissionsEnabled] = useState(() => {
-        try {
-            const settings = JSON.parse(
-                localStorage.getItem('recipe-admin-settings') || '{}'
-            );
-
-            return settings?.recipeSubmissions ?? true;
-        } catch {
-            return true;
-        }
-    });
-
-    const [formData, setFormData] = useState({
-        name: '',
-        category: '',
-        cookingTime: '',
-        description: '',
-        image: null
-    });
-
     const [categories, setCategories] = useState([]);
-    const [categoriesLoading, setCategoriesLoading] = useState(true);
+    const [tags, setTags] = useState([]);
 
-    const [tagRecords, setTagRecords] = useState([]);
-    const [tagsLoading, setTagsLoading] = useState(true);
-    const [tagsError, setTagsError] = useState('');
+    const [recipeName, setRecipeName] = useState('');
+    const [description, setDescription] = useState('');
+    const [category, setCategory] = useState('');
+    const [prepTime, setPrepTime] = useState('');
+    const [cookTime, setCookTime] = useState('');
+    const [servings, setServings] = useState('');
+    const [difficulty, setDifficulty] = useState('Easy');
 
-    const [dietaryTags, setDietaryTags] = useState([]);
+    const [ingredients, setIngredients] = useState([]);
+    const [instructions, setInstructions] = useState([]);
+
+    const [dietary, setDietary] = useState([]);
     const [allergens, setAllergens] = useState([]);
+    const [selectedTags, setSelectedTags] = useState([]);
 
+    const [image, setImage] = useState(null);
     const [imagePreview, setImagePreview] = useState('');
 
-    const [ingredients, setIngredients] = useState([
-        { name: '', quantity: '', unit: 'cup' }
-    ]);
+    const [loading, setLoading] = useState(false);
+    const [pageLoading, setPageLoading] = useState(true);
 
-    const [instructions, setInstructions] = useState(['']);
-    const [errors, setErrors] = useState({});
+    const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
 
-    // LOAD DATABASE CATEGORIES AND PRESERVE STATIC CATEGORIES
+    const [submissionEnabled, setSubmissionEnabled] = useState(true);
+
     useEffect(() => {
-        let active = true;
-
-        async function loadCategories() {
-            const staticCategories = [
-                ...new Set(
-                    (staticRecipes || [])
-                        .map(recipe =>
-                            String(recipe.category || '').trim()
-                        )
-                        .filter(Boolean)
-                )
-            ].map((name, index) => ({
-                id: `static-${index + 1}`,
-                name,
-                isStatic: true
-            }));
-
-            try {
-                const response = await getCategories();
-
-                const backendCategories = Array.isArray(response)
-                    ? response
-                    : response?.items || [];
-
-                const backendNames = new Set(
-                    backendCategories.map(category =>
-                        String(category.name || '')
-                            .trim()
-                            .toLowerCase()
-                    )
-                );
-
-                const additionalStaticCategories =
-                    staticCategories.filter(
-                        category =>
-                            !backendNames.has(
-                                category.name.toLowerCase()
-                            )
-                    );
-
-                if (active) {
-                    setCategories([
-                        ...backendCategories.map(category => ({
-                            ...category,
-                            isStatic: false
-                        })),
-                        ...additionalStaticCategories
-                    ]);
-                }
-            } catch (error) {
-                console.error('Error loading categories:', error);
-
-                if (active) {
-                    setCategories(staticCategories);
-                }
-            } finally {
-                if (active) {
-                    setCategoriesLoading(false);
-                }
-            }
-        }
-
-        loadCategories();
-
-        return () => {
-            active = false;
-        };
+        loadFormData();
+        loadSubmissionSettings();
     }, []);
 
-    // LOAD ALL DIETARY AND ALLERGEN TAGS FROM MYSQL
-    useEffect(() => {
-        let active = true;
+    async function loadFormData() {
+        try {
+            const categoryResponse = await getCategories();
+            const tagResponse = await getTags();
 
-        async function loadTags() {
-            try {
-                setTagsLoading(true);
-                setTagsError('');
-
-                const response = await getTags();
-
-                const databaseTags = Array.isArray(response)
-                    ? response
-                    : response?.items || [];
-
-                if (!active) return;
-
-                setTagRecords(databaseTags);
-            } catch (error) {
-                console.error('Error loading database tags:', error);
-
-                if (active) {
-                    setTagsError(
-                        'Unable to load tags from the backend. Please refresh and try again.'
-                    );
-                }
-            } finally {
-                if (active) {
-                    setTagsLoading(false);
-                }
-            }
-        }
-
-        loadTags();
-
-        return () => {
-            active = false;
-        };
-    }, []);
-
-    // CHECK ADMIN SUBMISSION SETTINGS
-    useEffect(() => {
-        function checkSubmissionSetting() {
-            try {
-                const settings = JSON.parse(
-                    localStorage.getItem('recipe-admin-settings') || '{}'
-                );
-
-                setSubmissionsEnabled(
-                    settings?.recipeSubmissions ?? true
-                );
-            } catch {
-                setSubmissionsEnabled(true);
-            }
-        }
-
-        window.addEventListener(
-            'admin-settings-updated',
-            checkSubmissionSetting
-        );
-
-        window.addEventListener(
-            'storage',
-            checkSubmissionSetting
-        );
-
-        return () => {
-            window.removeEventListener(
-                'admin-settings-updated',
-                checkSubmissionSetting
+            setCategories(
+                Array.isArray(categoryResponse)
+                    ? categoryResponse
+                    : categoryResponse?.categories || []
             );
 
-            window.removeEventListener(
-                'storage',
-                checkSubmissionSetting
+            setTags(
+                Array.isArray(tagResponse)
+                    ? tagResponse
+                    : tagResponse?.tags || []
             );
-        };
-    }, []);
+        } catch (err) {
+            console.error('Error loading recipe form data:', err);
+            setError('Unable to load categories and tags.');
+        } finally {
+            setPageLoading(false);
+        }
+    }
 
-    // CLEANUP IMAGE PREVIEW URL
-    useEffect(() => {
-        return () => {
-            if (imagePreview) {
-                URL.revokeObjectURL(imagePreview);
+    function loadSubmissionSettings() {
+        try {
+            const savedSettings = localStorage.getItem(
+                'recipe-admin-settings'
+            );
+
+            if (savedSettings) {
+                const settings = JSON.parse(savedSettings);
+
+                setSubmissionEnabled(
+                    settings.recipeSubmissions !== false
+                );
             }
-        };
-    }, [imagePreview]);
+        } catch (err) {
+            console.error('Error reading recipe settings:', err);
+        }
+    }
 
-    // FIND DATABASE TAG USING ITS NAME
-    function findDatabaseTag(name) {
-        return tagRecords.find(
-            tag => normalizeName(tag.name) === normalizeName(name)
+    function handleDietaryChange(value) {
+        setDietary(prev =>
+            prev.includes(value)
+                ? prev.filter(item => item !== value)
+                : [...prev, value]
         );
     }
 
-    // HANDLE INPUT CHANGES
-    function handleChange(e) {
-        const { name, value } = e.target;
-
-        setFormData(previous => ({
-            ...previous,
-            [name]: value
-        }));
-
-        setErrors(previous => ({
-            ...previous,
-            [name]: ''
-        }));
-
-        setSuccess('');
-    }
-
-    // HANDLE DIETARY TAGS
-    function handleDietaryChange(tag) {
-        setDietaryTags(previous =>
-            previous.includes(tag)
-                ? previous.filter(item => item !== tag)
-                : [...previous, tag]
+    function handleAllergenChange(value) {
+        setAllergens(prev =>
+            prev.includes(value)
+                ? prev.filter(item => item !== value)
+                : [...prev, value]
         );
-
-        setSuccess('');
     }
 
-    // HANDLE ALLERGENS
-    function handleAllergenChange(allergen) {
-        setAllergens(previous =>
-            previous.includes(allergen)
-                ? previous.filter(item => item !== allergen)
-                : [...previous, allergen]
+    function handleTagChange(tagId) {
+        setSelectedTags(prev =>
+            prev.includes(tagId)
+                ? prev.filter(id => id !== tagId)
+                : [...prev, tagId]
         );
-
-        setSuccess('');
     }
 
-    // HANDLE IMAGE UPLOAD
-    function handleImageChange(e) {
-        const file = e.target.files[0];
+    function handleImageChange(event) {
+        const selectedFile = event.target.files?.[0];
 
-        if (!file) return;
+        if (!selectedFile) return;
+
+        setError('');
+        setSuccess('');
 
         const allowedTypes = [
             'image/jpeg',
@@ -295,776 +148,715 @@ function CreateRecipe() {
             'image/webp'
         ];
 
-        if (!allowedTypes.includes(file.type)) {
-            setErrors(previous => ({
-                ...previous,
-                image: 'Only JPG, JPEG, PNG and WEBP images are allowed.'
-            }));
-
-            e.target.value = '';
+        if (!allowedTypes.includes(selectedFile.type)) {
+            setError('Please select a JPG, PNG or WEBP image.');
+            event.target.value = '';
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            setErrors(previous => ({
-                ...previous,
-                image: 'Image size must not exceed 5 MB.'
-            }));
-
-            e.target.value = '';
+        if (selectedFile.size > 5 * 1024 * 1024) {
+            setError('Image size must be less than 5 MB.');
+            event.target.value = '';
             return;
         }
 
-        setFormData(previous => ({
-            ...previous,
-            image: file
-        }));
+        if (imagePreview && imagePreview.startsWith('blob:')) {
+            URL.revokeObjectURL(imagePreview);
+        }
 
-        setImagePreview(URL.createObjectURL(file));
-
-        setErrors(previous => ({
-            ...previous,
-            image: ''
-        }));
-
-        setSuccess('');
+        setImage(selectedFile);
+        setImagePreview(URL.createObjectURL(selectedFile));
     }
 
-    // REMOVE UPLOADED IMAGE
-    function handleRemoveImage() {
-        setFormData(previous => ({
-            ...previous,
-            image: null
-        }));
+    function removeImage() {
+        if (imagePreview && imagePreview.startsWith('blob:')) {
+            URL.revokeObjectURL(imagePreview);
+        }
 
+        setImage(null);
         setImagePreview('');
 
-        const imageInput = document.getElementById('recipe-image');
+        const imageInput = document.getElementById('cr-image-input');
 
         if (imageInput) {
             imageInput.value = '';
         }
-
-        setErrors(previous => ({
-            ...previous,
-            image: ''
-        }));
     }
 
-    // RESET FORM
-    function resetForm() {
-        setFormData({
-            name: '',
-            category: '',
-            cookingTime: '',
-            description: '',
-            image: null
-        });
-
-        setDietaryTags([]);
-        setAllergens([]);
-        setImagePreview('');
-
-        const imageInput = document.getElementById('recipe-image');
-
-        if (imageInput) {
-            imageInput.value = '';
+    function validateForm() {
+        if (!recipeName.trim()) {
+            return 'Please enter a recipe name.';
         }
 
-        setIngredients([
-            { name: '', quantity: '', unit: 'cup' }
-        ]);
-
-        setInstructions(['']);
-        setErrors({});
-    }
-
-    // SAVE RECIPE TO MYSQL AS DRAFT
-    async function handleSubmit(e) {
-        e.preventDefault();
-
-        if (isLoading) return;
-
-        if (!submissionsEnabled) {
-            setSuccess('');
-
-            setErrors({
-                submission:
-                    'Recipe submissions are currently disabled by the administrator.'
-            });
-
-            return;
+        if (recipeName.trim().length < 3) {
+            return 'Recipe name must contain at least 3 characters.';
         }
 
-        const newErrors = {};
-
-        if (formData.name.trim().length < 3) {
-            newErrors.name =
-                'Recipe name must contain at least 3 characters.';
+        if (!description.trim()) {
+            return 'Please enter a recipe description.';
         }
 
-        if (!formData.category) {
-            newErrors.category = 'Please select a category.';
+        if (!category) {
+            return 'Please select a recipe category.';
         }
 
-        if (
-            !formData.cookingTime ||
-            !Number.isFinite(Number(formData.cookingTime)) ||
-            Number(formData.cookingTime) <= 0
-        ) {
-            newErrors.cookingTime = 'Enter a valid cooking time.';
+        if (prepTime === '' || Number(prepTime) < 0) {
+            return 'Please enter a valid preparation time.';
         }
 
-        if (!formData.description.trim()) {
-            newErrors.description = 'Description is required.';
+        if (cookTime === '' || Number(cookTime) < 0) {
+            return 'Please enter a valid cooking time.';
         }
 
-        const validIngredients = ingredients.filter(
+        if (!servings || Number(servings) < 1) {
+            return 'Please enter the number of servings.';
+        }
+
+        if (!ingredients.length) {
+            return 'Please add at least one ingredient.';
+        }
+
+        const invalidIngredient = ingredients.some(
             item =>
-                item.name.trim() &&
-                Number(item.quantity) > 0 &&
-                item.unit
+                !item.name?.trim() ||
+                item.quantity === '' ||
+                Number(item.quantity) <= 0
         );
 
-        if (
-            validIngredients.length === 0 ||
-            validIngredients.length !== ingredients.length
-        ) {
-            newErrors.ingredients =
-                'Please complete all ingredient fields.';
+        if (invalidIngredient) {
+            return 'Please enter a name and valid quantity for every ingredient.';
         }
 
-        const validInstructions = instructions.filter(
-            step => step.trim() !== ''
+        if (!instructions.length) {
+            return 'Please add at least one instruction.';
+        }
+
+        const invalidInstruction = instructions.some(
+            item => !item.trim()
         );
 
-        if (
-            validInstructions.length === 0 ||
-            validInstructions.length !== instructions.length
-        ) {
-            newErrors.instructions =
-                'Please complete all cooking steps.';
+        if (invalidInstruction) {
+            return 'Please complete every cooking instruction.';
         }
 
-        setErrors(newErrors);
+        return '';
+    }
 
-        if (Object.keys(newErrors).length > 0) {
-            return;
-        }
+    async function handleSubmit(event) {
+        event.preventDefault();
 
-        const selectedCategory = categories.find(
-            category =>
-                String(category.id) === String(formData.category)
-        );
-
-        if (!selectedCategory) {
-            setErrors({
-                category: 'Please select a valid category.'
-            });
-
-            return;
-        }
-
-        // A static category does not have a MySQL category ID.
-        if (selectedCategory.isStatic) {
-            setErrors({
-                category:
-                    'This category is currently static. Please select a category loaded from the backend to save your recipe in MySQL.'
-            });
-
-            return;
-        }
-
-        if (tagsLoading) {
-            setErrors({
-                submission: 'Please wait while database tags are loading.'
-            });
-
-            return;
-        }
-
-        if (tagsError) {
-            setErrors({
-                submission: tagsError
-            });
-
-            return;
-        }
-
-        // MATCH ALL SELECTED CHECKBOXES TO DATABASE TAG RECORDS
-        const selectedTagNames = [
-            ...dietaryTags,
-            ...allergens
-        ];
-
-        const selectedDatabaseTags = selectedTagNames.map(name =>
-            findDatabaseTag(name)
-        );
-
-        const missingTags = selectedTagNames.filter(
-            name => !findDatabaseTag(name)
-        );
-
-        if (missingTags.length > 0) {
-            setErrors({
-                submission:
-                    `These tags are missing from MySQL: ${missingTags.join(', ')}. Ask the administrator to add them through POST /tags, then refresh this page.`
-            });
-
-            return;
-        }
-
-        setIsLoading(true);
+        setError('');
         setSuccess('');
-        setErrors({});
 
-        let createdRecipe = null;
+        if (!submissionEnabled) {
+            setError(
+                'Recipe submissions are disabled by the administrator.'
+            );
+            return;
+        }
+
+        const validationError = validateForm();
+
+        if (validationError) {
+            setError(validationError);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
+        setLoading(true);
 
         try {
-            // UPLOAD IMAGE
-            let imageUrl = null;
+            let uploadedImage = null;
 
-            if (formData.image) {
-                const uploadResponse = await uploadRecipeImage(
-                    formData.image
-                );
+            // Upload the image if the user selected one.
+            if (image) {
+                const uploadResponse = await uploadRecipeImage(image);
 
-                if (!uploadResponse?.image_url) {
-                    throw new Error(
-                        'Image upload failed. No image URL was returned.'
-                    );
+                const imagePath =
+                    uploadResponse?.image_url ||
+                    uploadResponse?.url ||
+                    uploadResponse?.filename ||
+                    '';
+
+                if (imagePath) {
+                    uploadedImage = getImageUrl(imagePath);
                 }
-
-                imageUrl = uploadResponse.image_url.startsWith('http')
-                    ? uploadResponse.image_url
-                    : `http://127.0.0.1:8000${uploadResponse.image_url}`;
             }
 
-            // PREPARE BACKEND RECIPE DATA
-            const recipeData = {
-                title: formData.name.trim(),
-                description: formData.description.trim(),
-                category_id: Number(selectedCategory.id),
-                image_url: imageUrl,
-                prep_time_minutes: null,
-                cook_time_minutes: Number(formData.cookingTime),
-                servings: 1,
-                difficulty: 'easy',
+            // Convert frontend ingredient objects
+            // into the backend IngredientCreate format.
+            const formattedIngredients = ingredients.map(item => ({
+                ingredient_name: item.name.trim(),
+                quantity: String(item.quantity),
+                unit: item.unit || null
+            }));
 
-                ingredients: validIngredients.map(item => ({
-                    ingredient_name: item.name.trim(),
-                    quantity: String(item.quantity),
-                    unit: item.unit
-                })),
-
-                steps: validInstructions.map((step, index) => ({
+            // Convert frontend instruction strings
+            // into the backend StepCreate format.
+            const formattedSteps = instructions.map(
+                (instruction, index) => ({
                     step_number: index + 1,
-                    instruction: step.trim()
-                }))
+                    instruction: instruction.trim()
+                })
+            );
+
+            // Send only fields supported by RecipeCreate.
+            const recipeData = {
+                title: recipeName.trim(),
+                description: description.trim(),
+                category_id: Number(category),
+                image_url: uploadedImage,
+                prep_time_minutes: Number(prepTime),
+                cook_time_minutes: Number(cookTime),
+                servings: Number(servings),
+                difficulty: difficulty.toLowerCase(),
+                ingredients: formattedIngredients,
+                steps: formattedSteps
             };
 
-            // CREATE RECIPE
-            // Backend create_recipe saves status="draft".
-            createdRecipe = await createBackendRecipe(recipeData);
+            console.log('Recipe data being sent:', recipeData);
 
-            if (!createdRecipe?.id) {
-                throw new Error(
-                    'The backend did not return the created recipe ID.'
+            const createdRecipe = await createBackendRecipe(recipeData);
+
+            const recipeId =
+                createdRecipe?.id ||
+                createdRecipe?.recipe_id ||
+                createdRecipe?.recipe?.id;
+
+            // Assign selected tags after recipe creation.
+            if (recipeId && selectedTags.length > 0) {
+                await Promise.all(
+                    selectedTags.map(tagId =>
+                        assignRecipeTag(recipeId, tagId)
+                    )
                 );
             }
-
-            // ASSIGN SELECTED DIETARY TAGS AND ALLERGENS
-            for (const tag of selectedDatabaseTags) {
-                await assignRecipeTag(
-                    createdRecipe.id,
-                    tag.id
-                );
-            }
-
-            // DO NOT CALL submitRecipe HERE.
-            // The recipe must remain in draft until the user submits it.
 
             setSuccess(
-                `Recipe "${createdRecipe.title || formData.name}" saved as draft successfully!`
+                'Your recipe has been saved successfully as a draft.'
             );
 
-            resetForm();
+            setRecipeName('');
+            setDescription('');
+            setCategory('');
+            setPrepTime('');
+            setCookTime('');
+            setServings('');
+            setDifficulty('Easy');
 
-            window.dispatchEvent(
-                new Event('backend-recipes-updated')
-            );
+            setIngredients([]);
+            setInstructions([]);
+            setDietary([]);
+            setAllergens([]);
+            setSelectedTags([]);
 
-        } catch (error) {
-            console.error('Error saving recipe:', error);
+            removeImage();
 
-            if (!createdRecipe?.id) {
-                setErrors({
-                    submission:
-                        error.message || 'Unable to save recipe.'
-                });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        } catch (err) {
+            console.error('Recipe creation error:', err);
+
+            const detail = err?.response?.data?.detail;
+
+            if (Array.isArray(detail)) {
+                setError(
+                    detail.map(item => {
+                        const field = item.loc?.slice(1).join('.');
+                        return `${field || 'Field'}: ${item.msg}`;
+                    }).join(' | ')
+                );
             } else {
-                setErrors({
-                    submission:
-                        `Recipe ID ${createdRecipe.id} was created, but a tag or later operation failed. Check My Recipes before trying again. Error: ${error.message}`
-                });
+                setError(
+                    detail ||
+                    err?.message ||
+                    'Unable to save your recipe. Please try again.'
+                );
             }
         } finally {
-            setIsLoading(false);
+            setLoading(false);
         }
+    }
+
+    if (pageLoading) {
+        return (
+            <div className="cr-page">
+                <div className="cr-loading">
+                    <p>Loading recipe form...</p>
+                </div>
+            </div>
+        );
     }
 
     return (
-        <div className="create-recipe-page">
+        <main className="cr-page">
+            <div className="cr-container">
 
-            {/* CENTRED PAGE HEADING */}
-            <section className="create-recipe-hero">
+                {/* Hero */}
+                <header className="cr-hero">
+                    <p className="cr-eyebrow">RECIPE PORTAL</p>
 
-                <span className="create-hero-eyebrow">
-                    SHARE YOUR RECIPE
-                </span>
+                    <h1>Create Your Recipe</h1>
 
-                <h1>
-                    Create Your Own <span>Recipe</span>
-                </h1>
+                    <p className="cr-hero-description">
+                        Share your favorite flavors, ingredients and cooking
+                        methods with the community.
+                    </p>
+                </header>
 
-                <p>
-                    Share your culinary masterpiece with our community
-                </p>
+                {/* Intro */}
+                <section className="cr-intro">
+                    <div className="cr-intro-card">
+                        <div className="cr-intro-content">
+                            <span className="cr-intro-label">
+                                YOUR RECIPE STUDIO
+                            </span>
 
-                <div className="create-hero-tagline">
-                    Cook it. Share it. Inspire someone.
-                </div>
+                            <h2>Bring your recipe to life</h2>
 
-            </section>
-
-            <main className="create-recipe-main">
-
-                {submissionsEnabled ? (
-
-                    <form
-                        className="create-recipe-form"
-                        onSubmit={handleSubmit}
-                    >
-
-                        {errors.submission && (
-                            <p className="create-form-error" role="alert">
-                                {errors.submission}
+                            <p>
+                                Add the details, ingredients and instructions
+                                to make your recipe easy for everyone to follow.
                             </p>
-                        )}
+                        </div>
 
-                        {/* PHOTO LEFT + DETAILS RIGHT */}
-                        <div className="create-top-grid">
+                        <div className="cr-intro-badge">
+                            <span>Recipe Creation</span>
+                            <strong>01</strong>
+                        </div>
+                    </div>
+                </section>
 
-                            {/* PHOTO UPLOAD */}
-                            <section className="create-photo-section">
+                {/* Alerts */}
+                {error && (
+                    <div className="cr-alert cr-alert-error">
+                        {error}
+                    </div>
+                )}
 
-                                <h3>Add a Photo</h3>
+                {success && (
+                    <div className="cr-alert cr-alert-success">
+                        {success}
+                    </div>
+                )}
 
+                {!submissionEnabled && (
+                    <div className="cr-alert cr-alert-warning">
+                        Recipe submissions are currently disabled by the administrator.
+                    </div>
+                )}
+
+                {/* Main form */}
+                <form
+                    className="cr-form"
+                    onSubmit={handleSubmit}
+                >
+
+                    {/* Basic information */}
+                    <section className="cr-section">
+                        <div className="cr-section-heading">
+                            <span className="cr-section-number">01</span>
+
+                            <div>
+                                <h2>Recipe Details</h2>
                                 <p>
-                                    Upload a delicious photo of your dish.
+                                    Start with the basic information about your dish.
                                 </p>
+                            </div>
+                        </div>
 
-                                <label
-                                    htmlFor="recipe-image"
-                                    className="create-upload-area"
-                                >
+                        <div className="cr-fields">
 
-                                    {imagePreview ? (
-
-                                        <img
-                                            src={imagePreview}
-                                            alt="Recipe preview"
-                                            className="create-upload-preview"
-                                        />
-
-                                    ) : (
-
-                                        <>
-                                            <span className="create-camera-icon">
-                                                <svg
-                                                    viewBox="0 0 24 24"
-                                                    aria-hidden="true"
-                                                >
-                                                    <path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
-
-                                                    <circle
-                                                        cx="12"
-                                                        cy="13"
-                                                        r="4"
-                                                    />
-                                                </svg>
-                                            </span>
-
-                                            <strong>
-                                                Click to upload
-                                            </strong>
-
-                                            <span>
-                                                JPG, PNG, WEBP · Max 5 MB
-                                            </span>
-
-                                            <span className="create-choose-image">
-                                                Choose Image
-                                            </span>
-                                        </>
-
-                                    )}
-
+                            <div className="cr-field">
+                                <label htmlFor="cr-recipe-name">
+                                    Recipe Name
                                 </label>
 
                                 <input
-                                    id="recipe-image"
-                                    type="file"
-                                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                    onChange={handleImageChange}
+                                    id="cr-recipe-name"
+                                    type="text"
+                                    placeholder="Enter your recipe name"
+                                    value={recipeName}
+                                    onChange={e => setRecipeName(e.target.value)}
+                                    maxLength={200}
                                 />
+                            </div>
 
-                                {imagePreview && (
-                                    <button
-                                        type="button"
-                                        className="create-remove-image"
-                                        onClick={handleRemoveImage}
-                                    >
-                                        Remove image
-                                    </button>
-                                )}
+                            <div className="cr-field">
+                                <label htmlFor="cr-description">
+                                    Description
+                                </label>
 
-                                {errors.image && (
-                                    <span className="create-field-error">
-                                        {errors.image}
-                                    </span>
-                                )}
+                                <textarea
+                                    id="cr-description"
+                                    placeholder="Describe your recipe, flavors and what makes it special..."
+                                    value={description}
+                                    onChange={e => setDescription(e.target.value)}
+                                    rows={4}
+                                    maxLength={2000}
+                                />
+                            </div>
 
-                            </section>
+                            <div className="cr-field">
+                                <label htmlFor="cr-category">
+                                    Category
+                                </label>
 
-                            {/* RECIPE DETAILS */}
-                            <section className="create-details-section">
+                                <select
+                                    id="cr-category"
+                                    value={category}
+                                    onChange={e => setCategory(e.target.value)}
+                                >
+                                    <option value="">
+                                        Select a category
+                                    </option>
 
-                                {/* RECIPE NAME */}
-                                <div className="create-field create-field-full">
+                                    {categories.map((item, index) => (
+                                        <option
+                                            key={item.id ?? index}
+                                            value={item.id}
+                                        >
+                                            {item.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
 
-                                    <label htmlFor="recipe-name">
-                                        Recipe Name <span>*</span>
-                                    </label>
+                        </div>
+                    </section>
 
-                                    <input
-                                        id="recipe-name"
-                                        type="text"
-                                        name="name"
-                                        placeholder="e.g. Creamy Tomato Pasta"
-                                        value={formData.name}
-                                        onChange={handleChange}
+                    {/* Recipe time */}
+                    <section className="cr-section">
+                        <div className="cr-section-heading">
+                            <span className="cr-section-number">02</span>
+
+                            <div>
+                                <h2>Cooking Information</h2>
+                                <p>
+                                    Let readers know how much time they need.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="cr-fields cr-fields-four">
+
+                            <div className="cr-field">
+                                <label htmlFor="cr-prep-time">
+                                    Preparation Time
+                                </label>
+
+                                <input
+                                    id="cr-prep-time"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    placeholder="Minutes"
+                                    value={prepTime}
+                                    onChange={e => setPrepTime(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="cr-field">
+                                <label htmlFor="cr-cook-time">
+                                    Cooking Time
+                                </label>
+
+                                <input
+                                    id="cr-cook-time"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    placeholder="Minutes"
+                                    value={cookTime}
+                                    onChange={e => setCookTime(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="cr-field">
+                                <label htmlFor="cr-servings">
+                                    Servings
+                                </label>
+
+                                <input
+                                    id="cr-servings"
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    placeholder="People"
+                                    value={servings}
+                                    onChange={e => setServings(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="cr-field">
+                                <label htmlFor="cr-difficulty">
+                                    Difficulty
+                                </label>
+
+                                <select
+                                    id="cr-difficulty"
+                                    value={difficulty}
+                                    onChange={e => setDifficulty(e.target.value)}
+                                >
+                                    <option value="Easy">Easy</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Hard">Hard</option>
+                                </select>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    {/* Recipe Image */}
+                    <section className="cr-section">
+                        <div className="cr-section-heading">
+                            <span className="cr-section-number">03</span>
+
+                            <div>
+                                <h2>Recipe Photograph</h2>
+                                <p>
+                                    Add a photograph to make your recipe stand out.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="cr-image-upload">
+                            {imagePreview ? (
+                                <div className="cr-image-preview">
+                                    <img
+                                        src={imagePreview}
+                                        alt="Recipe preview"
                                     />
 
-                                    {errors.name && (
-                                        <span className="create-field-error">
-                                            {errors.name}
-                                        </span>
-                                    )}
-
-                                </div>
-
-                                {/* CATEGORY + COOKING TIME */}
-                                <div className="create-form-grid">
-
-                                    <div className="create-field">
-
-                                        <label htmlFor="recipe-category">
-                                            Category <span>*</span>
-                                        </label>
-
-                                        <select
-                                            id="recipe-category"
-                                            name="category"
-                                            value={formData.category}
-                                            onChange={handleChange}
+                                    <div className="cr-image-actions">
+                                        <label
+                                            className="cr-change-image"
+                                            htmlFor="cr-image-input"
                                         >
-                                            <option value="">
-                                                {categoriesLoading
-                                                    ? 'Loading categories...'
-                                                    : 'Select category'}
-                                            </option>
-
-                                            {categories.map(category => (
-                                                <option
-                                                    key={category.id}
-                                                    value={category.id}
-                                                >
-                                                    {category.name}
-                                                </option>
-                                            ))}
-                                        </select>
-
-                                        {errors.category && (
-                                            <span className="create-field-error">
-                                                {errors.category}
-                                            </span>
-                                        )}
-
-                                    </div>
-
-                                    <div className="create-field">
-
-                                        <label htmlFor="cooking-time">
-                                            Cooking Time (minutes) <span>*</span>
+                                            Change Image
                                         </label>
 
+                                        <button
+                                            type="button"
+                                            className="cr-remove-image"
+                                            onClick={removeImage}
+                                        >
+                                            Remove Image
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <label
+                                    className="cr-upload-box"
+                                    htmlFor="cr-image-input"
+                                >
+                                    <span className="cr-upload-mark">+</span>
+
+                                    <strong>Upload Recipe Image</strong>
+
+                                    <span>
+                                        JPG, PNG or WEBP · Maximum 5 MB
+                                    </span>
+
+                                    <span className="cr-upload-button">
+                                        Choose Image
+                                    </span>
+                                </label>
+                            )}
+
+                            <input
+                                id="cr-image-input"
+                                className="cr-file-input"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={handleImageChange}
+                            />
+                        </div>
+                    </section>
+
+                    {/* Ingredients */}
+                    <section className="cr-section">
+                        <div className="cr-section-heading">
+                            <span className="cr-section-number">04</span>
+
+                            <div>
+                                <h2>Ingredients</h2>
+                                <p>
+                                    Add the ingredients and quantities needed.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="cr-editor-wrapper">
+                            <IngredientEditor
+                                ingredients={ingredients}
+                                setIngredients={setIngredients}
+                            />
+                        </div>
+                    </section>
+
+                    {/* Instructions */}
+                    <section className="cr-section">
+                        <div className="cr-section-heading">
+                            <span className="cr-section-number">05</span>
+
+                            <div>
+                                <h2>Cooking Instructions</h2>
+                                <p>
+                                    Explain the cooking process step by step.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="cr-editor-wrapper">
+                            <InstructionEditor
+                                instructions={instructions}
+                                setInstructions={setInstructions}
+                            />
+                        </div>
+                    </section>
+
+                    {/* Dietary */}
+                    <section className="cr-section">
+                        <div className="cr-section-heading">
+                            <span className="cr-section-number">06</span>
+
+                            <div>
+                                <h2>Dietary Information</h2>
+                                <p>
+                                    Select the dietary preferences that apply.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="cr-choice-group">
+                            <h3>Dietary Preferences</h3>
+
+                            <div className="cr-choice-list">
+                                {dietaryOptions.map(item => (
+                                    <label
+                                        key={item}
+                                        className={`cr-choice ${
+                                            dietary.includes(item)
+                                                ? 'cr-choice-active'
+                                                : ''
+                                        }`}
+                                    >
                                         <input
-                                            id="cooking-time"
-                                            type="number"
-                                            name="cookingTime"
-                                            min="1"
-                                            placeholder="e.g. 30"
-                                            value={formData.cookingTime}
-                                            onChange={handleChange}
+                                            type="checkbox"
+                                            checked={dietary.includes(item)}
+                                            onChange={() => handleDietaryChange(item)}
                                         />
 
-                                        {errors.cookingTime && (
-                                            <span className="create-field-error">
-                                                {errors.cookingTime}
-                                            </span>
-                                        )}
-
-                                    </div>
-
-                                </div>
-
-                                {/* DESCRIPTION */}
-                                <div className="create-field create-field-full">
-
-                                    <label htmlFor="recipe-description">
-                                        Description <span>*</span>
+                                        <span>{item}</span>
                                     </label>
-
-                                    <textarea
-                                        id="recipe-description"
-                                        name="description"
-                                        rows="4"
-                                        placeholder="Tell us what makes this dish special..."
-                                        value={formData.description}
-                                        onChange={handleChange}
-                                    />
-
-                                    {errors.description && (
-                                        <span className="create-field-error">
-                                            {errors.description}
-                                        </span>
-                                    )}
-
-                                </div>
-
-                                {/* DIETARY TAGS + ALLERGENS */}
-                                <div className="create-details-options">
-
-                                    <div className="create-option-group">
-
-                                        <h4>Dietary Tags</h4>
-
-                                        {dietaryOptions.map(tag => {
-                                            const databaseTag =
-                                                findDatabaseTag(tag);
-
-                                            return (
-                                                <label
-                                                    key={tag}
-                                                    className="create-checkbox-row"
-                                                    title={
-                                                        databaseTag
-                                                            ? `Database tag ID: ${databaseTag.id}`
-                                                            : 'This tag has not been added to MySQL yet'
-                                                    }
-                                                >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={dietaryTags.includes(tag)}
-                                                        onChange={() =>
-                                                            handleDietaryChange(tag)
-                                                        }
-                                                        disabled={tagsLoading}
-                                                    />
-
-                                                    <span>{tag}</span>
-                                                </label>
-                                            );
-                                        })}
-
-                                    </div>
-
-                                    <div className="create-option-group">
-
-                                        <h4>Allergens</h4>
-
-                                        {allergenOptions.map(allergen => {
-                                            const databaseTag =
-                                                findDatabaseTag(allergen);
-
-                                            return (
-                                                <label
-                                                    key={allergen}
-                                                    className="create-checkbox-row"
-                                                    title={
-                                                        databaseTag
-                                                            ? `Database tag ID: ${databaseTag.id}`
-                                                            : 'This tag has not been added to MySQL yet'
-                                                    }
-                                                >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={allergens.includes(allergen)}
-                                                        onChange={() =>
-                                                            handleAllergenChange(allergen)
-                                                        }
-                                                        disabled={tagsLoading}
-                                                    />
-
-                                                    <span>{allergen}</span>
-                                                </label>
-                                            );
-                                        })}
-
-                                    </div>
-
-                                </div>
-
-                                {tagsLoading && (
-                                    <p className="create-field-error">
-                                        Loading dietary tags from database...
-                                    </p>
-                                )}
-
-                                {tagsError && (
-                                    <p className="create-field-error">
-                                        {tagsError}
-                                    </p>
-                                )}
-
-                            </section>
-
-                        </div>
-
-                        {/* INGREDIENTS + INSTRUCTIONS SIDE BY SIDE */}
-                        <div className="create-editors-grid">
-
-                            {/* INGREDIENTS */}
-                            <section className="create-editor-section">
-
-                                <div className="create-editor-heading">
-
-                                    <div className="create-editor-icon">
-                                        ♨
-                                    </div>
-
-                                    <div>
-                                        <h3>Ingredients</h3>
-                                        <p>List all ingredients</p>
-                                    </div>
-
-                                </div>
-
-                                <IngredientEditor
-                                    ingredients={ingredients}
-                                    setIngredients={setIngredients}
-                                />
-
-                                {errors.ingredients && (
-                                    <span className="create-field-error">
-                                        {errors.ingredients}
-                                    </span>
-                                )}
-
-                            </section>
-
-                            {/* COOKING INSTRUCTIONS */}
-                            <section className="create-editor-section">
-
-                                <div className="create-editor-heading">
-
-                                    <div className="create-editor-icon">
-                                        ♨
-                                    </div>
-
-                                    <div>
-                                        <h3>Cooking Instructions</h3>
-                                        <p>Explain how to prepare your dish</p>
-                                    </div>
-
-                                </div>
-
-                                <InstructionEditor
-                                    instructions={instructions}
-                                    setInstructions={setInstructions}
-                                />
-
-                                {errors.instructions && (
-                                    <span className="create-field-error">
-                                        {errors.instructions}
-                                    </span>
-                                )}
-
-                            </section>
-
-                        </div>
-
-                        {/* SUCCESS MESSAGE */}
-                        {success && (
-                            <div
-                                className="create-success-message"
-                                role="status"
-                            >
-                                <span>✓</span>
-                                {success}
+                                ))}
                             </div>
-                        )}
-
-                        {/* SAVE DRAFT BUTTON */}
-                        <div className="create-form-submit-area">
-
-                            <p>
-                                <span>*</span> Required fields
-                            </p>
-
-                            <button
-                                type="submit"
-                                className="create-submit-btn"
-                                disabled={
-                                    isLoading ||
-                                    categoriesLoading ||
-                                    tagsLoading
-                                }
-                            >
-                                {isLoading
-                                    ? 'Saving your recipe...'
-                                    : 'Save Recipe as Draft  →'}
-                            </button>
-
-                            <small>
-                                Your recipe will be saved as a draft. You can submit it for review later from My Recipes.
-                            </small>
-
                         </div>
 
-                    </form>
+                        <div className="cr-choice-group">
+                            <h3>Allergens</h3>
 
-                ) : (
+                            <div className="cr-choice-list">
+                                {allergenOptions.map(item => (
+                                    <label
+                                        key={item}
+                                        className={`cr-choice ${
+                                            allergens.includes(item)
+                                                ? 'cr-choice-active'
+                                                : ''
+                                        }`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={allergens.includes(item)}
+                                            onChange={() => handleAllergenChange(item)}
+                                        />
 
-                    <div className="submission-disabled-message">
+                                        <span>{item}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
 
-                        <h3>
-                            Recipe Submissions Temporarily Unavailable
-                        </h3>
+                    {/* Tags */}
+                    <section className="cr-section">
+                        <div className="cr-section-heading">
+                            <span className="cr-section-number">07</span>
 
+                            <div>
+                                <h2>Recipe Tags</h2>
+                                <p>
+                                    Add tags to help people discover your recipe.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="cr-choice-group">
+                            <h3>Available Tags</h3>
+
+                            {tags.length > 0 ? (
+                                <div className="cr-choice-list">
+                                    {tags.map((tag, index) => {
+                                        const tagId = Number(
+                                            tag.id ?? tag.tag_id
+                                        );
+
+                                        return (
+                                            <label
+                                                key={tagId || index}
+                                                className={`cr-choice ${
+                                                    selectedTags.includes(tagId)
+                                                        ? 'cr-choice-active'
+                                                        : ''
+                                                }`}
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedTags.includes(tagId)}
+                                                    onChange={() => handleTagChange(tagId)}
+                                                />
+
+                                                <span>
+                                                    {tag.name || tag.tag_name}
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <p className="cr-empty-tags">
+                                    No tags are currently available.
+                                </p>
+                            )}
+                        </div>
+                    </section>
+
+                    {/* Submit */}
+                    <div className="cr-submit-area">
                         <p>
-                            The administrator has temporarily disabled
-                            recipe submissions. Please try again later.
+                            Review your details before saving your recipe.
                         </p>
 
+                        <button
+                            type="submit"
+                            className="cr-submit-button"
+                            disabled={loading || !submissionEnabled}
+                        >
+                            {loading
+                                ? 'Saving Recipe...'
+                                : 'Save Recipe as Draft'}
+                        </button>
+
+                        <span className="cr-submit-note">
+                            Your recipe will be saved as a draft.
+                        </span>
                     </div>
 
-                )}
-
-            </main>
-
-        </div>
+                </form>
+            </div>
+        </main>
     );
 }
 

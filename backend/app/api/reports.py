@@ -3,7 +3,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.api.dependencies import get_current_user, require_admin
+from app.api.dependencies import (
+    get_current_user,
+    require_admin,
+    require_moderator_or_admin
+)
 from app.models.report import ContentReport
 from app.models.recipe import Recipe
 from app.models.review import Review
@@ -126,12 +130,12 @@ def get_reports(
     ).all()
 
 
-# ---------------- ADMIN: GET REPORTED REVIEWS ----------------
+# ---------------- MODERATOR / ADMIN: GET REPORTED REVIEWS ----------------
 
 @router.get("/review-reports")
 def get_review_reports(
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin)
+    current_user: User = Depends(require_moderator_or_admin)
 ):
     reports = (
         db.query(ContentReport)
@@ -196,14 +200,14 @@ def get_review_reports(
     return result
 
 
-# ---------------- ADMIN: UPDATE REPORT STATUS ----------------
+# ---------------- MODERATOR / ADMIN: UPDATE REPORT STATUS ----------------
 
 @router.put("/{report_id}/status", response_model=ReportResponse)
 def update_report_status(
     report_id: int,
     status: str,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin)
+    current_user: User = Depends(require_moderator_or_admin)
 ):
     allowed_statuses = ["pending", "reviewed", "dismissed"]
 
@@ -226,14 +230,18 @@ def update_report_status(
         )
 
     report.status = status
-    report.resolved_by = admin.id if status in ["reviewed", "dismissed"] else None
+    report.resolved_by = (
+        current_user.id
+        if status in ["reviewed", "dismissed"]
+        else None
+    )
 
     db.commit()
     db.refresh(report)
 
     create_audit_log(
         db=db,
-        user_id=admin.id,
+        user_id=current_user.id,
         action="UPDATE_STATUS",
         entity_type="REPORT",
         entity_id=report.id,
@@ -243,13 +251,13 @@ def update_report_status(
     return report
 
 
-# ---------------- ADMIN: RESOLVE REPORT ----------------
+# ---------------- MODERATOR / ADMIN: RESOLVE REPORT ----------------
 
 @router.put("/{report_id}/resolve", response_model=ReportResponse)
 def resolve_report(
     report_id: int,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin)
+    current_user: User = Depends(require_moderator_or_admin)
 ):
     report = db.query(ContentReport).filter(
         ContentReport.id == report_id
@@ -265,18 +273,18 @@ def resolve_report(
         )
 
     report.status = "resolved"
-    report.resolved_by = admin.id
+    report.resolved_by = current_user.id
 
     db.commit()
     db.refresh(report)
 
     create_audit_log(
         db=db,
-        user_id=admin.id,
+        user_id=current_user.id,
         action="RESOLVE",
         entity_type="REPORT",
         entity_id=report.id,
-        details="Content report resolved by admin"
+        details="Content report resolved by moderator/admin"
     )
 
     return report

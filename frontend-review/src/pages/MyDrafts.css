@@ -1,1016 +1,846 @@
-
-/* =====================================
+/* =========================================
    MY DRAFTS PAGE
-===================================== */
-
-.my-drafts-page,
-.my-drafts-page * {
-    box-sizing: border-box;
-}
+   Cream | Orange | Dark Chocolate
+========================================= */
 
 .my-drafts-page {
-    width: 100%;
     min-height: 100vh;
-    padding: 0 0 45px;
-    overflow-x: clip;
-    background: #fff9f3;
-    color: #542b16;
-    font-family: 'DM Sans', Arial, sans-serif;
+    padding: 1px 0 55px;
+    background: linear-gradient(135deg, #fffaf4, #fff1e4);
+    color: #39251b;
+    font-family: 'Poppins', sans-serif;
 }
 
-/* =====================================
+/* =========================================
    HERO SECTION
-===================================== */
+========================================= */
 
 .drafts-hero {
-    min-height: 270px;
-    margin: 18px 2% 0;
-    padding: 45px 5%;
+    width: 94%;
+    min-height: 220px;
+    margin: 22px auto 25px;
+    padding: 35px 5%;
     display: flex;
     align-items: center;
     position: relative;
     overflow: hidden;
-    border-radius: 30px;
-    background:
-        linear-gradient(
-            90deg,
-            rgba(255, 239, 218, 0.98) 0%,
-            rgba(255, 235, 210, 0.92) 38%,
-            rgba(255, 225, 193, 0.12) 100%
-        ),
-        url('https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1800&q=85')
-        center 48% / cover;
-    border: 1px solid #f9dfc5;
+    border-radius: 23px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: 0 10px 28px rgba(91, 43, 15, 0.13);
 }
 
 .drafts-hero-content {
-    max-width: 600px;
+    max-width: 650px;
     position: relative;
     z-index: 1;
 }
 
 .drafts-eyebrow,
-.section-kicker {
-    display: block;
-    margin-bottom: 10px;
-    color: #ef6c20;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 2.5px;
+.drafts-section-label,
+.drafts-info-label {
+    display: inline-block;
+    color: #ffb77e;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
 }
 
 .drafts-hero h1 {
-    margin: 0 0 12px;
-    color: #592b11;
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: clamp(42px, 5vw, 65px);
-    font-weight: 800;
+    margin: 10px 0 9px;
+    color: #fffaf5;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(35px, 5vw, 49px);
+    font-weight: 700;
     line-height: 1.12;
 }
 
-.drafts-hero-content p {
-    margin: 0;
-    color: #75452b;
-    font-size: 17px;
+.drafts-hero p {
+    max-width: 510px;
+    margin: 0 0 22px;
+    color: #fff2e8;
+    font-size: 14px;
     line-height: 1.8;
 }
 
-/* =====================================
-   DRAFT INFORMATION STRIP
-===================================== */
+.drafts-hero-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 43px;
+    padding: 0 23px;
+    border-radius: 9px;
+    background: #fffaf5;
+    color: #c64c0b;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: 0.25s ease;
+}
+
+.drafts-hero-button:hover {
+    background: #ffe3ce;
+    color: #a63b08;
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   INFO STRIP
+========================================= */
 
 .drafts-info-strip {
-    width: 96%;
-    min-height: 82px;
-    margin: 16px auto 28px;
-    padding: 14px 4%;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 35px;
-    border-radius: 24px;
-    background: linear-gradient(100deg, #ffebd3, #ffe2c3);
-    border: 1px solid #ffe0bf;
-    box-shadow: 0 5px 18px rgba(117, 67, 28, 0.045);
-}
-
-.draft-info-item {
-    display: flex;
-    align-items: center;
-    gap: 17px;
-}
-
-.draft-info-icon {
-    color: #e9691a;
-    font-size: 36px;
-    line-height: 1;
-}
-
-.draft-info-item h3 {
-    margin: 0 0 4px;
-    color: #71350f;
-    font-size: 16px;
-    font-weight: 800;
-}
-
-.draft-info-item p {
-    margin: 0;
-    color: #896248;
-    font-size: 13px;
-}
-
-.draft-info-divider {
-    height: 45px;
-    width: 1px;
-    background: #e9a36c;
-}
-
-/* =====================================
-   MAIN CONTENT
-===================================== */
-
-.drafts-content {
     width: 94%;
-    max-width: 1500px;
-    margin: 0 auto;
-    min-width: 0;
-}
-
-/* =====================================
-   SUCCESS AND ERROR MESSAGES
-===================================== */
-
-.draft-message {
+    margin: 0 auto 24px;
+    padding: 20px 27px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
-    padding: 15px 18px;
-    border: 1px solid;
-    border-radius: 12px;
-    font-size: 14px;
+    justify-content: space-between;
+    gap: 20px;
+    background: #ffffff;
+    border: 1px solid #f5e4d6;
+    border-radius: 17px;
+    box-shadow: 0 5px 18px rgba(88, 49, 25, 0.05);
+}
+
+.drafts-info-label {
+    color: #e66a26;
+    font-size: 10px;
+}
+
+.drafts-info-text h2 {
+    margin: 5px 0;
+    color: #422a1e;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 23px;
+}
+
+.drafts-info-text p {
+    margin: 0;
+    color: #88766b;
+    font-size: 12px;
+}
+
+.drafts-total-box {
+    min-width: 110px;
+    padding: 10px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #fff3e9;
+    border: 1px solid #f9ddc8;
+    border-radius: 13px;
+}
+
+.drafts-total-number {
+    color: #e85f16;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 27px;
     font-weight: 700;
 }
 
-.draft-message.success {
-    color: #247c46;
-    background: #edf8e9;
-    border-color: #cfe8c5;
+.drafts-total-label {
+    color: #87604a;
+    font-size: 11px;
+    font-weight: 600;
 }
 
-.draft-message.error {
-    color: #b83d2d;
-    background: #fff0ec;
-    border-color: #f2c9bd;
-}
+/* =========================================
+   MESSAGE
+========================================= */
 
-.draft-message > span {
-    display: grid;
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
-    place-items: center;
-    border-radius: 50%;
-    background: currentColor;
-    color: white;
-}
-
-.message-close {
-    margin-left: auto;
-    border: none;
-    background: transparent;
-    color: inherit;
-    font-size: 23px;
-    cursor: pointer;
-}
-
-/* =====================================
-   EDIT FORM
-===================================== */
-
-.draft-edit-form {
-    margin-bottom: 35px;
-    padding: 28px;
-    background: #fff;
-    border: 1px solid #f2dfcd;
-    border-radius: 22px;
-    box-shadow: 0 8px 25px rgba(104, 57, 24, 0.06);
-}
-
-.edit-form-heading {
+.drafts-message {
+    width: 94%;
+    margin: 0 auto 20px;
+    padding: 13px 17px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 15px;
-    margin-bottom: 24px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid #f2e5da;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
 }
 
-.edit-form-heading .section-kicker {
-    margin-bottom: 5px;
+.drafts-message.success {
+    background: #edf8ef;
+    border: 1px solid #c9e8ce;
+    color: #286b37;
 }
 
-.edit-form-heading h2 {
-    margin: 0;
-    color: #542b16;
-    font-family: 'Playfair Display', Georgia, serif;
+.drafts-message.error {
+    background: #fff0e8;
+    border: 1px solid #f2cbb7;
+    color: #a33e16;
+}
+
+.drafts-message button {
+    padding: 5px 10px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* =========================================
+   EDIT FORM
+========================================= */
+
+.draft-edit-form {
+    width: 94%;
+    margin: 0 auto 28px;
+    padding: 27px;
+    background: #ffffff;
+    border: 1px solid #f1dfd0;
+    border-radius: 20px;
+    box-shadow: 0 7px 24px rgba(78, 44, 23, 0.06);
+}
+
+.draft-section-heading,
+.drafts-collection-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 22px;
+}
+
+.draft-section-heading h2,
+.drafts-collection-heading h2 {
+    margin: 6px 0;
+    color: #42291e;
+    font-family: Georgia, 'Times New Roman', serif;
     font-size: 27px;
 }
 
-.edit-form-heading p {
-    margin: 7px 0 0;
-    color: #927663;
-    font-size: 13px;
+.draft-section-heading p,
+.drafts-collection-heading p {
+    margin: 0;
+    color: #8b786c;
+    font-size: 12px;
+    line-height: 1.7;
 }
 
-.close-edit-btn {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
-    border: none;
-    border-radius: 50%;
-    background: #fff0e2;
-    color: #e96c20;
-    font-size: 25px;
+.draft-section-heading .drafts-section-label,
+.drafts-collection-heading .drafts-section-label {
+    color: #e76b28;
+}
+
+.draft-cancel-button {
+    padding: 10px 19px;
+    border: 1px solid #ead8c9;
+    border-radius: 8px;
+    background: #fff8f1;
+    color: #75513b;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.draft-cancel-button:hover {
+    background: #f8eadc;
 }
 
 .draft-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 19px 22px;
+    gap: 19px;
 }
 
-.draft-field {
-    min-width: 0;
+.draft-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.draft-field-wide {
+.draft-form-full {
     grid-column: 1 / -1;
 }
 
-.draft-field label {
-    display: block;
-    margin-bottom: 8px;
-    color: #65432d;
-    font-size: 14px;
+.draft-form-group label {
+    color: #523728;
+    font-size: 12px;
     font-weight: 700;
 }
 
-.draft-field input,
-.draft-field textarea {
-    display: block;
+.draft-form-group input,
+.draft-form-group select,
+.draft-form-group textarea {
     width: 100%;
-    padding: 13px 15px;
-    border: 1px solid #ead9cb;
-    border-radius: 11px;
+    padding: 12px 14px;
+    border: 1px solid #eadbcf;
+    border-radius: 9px;
     outline: none;
     background: #fffdfb;
-    color: #492611;
-    font-family: inherit;
-    font-size: 14px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    color: #493226;
+    font-family: 'Poppins', sans-serif;
+    font-size: 12px;
+    transition: 0.2s ease;
 }
 
-.draft-field input {
-    min-height: 47px;
+.draft-form-group input,
+.draft-form-group select {
+    min-height: 44px;
 }
 
-.draft-field textarea {
-    min-height: 105px;
+.draft-form-group textarea {
+    min-height: 100px;
     resize: vertical;
-    line-height: 1.6;
+    line-height: 1.7;
 }
 
-.draft-field input:focus,
-.draft-field textarea:focus {
-    border-color: #f18a4c;
-    box-shadow: 0 0 0 3px rgba(241, 138, 76, 0.12);
+.draft-form-group input:focus,
+.draft-form-group select:focus,
+.draft-form-group textarea:focus {
+    border-color: #ed7b39;
+    box-shadow: 0 0 0 3px rgba(237, 123, 57, 0.1);
+    background: #ffffff;
+}
+
+.draft-form-group input::placeholder,
+.draft-form-group textarea::placeholder {
+    color: #b5a398;
 }
 
 .draft-form-actions {
     display: flex;
-    justify-content: flex-end;
-    gap: 12px;
+    align-items: center;
+    gap: 11px;
     margin-top: 22px;
-    padding-top: 20px;
-    border-top: 1px solid #f2e5da;
 }
 
-.draft-form-actions button {
-    min-height: 44px;
+.draft-primary-button,
+.draft-secondary-button {
+    min-height: 43px;
     padding: 0 23px;
-    border-radius: 30px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: 0.2s ease;
-}
-
-.draft-form-actions button:hover {
-    transform: translateY(-2px);
-}
-
-.save-draft-btn {
-    border: 1px solid #f47718;
-    background: #f47718;
-    color: white;
-}
-
-.save-draft-btn:hover {
-    background: #df6410;
-}
-
-.cancel-draft-btn {
-    border: 1px solid #e4cbb7;
-    background: #fff8f1;
-    color: #72533c;
-}
-
-/* =====================================
-   COLLECTION HEADING
-===================================== */
-
-.drafts-section-heading {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 20px;
-    margin: 35px 0 22px;
-}
-
-.drafts-section-heading .section-kicker {
-    margin-bottom: 7px;
-}
-
-.drafts-section-heading h2 {
-    margin: 0;
-    color: #54290f;
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 32px;
-}
-
-.drafts-section-heading p {
-    margin: 8px 0 0;
-    color: #90745f;
-    font-size: 14px;
-}
-
-.draft-count {
-    padding: 10px 17px;
-    border: 1px solid #f5d8bd;
-    border-radius: 30px;
-    background: #fff0e1;
-    color: #d45f1d;
+    border: none;
+    border-radius: 9px;
+    font-family: 'Poppins', sans-serif;
     font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.25s ease;
 }
 
-/* =====================================
-   DRAFT CARD GRID
-===================================== */
+.draft-primary-button {
+    background: linear-gradient(135deg, #ff801f, #e84c08);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(226, 83, 13, 0.17);
+}
+
+.draft-primary-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px rgba(226, 83, 13, 0.24);
+}
+
+.draft-primary-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.draft-secondary-button {
+    border: 1px solid #ead8c9;
+    background: #fff8f1;
+    color: #75513b;
+}
+
+.draft-secondary-button:hover {
+    background: #f8eadc;
+}
+
+/* =========================================
+   DRAFT COLLECTION
+========================================= */
+
+.drafts-collection {
+    width: 94%;
+    margin: 0 auto;
+    padding: 28px;
+    background: #ffffff;
+    border: 1px solid #f1dfd0;
+    border-radius: 20px;
+    box-shadow: 0 7px 24px rgba(78, 44, 23, 0.06);
+}
+
+.drafts-collection-heading {
+    margin-bottom: 25px;
+}
+
+.drafts-count {
+    flex-shrink: 0;
+    padding: 9px 15px;
+    border: 1px solid #f4d9c4;
+    border-radius: 30px;
+    background: #fff4eb;
+    color: #d95c1c;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* =========================================
+   DRAFT CARDS
+========================================= */
 
 .draft-list {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
+    gap: 22px;
 }
-
-/* =====================================
-   CREATE RECIPE PANEL
-===================================== */
-
-.create-draft-panel {
-    min-width: 0;
-    min-height: 405px;
-    padding: 25px 17px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    border: 1.5px dashed #f2b67f;
-    border-radius: 19px;
-    background: linear-gradient(150deg, #fff7eb, #ffedda);
-}
-
-.create-panel-art {
-    width: 130px;
-    height: 130px;
-    margin-bottom: 17px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    border-radius: 50%;
-    background: #ffe1b9;
-}
-
-.create-panel-art span:first-child {
-    color: #a85218;
-    font-size: 76px;
-}
-
-.create-panel-art span:last-child {
-    position: absolute;
-    top: 7px;
-    right: 7px;
-    color: #f47718;
-    font-size: 35px;
-}
-
-.create-draft-panel h2 {
-    margin: 0 0 10px;
-    color: #54290f;
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 22px;
-    line-height: 1.3;
-}
-
-.create-draft-panel p {
-    max-width: 220px;
-    margin: 0 0 22px;
-    color: #856248;
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-.create-recipe-btn {
-    min-height: 46px;
-    padding: 0 23px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 30px;
-    background: #f47718;
-    color: white;
-    text-decoration: none;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 800;
-    transition: 0.2s ease;
-}
-
-.create-recipe-btn:hover {
-    background: #df620d;
-    transform: translateY(-2px);
-}
-
-/* =====================================
-   DRAFT CARDS
-===================================== */
 
 .draft-card {
     min-width: 0;
-    min-height: 405px;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    border: 1px solid #f0dfd1;
-    border-radius: 19px;
-    background: white;
-    box-shadow: 0 7px 23px rgba(93, 52, 23, 0.065);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    background: #fffdfb;
+    border: 1px solid #f0e2d7;
+    border-radius: 16px;
+    transition: 0.25s ease;
 }
 
 .draft-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 13px 30px rgba(93, 52, 23, 0.12);
-}
-
-.draft-card-image-wrap {
-    height: 185px;
-    flex: 0 0 185px;
-    position: relative;
-    overflow: hidden;
-    background: #ffead7;
+    transform: translateY(-4px);
+    border-color: #edc4a7;
+    box-shadow: 0 10px 24px rgba(94, 50, 24, 0.1);
 }
 
 .draft-card-image {
+    height: 185px;
+    position: relative;
+    overflow: hidden;
+    background: #f5e6d9;
+}
+
+.draft-card-image img {
     width: 100%;
     height: 100%;
     display: block;
     object-fit: cover;
-    transition: transform 0.4s ease;
+    transition: transform 0.35s ease;
 }
 
-.draft-card:hover .draft-card-image {
-    transform: scale(1.05);
+.draft-card:hover .draft-card-image img {
+    transform: scale(1.04);
 }
 
-.draft-image-fallback {
+.draft-image-placeholder {
     width: 100%;
     height: 100%;
-    display: grid;
-    place-items: center;
-    color: #d56b28;
-    font-size: 65px;
-    background: linear-gradient(135deg, #fff0dd, #ffdfbd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9d7962;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 17px;
 }
 
 .draft-status {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    padding: 8px 15px;
-    border: 1px solid #fff;
-    border-radius: 30px;
-    background: #fff8f0;
-    color: #71320f;
-    font-size: 12px;
+    top: 13px;
+    left: 13px;
+    padding: 6px 11px;
+    border-radius: 5px;
+    background: #fffaf5;
+    color: #d85b1b;
+    font-size: 9px;
     font-weight: 800;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    letter-spacing: 1px;
 }
 
-/* =====================================
-   CARD CONTENT
-===================================== */
-
-.draft-card-body {
+.draft-card-content {
     flex: 1;
-    min-width: 0;
-    padding: 15px 17px 17px;
+    padding: 18px;
     display: flex;
     flex-direction: column;
 }
 
-.draft-category {
-    width: fit-content;
-    max-width: 100%;
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: #fff0dc;
-    color: #df651b;
+.draft-card-category {
+    color: #e66c2b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.draft-card-content h3 {
+    margin: 7px 0 8px;
+    color: #432c20;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 20px;
+    line-height: 1.35;
+}
+
+.draft-card-content p {
+    min-height: 42px;
+    margin: 0 0 18px;
+    color: #88766b;
     font-size: 11px;
-    font-weight: 800;
+    line-height: 1.7;
 }
 
-.draft-card-body h3 {
-    margin: 10px 0 8px;
-    color: #51280f;
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 21px;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-}
-
-.draft-description {
-    min-height: 43px;
-    margin: 0;
-    color: #806d60;
-    font-size: 13px;
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-}
-
-/* =====================================
-   PREMIUM DRAFT BUTTONS
-===================================== */
-
-.draft-card-footer {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 48px;
-    grid-template-rows: 46px 46px;
-    gap: 10px;
+.draft-card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin-top: auto;
-    padding-top: 20px;
 }
 
-.draft-card-footer button {
-    min-width: 0;
-    min-height: 46px;
-    border-radius: 10px;
-    font-family: 'DM Sans', Arial, sans-serif;
-    font-size: 13px;
+.draft-card-actions button {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: 0.2s ease;
 }
 
-/* Continue Editing */
-
-.continue-draft-btn {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
+.draft-continue-button {
     border: none;
-    background: #f47718;
+    background: linear-gradient(135deg, #ff801f, #e84c08);
     color: #ffffff;
 }
 
-.continue-draft-btn:hover {
-    background: #df620d;
-    box-shadow: 0 5px 14px rgba(244, 119, 24, 0.2);
-    transform: translateY(-2px);
+.draft-continue-button:hover {
+    background: linear-gradient(135deg, #ed6c13, #cf4005);
+    transform: translateY(-1px);
 }
 
-.continue-draft-btn span {
-    font-size: 17px;
-    line-height: 1;
+.draft-submit-button {
+    border: 1px solid #b9d9bd;
+    background: #f0f8f0;
+    color: #367346;
 }
 
-/* Submit Recipe */
+.draft-submit-button:hover {
+    background: #e1f1e3;
+}
 
-.submit-draft-btn {
-    grid-column: 1;
-    grid-row: 2;
-    width: 100%;
+.draft-delete-button {
+    border: 1px solid #ead8c9;
+    background: #fffaf5;
+    color: #795b49;
+}
+
+.draft-delete-button:hover {
+    border-color: #d9bca7;
+    background: #f7eee7;
+}
+
+/* =========================================
+   CREATE NEW RECIPE CARD
+========================================= */
+
+.draft-create-card {
+    min-height: 350px;
+    padding: 22px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    border: 1px solid #238b58;
-    background: #ffffff;
-    color: #238b58;
+    border: 1px dashed #e8b894;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #fff8f0, #fff0e3);
+    text-align: center;
 }
 
-.submit-draft-btn:hover {
-    background: #238b58;
-    color: #ffffff;
-    transform: translateY(-2px);
+.draft-create-inner {
+    max-width: 260px;
 }
 
-.submit-draft-btn span {
-    font-size: 15px;
-    line-height: 1;
+.draft-create-inner .drafts-section-label {
+    color: #e36a28;
+    font-size: 10px;
 }
 
-/* Delete */
+.draft-create-inner h3 {
+    margin: 12px 0;
+    color: #482d1e;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 25px;
+    line-height: 1.3;
+}
 
-.delete-draft-btn {
-    grid-column: 2;
-    grid-row: 2;
-    width: 48px;
-    height: 46px;
-    display: flex;
+.draft-create-inner p {
+    margin: 0 0 20px;
+    color: #8b7667;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.draft-create-button,
+.drafts-empty-button {
+    min-height: 42px;
+    padding: 0 20px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0;
-    border: 1px solid #f0d5ca;
-    background: #fff5f0;
-    color: #d65b42;
-    font-size: 21px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #ff801f, #e84c08);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: 0.25s ease;
 }
 
-.delete-draft-btn:hover {
-    background: #d65b42;
-    color: #ffffff;
-    border-color: #d65b42;
+.draft-create-button:hover,
+.drafts-empty-button:hover {
+    background: linear-gradient(135deg, #ed6c13, #cf4005);
     transform: translateY(-2px);
 }
 
-.draft-card-footer button span {
-    line-height: 1;
-}
-
-/* =====================================
+/* =========================================
    EMPTY STATE
-===================================== */
+========================================= */
 
-.no-drafts {
-    grid-column: 1 / -1;
-    min-height: 405px;
+.drafts-empty-state {
+    min-height: 270px;
     padding: 35px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    border: 1px dashed #edc5a3;
-    border-radius: 20px;
-    background: #fffdf9;
+    border: 1px dashed #e8cbb6;
+    border-radius: 15px;
+    background: #fffaf5;
 }
 
-.empty-drafts-icon {
-    width: 75px;
-    height: 75px;
-    margin-bottom: 15px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #fff0df;
-    color: #ed7022;
-    font-size: 42px;
+.drafts-empty-line {
+    width: 48px;
+    height: 4px;
+    margin-bottom: 17px;
+    border-radius: 5px;
+    background: #ed762e;
 }
 
-.no-drafts h2 {
-    margin: 0 0 10px;
-    color: #54290f;
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 27px;
+.drafts-empty-state h3 {
+    margin: 0 0 9px;
+    color: #432b1e;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 25px;
 }
 
-.no-drafts p {
+.drafts-empty-state p {
+    max-width: 390px;
     margin: 0 0 20px;
-    color: #89715f;
-    font-size: 14px;
-    line-height: 1.7;
+    color: #8c786c;
+    font-size: 12px;
+    line-height: 1.8;
 }
 
-/* =====================================
-   BOTTOM MESSAGE
-===================================== */
+/* =========================================
+   LOADING
+========================================= */
 
-.drafts-bottom-message {
-    min-height: 75px;
-    margin-top: 30px;
-    padding: 15px 25px;
+.drafts-loading {
+    min-height: 220px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 20px;
-    border-radius: 22px;
-    background: linear-gradient(100deg, #fff0dd, #ffe3c6);
+    gap: 13px;
+    color: #8c786c;
+    font-size: 12px;
+}
+
+.drafts-loader {
+    width: 34px;
+    height: 34px;
+    border: 3px solid #f6ddca;
+    border-top-color: #e96c2c;
+    border-radius: 50%;
+    animation: drafts-spin 0.8s linear infinite;
+}
+
+@keyframes drafts-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================================
+   BOTTOM MESSAGE
+========================================= */
+
+.drafts-bottom-message {
+    width: 94%;
+    margin: 24px auto 0;
+    padding: 25px 20px;
+    border-radius: 16px;
+    background: #fff5eb;
     text-align: center;
 }
 
-.drafts-bottom-message span {
-    color: #e86d22;
-    font-size: 27px;
+.drafts-bottom-message h3 {
+    margin: 0 0 8px;
+    color: #593824;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 23px;
 }
 
 .drafts-bottom-message p {
-    margin: 0;
-    color: #79401f;
-    font-family: Georgia, serif;
-    font-size: 16px;
-    font-style: italic;
+    max-width: 600px;
+    margin: 0 auto;
+    color: #8b7667;
+    font-size: 12px;
+    line-height: 1.8;
 }
 
-/* =====================================
-   TABLET RESPONSIVE
-===================================== */
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
 
-@media (max-width: 1200px) {
+@media (max-width: 1100px) {
     .draft-list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .create-draft-panel,
-    .draft-card {
-        min-height: 390px;
-    }
-
-    .draft-card-image-wrap {
-        height: 205px;
-        flex-basis: 205px;
-    }
 }
 
-/* =====================================
-   MOBILE RESPONSIVE
-===================================== */
-
-@media (max-width: 768px) {
+@media (max-width: 760px) {
     .drafts-hero {
-        min-height: 230px;
-        padding: 35px 6%;
-        background-position: 60% center;
+        min-height: 220px;
+        padding: 30px 7%;
+        background-position: center;
     }
 
     .drafts-hero h1 {
-        font-size: 43px;
-    }
-
-    .drafts-hero-content p {
-        font-size: 14px;
+        font-size: 37px;
     }
 
     .drafts-info-strip {
-        width: 92%;
-        gap: 20px;
-        padding: 15px 20px;
+        padding: 18px;
     }
 
-    .draft-info-icon {
-        font-size: 29px;
-    }
-
-    .drafts-content {
-        width: 92%;
-    }
-
-    .drafts-section-heading h2 {
-        font-size: 27px;
-    }
-
-    .draft-list {
-        gap: 15px;
-    }
-
-    .draft-card-body {
-        padding: 13px;
-    }
-
-    .draft-card-body h3 {
-        font-size: 19px;
-    }
-}
-
-/* =====================================
-   SMALL MOBILE
-===================================== */
-
-@media (max-width: 560px) {
-    .drafts-hero {
-        min-height: 210px;
-        margin: 10px 3% 0;
-        padding: 28px 6%;
-        border-radius: 20px;
-        background:
-            linear-gradient(
-                90deg,
-                rgba(255, 239, 218, 0.97),
-                rgba(255, 229, 202, 0.82)
-            ),
-            url('https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1000&q=85')
-            center / cover;
-    }
-
-    .drafts-hero h1 {
-        font-size: 38px;
-    }
-
-    .drafts-hero-content p {
-        font-size: 13px;
-        line-height: 1.7;
-    }
-
-    .drafts-eyebrow {
-        font-size: 10px;
-    }
-
-    .drafts-info-strip {
-        min-height: auto;
-        gap: 12px;
-        padding: 14px;
-    }
-
-    .draft-info-item {
-        gap: 9px;
-    }
-
-    .draft-info-icon {
-        font-size: 25px;
-    }
-
-    .draft-info-item h3 {
-        font-size: 12px;
-    }
-
-    .draft-info-item p {
-        font-size: 10px;
-    }
-
-    .draft-info-divider {
-        height: 35px;
-    }
-
-    .drafts-section-heading {
-        align-items: flex-start;
-        margin-top: 27px;
-    }
-
-    .drafts-section-heading h2 {
-        font-size: 24px;
-    }
-
-    .drafts-section-heading p {
-        font-size: 12px;
-    }
-
-    .draft-count {
-        padding: 8px 10px;
-        font-size: 10px;
-    }
-
-    .draft-list {
-        grid-template-columns: 1fr;
-    }
-
-    .create-draft-panel {
-        min-height: 300px;
-    }
-
-    .draft-card {
-        min-height: 0;
-    }
-
-    .draft-card-image-wrap {
-        height: 220px;
-        flex-basis: 220px;
-    }
-
-    .draft-card-body {
-        padding: 17px;
-    }
-
-    .draft-card-body h3 {
-        font-size: 22px;
-    }
-
-    .draft-description {
-        min-height: auto;
-    }
-
-    .draft-card-footer {
-        margin-top: 17px;
-    }
-
-    .draft-card-footer button {
-        min-height: 45px;
-        font-size: 12px;
-    }
-
-    .delete-draft-btn {
-        width: 48px;
-    }
-
-    .draft-edit-form {
-        padding: 20px 16px;
-    }
-
-    .edit-form-heading h2 {
-        font-size: 21px;
+    .draft-edit-form,
+    .drafts-collection {
+        padding: 21px;
     }
 
     .draft-form-grid {
         grid-template-columns: 1fr;
+    }
+
+    .draft-form-full {
+        grid-column: auto;
+    }
+
+    .draft-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 15px;
     }
 
-    .draft-field-wide {
-        grid-column: auto;
+    .draft-card-image {
+        height: 160px;
+    }
+
+    .draft-create-card {
+        min-height: 310px;
+    }
+}
+
+@media (max-width: 560px) {
+    .drafts-hero {
+        width: 94%;
+        min-height: 225px;
+        padding: 25px 22px;
+        margin-top: 15px;
+        border-radius: 17px;
+    }
+
+    .drafts-hero h1 {
+        font-size: 34px;
+    }
+
+    .drafts-hero p {
+        font-size: 12px;
+    }
+
+    .drafts-info-strip {
+        align-items: flex-start;
+        padding: 16px;
+    }
+
+    .drafts-info-text h2 {
+        font-size: 19px;
+    }
+
+    .drafts-info-text p {
+        max-width: 220px;
+        line-height: 1.6;
+    }
+
+    .drafts-total-box {
+        min-width: 80px;
+        padding: 9px;
+    }
+
+    .drafts-total-number {
+        font-size: 23px;
+    }
+
+    .drafts-total-label {
+        font-size: 9px;
+        text-align: center;
+    }
+
+    .draft-edit-form,
+    .drafts-collection {
+        padding: 17px;
+        border-radius: 15px;
+    }
+
+    .draft-section-heading,
+    .drafts-collection-heading {
+        align-items: flex-start;
+    }
+
+    .draft-section-heading h2,
+    .drafts-collection-heading h2 {
+        font-size: 23px;
+    }
+
+    .drafts-count {
+        padding: 7px 10px;
+        font-size: 9px;
+    }
+
+    .draft-list {
+        grid-template-columns: 1fr;
+    }
+
+    .draft-card-image {
+        height: 205px;
+    }
+
+    .draft-create-card {
+        min-height: 250px;
     }
 
     .draft-form-actions {
         flex-direction: column;
+        align-items: stretch;
     }
 
-    .draft-form-actions button {
+    .draft-primary-button,
+    .draft-secondary-button {
         width: 100%;
     }
 
-    .no-drafts {
-        grid-column: 1;
-        min-height: 280px;
-    }
-
-    .drafts-bottom-message {
-        gap: 9px;
-        padding: 15px;
+    .drafts-bottom-message h3 {
+        font-size: 20px;
     }
 
     .drafts-bottom-message p {
-        font-size: 13px;
-    }
-
-    .drafts-bottom-message span {
-        font-size: 20px;
-    }
-}
-
-/* =====================================
-   EXTRA SMALL MOBILE
-===================================== */
-
-@media (max-width: 360px) {
-    .drafts-info-strip {
-        gap: 7px;
-        padding: 12px 9px;
-    }
-
-    .draft-info-icon {
-        font-size: 21px;
-    }
-
-    .draft-info-item h3 {
         font-size: 11px;
-    }
-
-    .draft-info-item p {
-        font-size: 9px;
-    }
-
-    .draft-card-footer {
-        grid-template-columns: minmax(0, 1fr) 42px;
-        gap: 8px;
-    }
-
-    .draft-card-footer button {
-        font-size: 11px;
-    }
-
-    .delete-draft-btn {
-        width: 42px;
     }
 }

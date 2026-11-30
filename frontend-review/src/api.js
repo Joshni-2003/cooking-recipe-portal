@@ -1,19 +1,16 @@
 
 // Central API client for the Cooking Recipe Portal FastAPI backend.
 
-// Backend URL
+// BACKEND URL
 export const API_BASE_URL = (
     import.meta.env.VITE_API_BASE_URL ||
     "http://127.0.0.1:8000"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 
 
-// ==========================================
 // CENTRAL API REQUEST FUNCTION
-// ==========================================
 
 export async function apiRequest(endpoint, options = {}) {
-
     const {
         token: explicitToken,
         ...fetchOptions
@@ -68,15 +65,11 @@ export async function apiRequest(endpoint, options = {}) {
         data = await response.json();
     } else if (response.status !== 204) {
         const raw = await response.text();
-
-        data = raw
-            ? { detail: raw }
-            : null;
+        data = raw ? { detail: raw } : null;
     }
 
     // Handle API errors
     if (!response.ok) {
-
         let message =
             data?.detail ||
             data?.message ||
@@ -89,7 +82,6 @@ export async function apiRequest(endpoint, options = {}) {
         }
 
         const error = new Error(message);
-
         error.status = response.status;
         error.data = data;
 
@@ -100,16 +92,12 @@ export async function apiRequest(endpoint, options = {}) {
 }
 
 
-// ==========================================
 // QUERY STRING BUILDER
-// ==========================================
 
 export function toQueryString(params = {}) {
-
     const query = new URLSearchParams();
 
     Object.entries(params).forEach(([key, value]) => {
-
         if (
             value !== undefined &&
             value !== null &&
@@ -117,7 +105,6 @@ export function toQueryString(params = {}) {
         ) {
             query.set(key, String(value));
         }
-
     });
 
     const value = query.toString();
@@ -126,12 +113,9 @@ export function toQueryString(params = {}) {
 }
 
 
-// ==========================================
 // IMAGE URL BUILDER
-// ==========================================
 
 export function getImageUrl(value) {
-
     if (!value) {
         return "";
     }
@@ -140,7 +124,5 @@ export function getImageUrl(value) {
         return value;
     }
 
-    return `${API_BASE_URL}${
-        value.startsWith("/") ? "" : "/"
-    }${value}`;
+    return `${API_BASE_URL}${value.startsWith("/") ? "" : "/"}${value}`;
 }

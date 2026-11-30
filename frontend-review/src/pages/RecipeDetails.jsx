@@ -11,7 +11,6 @@ import './RecipeDetails.css';
 function RecipeDetails() {
     const { id } = useParams();
 
-    // Find static or locally submitted recipes.
     const localRecipe = useMemo(() => {
         if (id?.startsWith('db-') || id?.startsWith('database-')) {
             return null;
@@ -47,7 +46,7 @@ function RecipeDetails() {
     const [recipeLoading, setRecipeLoading] = useState(false);
     const [isDatabaseRecipe, setIsDatabaseRecipe] = useState(false);
 
-    // Load database recipes while preserving static recipes.
+    // Load recipe from backend.
     useEffect(() => {
         let active = true;
 
@@ -56,6 +55,7 @@ function RecipeDetails() {
 
         if (localRecipe || !id || id.startsWith('submitted-')) {
             setRecipeLoading(false);
+
             return () => {
                 active = false;
             };
@@ -71,25 +71,35 @@ function RecipeDetails() {
                         ? id.slice('db-'.length)
                         : id;
 
-                // Fetch recipe from FastAPI.
                 const data = await apiRequest(`/recipes/${databaseId}`);
+                const tagData = await apiRequest(`/recipes/${databaseId}/tags`);
 
                 if (!active) return;
 
-                const apiBaseUrl =
+                const apiBaseUrl = (
                     import.meta.env.VITE_API_BASE_URL ||
-                    'http://127.0.0.1:8000';
+                    'http://127.0.0.1:8000'
+                ).replace(/\/$/, '');
 
-                let image = data.image_url || '🍲';
+                let image = data.image_url || '';
 
-                if (
-                    typeof image === 'string' &&
-                    image.startsWith('/uploads/')
-                ) {
-                    image = `${apiBaseUrl}${image}`;
+                if (typeof image === 'string' && image) {
+                    if (
+                        image.startsWith('/uploads/') ||
+                        image.startsWith('uploads/')
+                    ) {
+                        image = `${apiBaseUrl}/${image.replace(/^\/+/, '')}`;
+                    } else if (image.startsWith('/')) {
+                        image = `${apiBaseUrl}${image}`;
+                    } else if (
+                        !image.startsWith('http://') &&
+                        !image.startsWith('https://') &&
+                        !image.startsWith('data:image/')
+                    ) {
+                        image = `${apiBaseUrl}/${image}`;
+                    }
                 }
 
-                // Convert backend response into the existing UI format.
                 const normalizedRecipe = {
                     ...data,
 
@@ -103,7 +113,7 @@ function RecipeDetails() {
                     time: data.cook_time_minutes ?? '',
                     cookingTime: data.cook_time_minutes ?? '',
 
-                    servings: data.servings || 1,
+                    servings: Number(data.servings) || 1,
 
                     ingredients: Array.isArray(data.ingredients)
                         ? data.ingredients.map(item => ({
@@ -143,8 +153,12 @@ function RecipeDetails() {
                     difficulty:
                         data.difficulty || 'Not specified',
 
-                    dietaryTags: Array.isArray(data.dietary_tags)
-                        ? data.dietary_tags
+                    dietaryTags: Array.isArray(tagData)
+                        ? tagData.map(tag =>
+                            typeof tag === 'string'
+                                ? tag
+                                : tag.name
+                        ).filter(Boolean)
                         : [],
 
                     allergens: Array.isArray(data.allergens)
@@ -154,12 +168,8 @@ function RecipeDetails() {
 
                 setRecipe(normalizedRecipe);
                 setIsDatabaseRecipe(true);
-
             } catch (error) {
-                console.error(
-                    'Unable to load database recipe:',
-                    error
-                );
+                console.error('Unable to load database recipe:', error);
 
                 if (active) {
                     setRecipe(null);
@@ -274,42 +284,29 @@ function RecipeDetails() {
                         : {}
                 );
 
-                const savedTime = Number(
-                    progressData.elapsedSeconds
-                );
+                const savedTime = Number(progressData.elapsedSeconds);
 
                 setElapsedSeconds(
                     Number.isFinite(savedTime)
-                        ? Math.max(
-                            0,
-                            Math.min(savedTime, totalSeconds)
-                        )
+                        ? Math.max(0, Math.min(savedTime, totalSeconds))
                         : 0
                 );
 
-                const savedServings = Number(
-                    progressData.servings
-                );
+                const savedServings = Number(progressData.servings);
 
                 setServings(
-                    Number.isFinite(savedServings) &&
-                    savedServings >= 1
+                    Number.isFinite(savedServings) && savedServings >= 1
                         ? savedServings
                         : recipe.servings || 2
                 );
-
             } else {
                 setCheckedIngredients({});
                 setCompletedSteps({});
                 setElapsedSeconds(0);
                 setServings(recipe.servings || 2);
             }
-
         } catch (error) {
-            console.error(
-                'Unable to load saved progress:',
-                error
-            );
+            console.error('Unable to load saved progress:', error);
 
             setCheckedIngredients({});
             setCompletedSteps({});
@@ -322,7 +319,6 @@ function RecipeDetails() {
         }
 
         setProgressLoadedFor(id);
-
     }, [id, progressKey, recipe, totalSeconds]);
 
     // Save cooking progress.
@@ -343,18 +339,13 @@ function RecipeDetails() {
             );
 
             setProgressError('');
-
         } catch (error) {
-            console.error(
-                'Unable to save cooking progress:',
-                error
-            );
+            console.error('Unable to save cooking progress:', error);
 
             setProgressError(
                 'Unable to save your cooking progress. Please check browser storage.'
             );
         }
-
     }, [
         id,
         progressKey,
@@ -377,7 +368,6 @@ function RecipeDetails() {
         }, 1000);
 
         return () => clearInterval(timer);
-
     }, [isRunning, totalSeconds]);
 
     useEffect(() => {
@@ -386,6 +376,7 @@ function RecipeDetails() {
         }
     }, [elapsedSeconds, totalSeconds]);
 
+    // Loading screen.
     if (recipeLoading) {
         return (
             <div className="rd-message">
@@ -396,6 +387,7 @@ function RecipeDetails() {
         );
     }
 
+    // Recipe not found.
     if (!recipe) {
         return (
             <div className="rd-message">
@@ -420,24 +412,131 @@ function RecipeDetails() {
         );
     }
 
-    // Adjust ingredient quantities based on servings.
-    function calculateQuantity(quantity) {
-        if (
-            quantity === undefined ||
-            quantity === null ||
-            quantity === ''
-        ) {
+    // Parse ingredient amounts.
+    function parseIngredientDetails(ingredient) {
+        if (!ingredient) {
+            return {
+                amount: null,
+                unit: '',
+                name: ''
+            };
+        }
+
+        if (typeof ingredient === 'string') {
+            ingredient = {
+                name: ingredient,
+                ingredient_name: ingredient
+            };
+        }
+
+        const ingredientText =
+            ingredient.ingredient_name ||
+            ingredient.name ||
+            '';
+
+        const quantityText =
+            ingredient.quantity !== null &&
+            ingredient.quantity !== undefined &&
+            ingredient.quantity !== ''
+                ? String(ingredient.quantity).trim()
+                : '';
+
+        const sourceText = quantityText || ingredientText;
+
+        const amountMatch = sourceText.match(
+            /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?:\s+|$)(.*)$/
+        );
+
+        if (!amountMatch) {
+            return {
+                amount: null,
+                unit: ingredient.unit || '',
+                name: ingredientText
+            };
+        }
+
+        let amount;
+        const numberText = amountMatch[1];
+
+        if (numberText.includes(' ')) {
+            const parts = numberText.split(/\s+/);
+            const whole = Number(parts[0]);
+            const fraction = parts[1].split('/');
+
+            amount =
+                whole +
+                Number(fraction[0]) / Number(fraction[1]);
+        } else if (numberText.includes('/')) {
+            const parts = numberText.split('/');
+
+            amount =
+                Number(parts[0]) / Number(parts[1]);
+        } else {
+            amount = Number(numberText);
+        }
+
+        if (!Number.isFinite(amount)) {
+            return {
+                amount: null,
+                unit: ingredient.unit || '',
+                name: ingredientText
+            };
+        }
+
+        const remainingText = amountMatch[2].trim();
+
+        const knownUnits = [
+            'cups', 'cup',
+            'tablespoons', 'tablespoon', 'tbsp',
+            'teaspoons', 'teaspoon', 'tsp',
+            'pieces', 'piece',
+            'grams', 'gram', 'g',
+            'kilograms', 'kilogram', 'kg',
+            'milliliters', 'milliliter', 'ml',
+            'liters', 'liter', 'l',
+            'ounces', 'ounce', 'oz',
+            'pounds', 'pound', 'lb',
+            'pinch', 'cloves', 'clove',
+            'slices', 'slice',
+            'bunch', 'bunches'
+        ];
+
+        let parsedUnit = '';
+        let parsedName = remainingText;
+
+        if (remainingText) {
+            const firstWord = remainingText
+                .split(/\s+/)[0]
+                .toLowerCase();
+
+            if (knownUnits.includes(firstWord)) {
+                const words = remainingText.split(/\s+/);
+
+                parsedUnit = words[0];
+                parsedName = words.slice(1).join(' ');
+            }
+        }
+
+        return {
+            amount,
+            unit: ingredient.unit || parsedUnit,
+            name: parsedName || ingredientText
+        };
+    }
+
+    // Calculate ingredient amount according to selected servings.
+    function calculateQuantity(ingredient) {
+        const details = parseIngredientDetails(ingredient);
+
+        if (details.amount === null) {
             return '';
         }
 
-        const originalServings = Number(recipe.servings) || 1;
+        const originalServings =
+            Number(recipe.servings) || 1;
 
         const result =
-            Number(quantity) * servings / originalServings;
-
-        if (Number.isNaN(result)) {
-            return quantity;
-        }
+            (details.amount * servings) / originalServings;
 
         return Number(result.toFixed(2));
     }
@@ -470,12 +569,8 @@ function RecipeDetails() {
 
     async function copyRecipeLink() {
         try {
-            await navigator.clipboard.writeText(
-                window.location.href
-            );
-
+            await navigator.clipboard.writeText(window.location.href);
             alert('Recipe link copied successfully!');
-
         } catch {
             alert(
                 'Unable to copy the link. Copy it from the browser address bar.'
@@ -566,6 +661,7 @@ function RecipeDetails() {
         )
         : 0;
 
+    // Clear saved progress.
     function clearSavedProgress() {
         try {
             localStorage.removeItem(progressKey);
@@ -576,12 +672,8 @@ function RecipeDetails() {
             setIsRunning(false);
             setServings(recipe.servings || 2);
             setProgressError('');
-
         } catch (error) {
-            console.error(
-                'Unable to clear saved progress:',
-                error
-            );
+            console.error('Unable to clear saved progress:', error);
 
             setProgressError(
                 'Unable to clear saved progress. Please try again.'
@@ -603,13 +695,41 @@ function RecipeDetails() {
     const isRecipeCompleted =
         totalTasks > 0 && overallProgress === 100;
 
-    const hasRecipeImage =
-        typeof recipe.image === 'string' &&
-        (
-            recipe.image.startsWith('data:image/') ||
-            recipe.image.startsWith('http://') ||
-            recipe.image.startsWith('https://')
-        );
+    // ------------------------------------------------
+    // RECIPE IMAGE FIX
+    // Supports imported Vite images, backend images,
+    // Base64 images and external image URLs.
+    // ------------------------------------------------
+
+    const apiBaseUrl = (
+        import.meta.env.VITE_API_BASE_URL ||
+        'http://127.0.0.1:8000'
+    ).replace(/\/$/, '');
+
+    const rawImage = recipe.image || recipe.image_url || '';
+
+    let imageSource = '';
+
+    if (typeof rawImage === 'string' && rawImage.trim()) {
+        if (
+            rawImage.startsWith('data:image/') ||
+            rawImage.startsWith('http://') ||
+            rawImage.startsWith('https://')
+        ) {
+            imageSource = rawImage;
+        } else if (
+            rawImage.startsWith('/src/assets/') ||
+            rawImage.startsWith('/assets/')
+        ) {
+            imageSource = rawImage;
+        } else if (rawImage.startsWith('/')) {
+            imageSource = `${apiBaseUrl}${rawImage}`;
+        } else {
+            imageSource = `${apiBaseUrl}/${rawImage}`;
+        }
+    }
+
+    const hasRecipeImage = Boolean(imageSource);
 
     return (
         <main className="rd-page">
@@ -628,15 +748,19 @@ function RecipeDetails() {
                     <div className="rd-hero-image">
                         {hasRecipeImage && !imageError ? (
                             <img
-                                src={recipe.image}
+                                src={imageSource}
                                 alt={recipe.name || 'Recipe'}
-                                onError={() => setImageError(true)}
+                                onError={() => {
+                                    console.error(
+                                        'Recipe image failed to load:',
+                                        imageSource
+                                    );
+                                    setImageError(true);
+                                }}
                             />
                         ) : (
                             <div className="rd-image-placeholder">
-                                {hasRecipeImage
-                                    ? '🍲'
-                                    : recipe.image || '🍲'}
+                                🍲
                             </div>
                         )}
 
@@ -660,7 +784,6 @@ function RecipeDetails() {
                         <div className="rd-meta-grid">
                             <div className="rd-meta-item">
                                 <span className="rd-meta-icon">⏱</span>
-
                                 <div>
                                     <small>Preparation</small>
                                     <strong>
@@ -674,7 +797,6 @@ function RecipeDetails() {
 
                             <div className="rd-meta-item">
                                 <span className="rd-meta-icon">🍳</span>
-
                                 <div>
                                     <small>Cooking time</small>
                                     <strong>
@@ -688,7 +810,6 @@ function RecipeDetails() {
 
                             <div className="rd-meta-item">
                                 <span className="rd-meta-icon">📊</span>
-
                                 <div>
                                     <small>Difficulty</small>
                                     <strong>
@@ -768,9 +889,7 @@ function RecipeDetails() {
                                     <span className="rd-section-kicker">
                                         GET EVERYTHING READY
                                     </span>
-
                                     <h2>🥕 Ingredients</h2>
-
                                     <p>
                                         Check off each ingredient as you prepare it.
                                     </p>
@@ -829,27 +948,20 @@ function RecipeDetails() {
                             {totalIngredients > 0 ? (
                                 <ul className="rd-ingredient-list">
                                     {ingredients.map((ingredient, index) => {
+                                        const details =
+                                            parseIngredientDetails(ingredient);
+
                                         const ingredientName =
-                                            typeof ingredient === 'string'
-                                                ? ingredient
-                                                : ingredient?.name ||
-                                                  'Unnamed ingredient';
+                                            details.name || 'Unnamed ingredient';
 
                                         const quantity =
-                                            typeof ingredient === 'string'
-                                                ? ''
-                                                : calculateQuantity(
-                                                    ingredient?.quantity
-                                                );
+                                            calculateQuantity(ingredient);
 
-                                        const unit =
-                                            typeof ingredient === 'string'
-                                                ? ''
-                                                : ingredient?.unit || '';
+                                        const unit = details.unit;
 
                                         return (
                                             <li
-                                                key={index}
+                                                key={ingredient.id || index}
                                                 className={
                                                     checkedIngredients[index]
                                                         ? 'rd-item-done'
@@ -902,16 +1014,14 @@ function RecipeDetails() {
                             </div>
                         </section>
 
-                        {/* Instructions */}
+                        {/* Cooking instructions */}
                         <section className="rd-card rd-instructions-section">
                             <div className="rd-section-heading">
                                 <div>
                                     <span className="rd-section-kicker">
                                         LET'S START COOKING
                                     </span>
-
                                     <h2>👩‍🍳 Cooking Instructions</h2>
-
                                     <p>
                                         Follow each step and mark it as completed.
                                     </p>
@@ -1052,7 +1162,7 @@ function RecipeDetails() {
                     {/* Sidebar */}
                     <aside className="rd-sidebar">
 
-                        {/* Timer */}
+                        {/* Cooking timer */}
                         <section className="rd-card rd-timer-card no-print">
                             <span className="rd-section-kicker">
                                 YOUR KITCHEN TIMER
@@ -1071,7 +1181,6 @@ function RecipeDetails() {
                                     <strong>
                                         {formatTime(elapsedSeconds)}
                                     </strong>
-
                                     <span>{progress}% completed</span>
                                 </div>
                             </div>
@@ -1180,7 +1289,7 @@ function RecipeDetails() {
                             </button>
                         </section>
 
-                        {/* Share */}
+                        {/* Share recipe */}
                         <section className="rd-card rd-share-card no-print">
                             <span className="rd-section-kicker">
                                 SPREAD THE DELICIOUSNESS
@@ -1227,6 +1336,7 @@ function RecipeDetails() {
                     </Link>
                 </div>
 
+                {/* Reviews */}
                 <section className="rd-reviews no-print">
                     <div className="rd-reviews-heading">
                         <span className="rd-section-kicker">

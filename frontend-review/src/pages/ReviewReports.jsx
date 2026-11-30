@@ -8,23 +8,35 @@ import {
     setReviewVisibility
 } from '../services/portalApi';
 
+function normalizeName(name) {
+    return String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+}
 
 function getRecipe(report) {
     const recipeId = report.static_recipe_id ?? report.recipe_id;
 
-    return recipeImageLibrary.find((recipe) => {
+    return recipeImageLibrary.find(recipe => {
         const ids = [recipe.id, recipe._id, recipe.recipeId]
-            .filter((id) => id !== undefined && id !== null);
+            .filter(id => id !== undefined && id !== null);
 
-        return ids.some((id) => String(id) === String(recipeId)) ||
-            (
-                report.recipe_name &&
-                recipe.name?.trim().toLowerCase() ===
-                report.recipe_name.trim().toLowerCase()
-            );
+        const matchesId = ids.some(
+            id => String(id) === String(recipeId)
+        );
+
+        const matchesName =
+            report.recipe_name &&
+            normalizeName(recipe.name) === normalizeName(report.recipe_name);
+
+        return matchesId || matchesName;
     });
 }
 
+function getRecipeImage(report) {
+    return getRecipe(report)?.image || '';
+}
 
 function formatReportStatus(status) {
     const normalized = (status || 'pending').toLowerCase();
@@ -40,7 +52,6 @@ function formatReportStatus(status) {
     return 'Pending';
 }
 
-
 function formatReportDate(date) {
     if (!date) return 'Date unavailable';
 
@@ -53,7 +64,6 @@ function formatReportDate(date) {
     return parsedDate.toLocaleDateString();
 }
 
-
 function ReviewReports() {
     const [reports, setReports] = useState([]);
     const [filterStatus, setFilterStatus] = useState('All');
@@ -62,7 +72,6 @@ function ReviewReports() {
     const [error, setError] = useState('');
     const [updatingId, setUpdatingId] = useState(null);
 
-    // Load reports from backend
     useEffect(() => {
         loadReports();
     }, []);
@@ -78,7 +87,7 @@ function ReviewReports() {
                 ? response
                 : [];
 
-            const formattedReports = backendReports.map((report) => ({
+            const formattedReports = backendReports.map(report => ({
                 ...report,
                 id: report.id,
                 recipeId: report.static_recipe_id ?? report.recipe_id,
@@ -96,7 +105,6 @@ function ReviewReports() {
             }));
 
             setReports(formattedReports);
-
         } catch (err) {
             console.error('Unable to load review reports:', err);
             setError(
@@ -107,18 +115,14 @@ function ReviewReports() {
         }
     }
 
-
-    // Update report status through backend
     async function updateReportStatusHandler(reportId, status) {
         try {
             setUpdatingId(reportId);
 
-            const backendStatus = status.toLowerCase();
+            await updateReportStatus(reportId, status.toLowerCase());
 
-            await updateReportStatus(reportId, backendStatus);
-
-            setReports((previous) =>
-                previous.map((report) =>
+            setReports(previous =>
+                previous.map(report =>
                     String(report.id) === String(reportId)
                         ? { ...report, status }
                         : report
@@ -126,32 +130,24 @@ function ReviewReports() {
             );
 
             alert(`Report marked as ${status} successfully!`);
-
         } catch (err) {
             console.error('Unable to update report status:', err);
-            alert(
-                err.message || 'Unable to update report status.'
-            );
+            alert(err.message || 'Unable to update report status.');
         } finally {
             setUpdatingId(null);
         }
     }
 
-
-    // Hide or restore review through backend
     async function updateReviewVisibility(report, shouldHide) {
         try {
             setUpdatingId(report.id);
 
             await setReviewVisibility(report.reviewId, shouldHide);
 
-            setReports((previous) =>
-                previous.map((item) =>
+            setReports(previous =>
+                previous.map(item =>
                     String(item.id) === String(report.id)
-                        ? {
-                            ...item,
-                            reviewHidden: shouldHide
-                        }
+                        ? { ...item, reviewHidden: shouldHide }
                         : item
                 )
             );
@@ -161,35 +157,30 @@ function ReviewReports() {
                     ? 'Review hidden successfully!'
                     : 'Review restored successfully!'
             );
-
         } catch (err) {
             console.error('Unable to update review visibility:', err);
-            alert(
-                err.message || 'Unable to update review visibility.'
-            );
+            alert(err.message || 'Unable to update review visibility.');
         } finally {
             setUpdatingId(null);
         }
     }
 
-
     const pendingCount = reports.filter(
-        (report) => report.status === 'Pending'
+        report => report.status === 'Pending'
     ).length;
 
     const reviewedCount = reports.filter(
-        (report) => report.status === 'Reviewed'
+        report => report.status === 'Reviewed'
     ).length;
 
     const dismissedCount = reports.filter(
-        (report) => report.status === 'Dismissed'
+        report => report.status === 'Dismissed'
     ).length;
-
 
     const filteredReports = useMemo(() => {
         const search = searchTerm.trim().toLowerCase();
 
-        return reports.filter((report) => {
+        return reports.filter(report => {
             const matchesStatus =
                 filterStatus === 'All' ||
                 report.status === filterStatus;
@@ -213,43 +204,22 @@ function ReviewReports() {
         });
     }, [reports, filterStatus, searchTerm]);
 
-
     const heroRecipe = recipeImageLibrary.find(
-        (recipe) => recipe.image
+        recipe => recipe?.image
     );
 
-    const filterOptions = ['All', 'Pending', 'Reviewed', 'Dismissed'];
-
+    const filterOptions = [
+        'All',
+        'Pending',
+        'Reviewed',
+        'Dismissed'
+    ];
 
     return (
         <main className="review-reports-page">
 
             {/* HERO SECTION */}
             <section className="reports-hero">
-
-                <div className="hero-decoration hero-circle-one" />
-                <div className="hero-decoration hero-circle-two" />
-
-                <div className="reports-hero-content">
-
-                    <span className="hero-label">
-                        ADMIN ANALYTICS
-                    </span>
-
-                    <h1>
-                        Reports &amp;
-                        <br />
-                        Analytics
-                    </h1>
-
-                    <p>
-                        Track reported reviews, monitor community activity
-                        and maintain quality content across your recipe portal.
-                    </p>
-
-                    <span className="hero-line" />
-
-                </div>
 
                 <div className="reports-hero-image">
                     {heroRecipe?.image && (
@@ -260,8 +230,29 @@ function ReviewReports() {
                     )}
                 </div>
 
-            </section>
+                <div className="reports-hero-overlay"></div>
 
+                <div className="hero-decoration hero-circle-one"></div>
+                <div className="hero-decoration hero-circle-two"></div>
+
+                <div className="reports-hero-content">
+                    <span className="hero-label">
+                        ADMIN ANALYTICS
+                    </span>
+
+                    <h1>
+                        Reports &amp; Analytics
+                    </h1>
+
+                    <p>
+                        Track reported reviews, monitor community activity
+                        and maintain quality content across your recipe portal.
+                    </p>
+
+                    <span className="hero-line"></span>
+                </div>
+
+            </section>
 
             {/* OVERVIEW */}
             <section className="reports-overview">
@@ -314,15 +305,12 @@ function ReviewReports() {
                     </div>
 
                 </div>
-
             </section>
-
 
             {/* MODERATION CENTER */}
             <section className="reports-moderation">
 
                 <div className="moderation-heading">
-
                     <div>
                         <span className="section-label">
                             MODERATION CENTER
@@ -339,16 +327,15 @@ function ReviewReports() {
                     <span className="reports-count">
                         {filteredReports.length} Reports
                     </span>
-
                 </div>
-
 
                 {/* FILTER AND SEARCH */}
                 <div className="report-toolbar">
 
                     <div className="report-filter-tabs">
-                        {filterOptions.map((option) => (
+                        {filterOptions.map(option => (
                             <button
+                                type="button"
                                 key={option}
                                 className={
                                     filterStatus === option
@@ -368,14 +355,12 @@ function ReviewReports() {
                             type="search"
                             placeholder="Search reports..."
                             value={searchTerm}
-                            onChange={(event) =>
+                            onChange={event =>
                                 setSearchTerm(event.target.value)
                             }
                         />
                     </div>
-
                 </div>
-
 
                 {/* REPORTED REVIEWS */}
                 <div className="reports-list">
@@ -392,7 +377,11 @@ function ReviewReports() {
                         <div className="no-reports">
                             <h3>Unable to load reports</h3>
                             <p>{error}</p>
-                            <button onClick={loadReports}>
+
+                            <button
+                                type="button"
+                                onClick={loadReports}
+                            >
                                 Try Again
                             </button>
                         </div>
@@ -411,7 +400,7 @@ function ReviewReports() {
 
                     ) : (
 
-                        filteredReports.map((report) => {
+                        filteredReports.map(report => {
                             const recipe = getRecipe(report);
 
                             const recipeName =
@@ -425,11 +414,10 @@ function ReviewReports() {
                                     key={report.id}
                                 >
 
-                                    {/* RECIPE IMAGE */}
                                     <div className="report-recipe-image">
-                                        {recipe?.image ? (
+                                        {getRecipeImage(report) ? (
                                             <img
-                                                src={recipe.image}
+                                                src={getRecipeImage(report)}
                                                 alt={recipeName}
                                             />
                                         ) : (
@@ -439,8 +427,6 @@ function ReviewReports() {
                                         )}
                                     </div>
 
-
-                                    {/* REVIEW DETAILS */}
                                     <div className="report-details">
 
                                         <span className="report-eyebrow">
@@ -477,16 +463,12 @@ function ReviewReports() {
 
                                     </div>
 
-
-                                    {/* STATUS */}
                                     <div className="report-status-area">
                                         <span className={`report-status ${report.status.toLowerCase()}`}>
                                             {report.status}
                                         </span>
                                     </div>
 
-
-                                    {/* EXTRA INFORMATION */}
                                     <div className="report-extra">
 
                                         <div>
@@ -511,19 +493,20 @@ function ReviewReports() {
                                                     ? 'hidden-text'
                                                     : 'visible-text'
                                             }>
-                                                {report.reviewHidden ? 'Hidden' : 'Visible'}
+                                                {report.reviewHidden
+                                                    ? 'Hidden'
+                                                    : 'Visible'}
                                             </strong>
                                         </div>
 
                                     </div>
 
-
-                                    {/* ACTIONS */}
                                     <div className="report-actions">
 
                                         {report.status === 'Pending' && (
                                             <>
                                                 <button
+                                                    type="button"
                                                     className="mark-reviewed-btn"
                                                     disabled={updatingId === report.id}
                                                     onClick={() =>
@@ -537,6 +520,7 @@ function ReviewReports() {
                                                 </button>
 
                                                 <button
+                                                    type="button"
                                                     className="dismiss-report-btn"
                                                     disabled={updatingId === report.id}
                                                     onClick={() =>
@@ -553,26 +537,22 @@ function ReviewReports() {
 
                                         {!report.reviewHidden ? (
                                             <button
+                                                type="button"
                                                 className="hide-review-btn"
                                                 disabled={updatingId === report.id}
                                                 onClick={() =>
-                                                    updateReviewVisibility(
-                                                        report,
-                                                        true
-                                                    )
+                                                    updateReviewVisibility(report, true)
                                                 }
                                             >
                                                 ⊘ Hide Review
                                             </button>
                                         ) : (
                                             <button
+                                                type="button"
                                                 className="restore-review-btn"
                                                 disabled={updatingId === report.id}
                                                 onClick={() =>
-                                                    updateReviewVisibility(
-                                                        report,
-                                                        false
-                                                    )
+                                                    updateReviewVisibility(report, false)
                                                 }
                                             >
                                                 ↶ Restore Review

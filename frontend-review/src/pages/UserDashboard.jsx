@@ -4,40 +4,34 @@ import './UserDashboard.css';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { recipes } from '../data/recipes';
+import { recipes as staticRecipes } from '../data/recipes';
+
 import {
     getRecipes,
     getFavorites,
     getCategories
 } from '../services/portalApi';
 
+import userProfileImage from '../assets/UserProfileFood.jpg';
+import myDraftsImage from '../assets/MyDraftsFood.jpg';
+import favoritesImage from '../assets/FavoritesFood.jpg';
+import myReviewsImage from '../assets/MyReviewsFood.jpg';
+import exploreImage from '../assets/ExploreFood.jpg';
+import dashboardInspirationImage from '../assets/DashboardInspiration.jpg';
+import loginFoodImage from '../assets/LoginFood.jpg';
+
 
 function loadFavoriteItems() {
-    const savedFavorites = localStorage.getItem('favorites');
-
-    if (!savedFavorites) return [];
-
-    const parsedFavorites = JSON.parse(savedFavorites);
-
-    return Array.isArray(parsedFavorites) ? parsedFavorites : [];
-}
-
-
-function loadApprovedRecipes() {
     try {
-        const savedRecipes = JSON.parse(
-            localStorage.getItem('moderatorRecipes') || '[]'
-        );
+        const savedFavorites = localStorage.getItem('favorites');
 
-        if (!Array.isArray(savedRecipes)) return [];
+        if (!savedFavorites) return [];
 
-        return savedRecipes.filter((recipe) => {
-            const status = String(recipe?.status || '').toLowerCase();
+        const parsedFavorites = JSON.parse(savedFavorites);
 
-            return status === 'approved' || status === 'published';
-        });
+        return Array.isArray(parsedFavorites) ? parsedFavorites : [];
     } catch (error) {
-        console.error('Unable to load approved recipes:', error);
+        console.error('Unable to load favorites:', error);
         return [];
     }
 }
@@ -65,41 +59,37 @@ function getFavoriteKey(favorite) {
 }
 
 
-async function getAllPublishedRecipes() {
-    const firstResponse = await getRecipes({
-        page: 1,
-        page_size: 100
-    });
-
-    const firstPageRecipes = Array.isArray(firstResponse?.items)
-        ? firstResponse.items
-        : [];
-
-    const totalPages = firstResponse?.total_pages || 1;
-
-    if (totalPages <= 1) {
-        return firstPageRecipes;
+function getCollection(response) {
+    if (Array.isArray(response)) {
+        return response;
     }
 
-    const remainingPages = await Promise.allSettled(
-        Array.from(
-            { length: totalPages - 1 },
-            (_, index) => getRecipes({
-                page: index + 2,
-                page_size: 100
-            })
-        )
-    );
+    if (Array.isArray(response?.items)) {
+        return response.items;
+    }
 
-    const additionalRecipes = remainingPages
-        .filter((result) => result.status === 'fulfilled')
-        .flatMap((result) =>
-            Array.isArray(result.value?.items)
-                ? result.value.items
-                : []
-        );
+    if (Array.isArray(response?.data)) {
+        return response.data;
+    }
 
-    return [...firstPageRecipes, ...additionalRecipes];
+    if (Array.isArray(response?.data?.items)) {
+        return response.data.items;
+    }
+
+    return [];
+}
+
+
+function getRecipeSteps(recipe) {
+    if (Array.isArray(recipe?.steps)) {
+        return recipe.steps.length;
+    }
+
+    if (Array.isArray(recipe?.instructions)) {
+        return recipe.instructions.length;
+    }
+
+    return 0;
 }
 
 
@@ -107,28 +97,44 @@ function UserDashboard() {
     const { user } = useAuth();
 
     const [favoriteCount, setFavoriteCount] = useState(0);
-    const [allRecipes, setAllRecipes] = useState([
-        ...(Array.isArray(recipes) ? recipes : []),
-        ...loadApprovedRecipes()
-    ]);
+    const [allRecipes, setAllRecipes] = useState([]);
     const [categoryCount, setCategoryCount] = useState(0);
     const [instructionCount, setInstructionCount] = useState(0);
     const [dashboardLoading, setDashboardLoading] = useState(true);
 
     useEffect(() => {
+        let isMounted = true;
+
         async function loadDashboardData() {
+            setDashboardLoading(true);
+
             const results = await Promise.allSettled([
-                getAllPublishedRecipes(),
+                getRecipes({
+                    page: 1,
+                    page_size: 100,
+                    sort_by: 'created_at',
+                    order: 'desc'
+                }),
                 getFavorites(),
                 getCategories()
             ]);
 
-            let backendRecipes = [];
+            if (!isMounted) return;
+
+            let databaseRecipes = [];
             let backendFavorites = [];
             let backendCategories = [];
 
             if (results[0].status === 'fulfilled') {
-                backendRecipes = results[0].value;
+                const recipeResponse = results[0].value;
+
+                const backendItems = Array.isArray(recipeResponse?.items)
+                    ? recipeResponse.items
+                    : [];
+
+                databaseRecipes = backendItems.filter(
+                    recipe => recipe.status === 'published'
+                );
             } else {
                 console.error(
                     'Unable to load published recipes:',
@@ -137,7 +143,7 @@ function UserDashboard() {
             }
 
             if (results[1].status === 'fulfilled') {
-                backendFavorites = results[1].value;
+                backendFavorites = getCollection(results[1].value);
             } else {
                 console.error(
                     'Unable to load favorites:',
@@ -146,7 +152,7 @@ function UserDashboard() {
             }
 
             if (results[2].status === 'fulfilled') {
-                backendCategories = results[2].value;
+                backendCategories = getCollection(results[2].value);
             } else {
                 console.error(
                     'Unable to load categories:',
@@ -154,34 +160,55 @@ function UserDashboard() {
                 );
             }
 
-            // Preserve static recipes and approved local recipes.
-            // Backend recipes take priority when IDs match.
-            const staticRecipes = [
-                ...(Array.isArray(recipes) ? recipes : []),
-                ...loadApprovedRecipes()
-            ];
-
-            const combinedRecipes = [
-                ...backendRecipes,
-                ...staticRecipes
-            ].filter(
-                (recipe, index, self) => {
-                    const id = getRecipeId(recipe);
-
-                    if (id === undefined || id === null) {
-                        return true;
-                    }
-
-                    return self.findIndex(
-                        (item) =>
-                            String(getRecipeId(item)) === String(id)
-                    ) === index;
-                }
+            // Use the same category mapping as Explore Recipes.
+            const categoryMap = new Map(
+                backendCategories.map(category => [
+                    Number(category.id),
+                    category.name
+                ])
             );
+
+            // Convert database recipes into the same category structure
+            // used by Explore Recipes.
+            const normalizedDatabaseRecipes = databaseRecipes.map(recipe => ({
+                ...recipe,
+                name: recipe.title,
+                category:
+                    categoryMap.get(Number(recipe.category_id)) || 'Other',
+                instructions: Array.isArray(recipe.steps)
+                    ? recipe.steps
+                        .slice()
+                        .sort((a, b) => a.step_number - b.step_number)
+                        .map(step => step.instruction)
+                    : []
+            }));
+
+            // Explore Recipes combines static and database recipes.
+            const combinedRecipes = [
+                ...staticRecipes,
+                ...normalizedDatabaseRecipes
+            ];
 
             setAllRecipes(combinedRecipes);
 
-            // Combine backend favorites with existing static favorites.
+            // Count unique categories from the combined recipe list.
+            const uniqueCategories = new Set(
+                combinedRecipes
+                    .map(recipe => recipe.category)
+                    .filter(Boolean)
+            );
+
+            setCategoryCount(uniqueCategories.size);
+
+            // Count cooking steps across the combined recipe list.
+            const totalInstructions = combinedRecipes.reduce(
+                (total, recipe) => total + getRecipeSteps(recipe),
+                0
+            );
+
+            setInstructionCount(totalInstructions);
+
+            // Count backend and local favorites.
             const localFavorites = loadFavoriteItems();
 
             const favoriteKeys = new Set(
@@ -195,45 +222,20 @@ function UserDashboard() {
 
             setFavoriteCount(favoriteKeys.size);
 
-            // Count active backend categories and static recipe categories.
-            const categoryNames = [
-                ...backendCategories.map((category) =>
-                    category.name?.trim().toLowerCase()
-                ),
-                ...combinedRecipes.map((recipe) => {
-                    if (typeof recipe.category === 'string') {
-                        return recipe.category.trim().toLowerCase();
-                    }
-
-                    return (
-                        recipe.category?.name ||
-                        recipe.category_name ||
-                        ''
-                    ).trim().toLowerCase();
-                })
-            ].filter(Boolean);
-
-            setCategoryCount(new Set(categoryNames).size);
-
-            // Calculate cooking steps from available recipes.
-            const totalInstructions = combinedRecipes.reduce(
-                (total, recipe) =>
-                    total +
-                    (Array.isArray(recipe.steps)
-                        ? recipe.steps.length
-                        : Array.isArray(recipe.instructions)
-                            ? recipe.instructions.length
-                            : 0),
-                0
-            );
-
-            setInstructionCount(totalInstructions);
-
             setDashboardLoading(false);
         }
 
-        loadDashboardData();
+        loadDashboardData().catch(error => {
+            console.error('Unable to load dashboard data:', error);
 
+            if (isMounted) {
+                setDashboardLoading(false);
+            }
+        });
+
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
 
@@ -250,25 +252,29 @@ function UserDashboard() {
             icon: '🍲',
             count: dashboardLoading ? '...' : allRecipes.length,
             label: 'Available Recipes',
-            color: 'orange'
+            color: 'orange',
+            description: 'Discover delicious dishes'
         },
         {
             icon: '❤️',
             count: dashboardLoading ? '...' : favoriteCount,
             label: 'My Favorites',
-            color: 'pink'
+            color: 'pink',
+            description: 'Your saved dishes'
         },
         {
             icon: '📂',
             count: dashboardLoading ? '...' : categoryCount,
             label: 'Recipe Categories',
-            color: 'yellow'
+            color: 'yellow',
+            description: 'Explore food collections'
         },
         {
             icon: '👨‍🍳',
             count: dashboardLoading ? '...' : instructionCount,
             label: 'Cooking Steps',
-            color: 'green'
+            color: 'green',
+            description: 'Steps across published recipes'
         }
     ];
 
@@ -277,44 +283,50 @@ function UserDashboard() {
         {
             title: 'My Profile',
             description: 'View and update your profile',
-            image: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=700&auto=format&fit=crop&q=85',
             icon: '👤',
-            path: '/profile'
+            image: userProfileImage,
+            path: '/profile',
+            label: 'PERSONAL SPACE'
         },
         {
             title: 'My Recipes',
             description: 'Manage your created recipes',
-            image: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=700&auto=format&fit=crop&q=85',
+            image: loginFoodImage,
             icon: '🍲',
-            path: '/my-recipes'
+            path: '/my-recipes',
+            label: 'MY CREATIONS'
         },
         {
             title: 'My Drafts',
             description: 'Continue editing your drafts',
-            image: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?w=700&auto=format&fit=crop&q=85',
+            image: myDraftsImage,
             icon: '📝',
-            path: '/my-drafts'
+            path: '/my-drafts',
+            label: 'IN PROGRESS'
         },
         {
             title: 'Favorites',
             description: 'Your saved favourite dishes',
-            image: 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=700&auto=format&fit=crop&q=85',
+            image: favoritesImage,
             icon: '❤️',
-            path: '/favorites'
+            path: '/favorites',
+            label: 'SAVED FOR LATER'
         },
         {
             title: 'My Reviews',
             description: 'View your recipe reviews',
-            image: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop&q=85',
+            image: myReviewsImage,
             icon: '⭐',
-            path: '/my-reviews'
+            path: '/my-reviews',
+            label: 'YOUR OPINIONS'
         },
         {
             title: 'Explore Recipes',
             description: 'Discover something delicious',
-            image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=700&auto=format&fit=crop&q=85',
+            image: exploreImage,
             icon: '🔍',
-            path: '/recipes'
+            path: '/recipes',
+            label: 'FIND INSPIRATION'
         }
     ];
 
@@ -322,19 +334,23 @@ function UserDashboard() {
     // User-specific recent activity API is not available yet.
     const activities = [];
 
-
-    const heroRecipe = recipes.find((recipe) => recipe.image);
+    const heroRecipe = Array.isArray(staticRecipes)
+        ? staticRecipes.find(recipe => recipe.image)
+        : null;
 
 
     return (
         <main className="user-dashboard">
 
-            {/* HERO BANNER */}
+            {/* HERO SECTION */}
             <section className="dashboard-hero">
+
                 <div className="dashboard-hero-content">
-                    <span className="dashboard-eyebrow">
+
+                    <div className="dashboard-welcome-label">
+                        <span className="welcome-sparkle">✦</span>
                         YOUR PERSONAL RECIPE SPACE
-                    </span>
+                    </div>
 
                     <h1>
                         Welcome Back,
@@ -347,134 +363,245 @@ function UserDashboard() {
                     </p>
 
                     <div className="dashboard-hero-actions">
-                        <Link to="/create-recipe" className="dashboard-create-btn">
-                            + Create Recipe <span>→</span>
+
+                        <Link
+                            to="/create-recipe"
+                            className="dashboard-create-btn"
+                        >
+                            <span>＋</span>
+                            Create Recipe
+                            <span className="button-arrow">→</span>
                         </Link>
 
-                        <Link to="/recipes" className="dashboard-explore-btn">
+                        <Link
+                            to="/recipes"
+                            className="dashboard-explore-btn"
+                        >
                             Explore Recipes
                         </Link>
+
                     </div>
 
                     <div className="dashboard-hero-note">
-                        <span>✦</span> Cook it. Share it. Inspire someone.
+                        <span>✦</span>
+                        Cook it. Share it. Inspire someone.
                     </div>
+
                 </div>
 
                 <div className="dashboard-hero-image">
+
                     <img
-                        src={heroRecipe?.image || 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=1200&auto=format&fit=crop&q=90'}
-                        alt="Freshly prepared pasta with vegetables"
+                        src={
+                            heroRecipe?.image ||
+                            dashboardInspirationImage
+                        }
+                        alt="Delicious food prepared with love"
+                        onError={(event) => {
+                            event.currentTarget.onerror = null;
+                            event.currentTarget.src =
+                                dashboardInspirationImage;
+                        }}
                     />
+
+                    <div className="dashboard-image-shade"></div>
 
                     <div className="dashboard-image-tag">
                         <span>🍃</span>
                         Made with love
                     </div>
+
+                    <div className="dashboard-image-caption">
+                        <span>GOOD FOOD, GOOD MOOD</span>
+                        <strong>Every recipe tells a story.</strong>
+                    </div>
+
                 </div>
+
             </section>
 
 
             {/* STATISTICS */}
             <section className="dashboard-section dashboard-statistics">
+
                 <div className="dashboard-section-heading">
+
                     <div>
-                        <span className="dashboard-small-label">AT A GLANCE</span>
+                        <span className="dashboard-small-label">
+                            AT A GLANCE
+                        </span>
+
                         <h2>My Statistics</h2>
                     </div>
+
                     <p>Your cooking journey in numbers</p>
+
                 </div>
 
                 <div className="dashboard-stats-grid">
-                    {stats.map((item) => (
+
+                    {stats.map((item, index) => (
                         <article
                             className={`dashboard-stat-card ${item.color}`}
                             key={item.label}
                         >
-                            <div className="dashboard-stat-icon">
-                                {item.icon}
+
+                            <div className="dashboard-stat-top">
+                                <div className="dashboard-stat-icon">
+                                    {item.icon}
+                                </div>
+
+                                <span className="dashboard-stat-number">
+                                    0{index + 1}
+                                </span>
                             </div>
 
-                            <div>
+                            <div className="dashboard-stat-details">
+
                                 <h3>{item.count}</h3>
+
                                 <p>{item.label}</p>
+
+                                <span className="dashboard-stat-description">
+                                    {item.description}
+                                </span>
+
                             </div>
 
-                            <span className="dashboard-stat-decoration">✦</span>
+                            <span className="dashboard-stat-decoration">
+                                ✦
+                            </span>
+
                         </article>
                     ))}
+
                 </div>
+
             </section>
 
 
             {/* QUICK ACCESS */}
             <section className="dashboard-section dashboard-quick-access">
+
                 <div className="dashboard-section-heading">
+
                     <div>
-                        <span className="dashboard-small-label">YOUR SPACE</span>
+                        <span className="dashboard-small-label">
+                            YOUR SPACE
+                        </span>
+
                         <h2>Quick Access</h2>
                     </div>
+
                     <p>Everything you need, just one click away</p>
+
                 </div>
 
                 <div className="dashboard-quick-grid">
+
                     {quickLinks.map((item) => (
                         <Link
                             to={item.path}
                             className="dashboard-quick-card"
                             key={item.title}
                         >
+
                             <div className="dashboard-quick-image">
+
                                 <img
                                     src={item.image}
                                     alt={item.title}
                                     loading="lazy"
+                                    onError={(event) => {
+                                        event.currentTarget.style.display = 'none';
+                                    }}
                                 />
+
+                                <div className="dashboard-quick-image-overlay"></div>
+
+                                <span className="dashboard-quick-label">
+                                    {item.label}
+                                </span>
 
                                 <span className="dashboard-quick-icon">
                                     {item.icon}
                                 </span>
+
                             </div>
 
                             <div className="dashboard-quick-info">
+
                                 <div>
                                     <h3>{item.title}</h3>
                                     <p>{item.description}</p>
                                 </div>
-                                <span className="dashboard-quick-arrow">→</span>
+
+                                <span className="dashboard-quick-arrow">
+                                    →
+                                </span>
+
                             </div>
+
                         </Link>
                     ))}
+
                 </div>
+
             </section>
 
 
-            {/* RECENT ACTIVITY AND SIDE PANEL */}
+            {/* RECENT ACTIVITY AND INSPIRATION */}
             <section className="dashboard-bottom-grid">
 
                 <div className="dashboard-activity-panel">
+
                     <div className="dashboard-panel-heading">
+
                         <div>
                             <span className="dashboard-small-label">
                                 YOUR LATEST UPDATES
                             </span>
+
                             <h2>Recent Activity</h2>
                         </div>
+
                         <span className="dashboard-activity-badge">
                             {activities.length} Activities
                         </span>
+
                     </div>
 
                     {activities.length === 0 ? (
+
                         <div className="dashboard-empty">
-                            <span>🍽️</span>
+
+                            <div className="dashboard-empty-icon">
+                                🍽️
+                            </div>
+
                             <h3>No Recent Activity</h3>
-                            <p>Your cooking activities will appear here.</p>
+
+                            <p>
+                                Your cooking activities will appear here.
+                                Start creating and exploring recipes!
+                            </p>
+
+                            <Link to="/create-recipe">
+                                Create Your First Recipe →
+                            </Link>
+
                         </div>
+
                     ) : (
+
                         <div className="dashboard-activity-list">
+
                             {activities.map((item) => (
-                                <article className="dashboard-activity-item" key={item.id}>
+                                <article
+                                    className="dashboard-activity-item"
+                                    key={item.id}
+                                >
+
                                     <img
                                         src={item.image}
                                         alt=""
@@ -489,31 +616,50 @@ function UserDashboard() {
                                     <span className="dashboard-activity-check">
                                         ✓
                                     </span>
+
                                 </article>
                             ))}
+
                         </div>
+
                     )}
+
                 </div>
 
 
                 <aside className="dashboard-inspiration-panel">
+
                     <img
-                        src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800&auto=format&fit=crop&q=85"
+                        src={dashboardInspirationImage}
                         alt="Healthy fresh food ingredients"
                         loading="lazy"
+                        onError={(event) => {
+                            event.currentTarget.onerror = null;
+                            event.currentTarget.style.display = 'none';
+                        }}
                     />
 
                     <div className="dashboard-inspiration-overlay">
-                        <span>✦ A LITTLE INSPIRATION</span>
-                        <h2>Good food brings people together.</h2>
+
+                        <span className="inspiration-eyebrow">
+                            ✦ A LITTLE INSPIRATION
+                        </span>
+
+                        <h2>
+                            Good food brings people together.
+                        </h2>
+
                         <p>
                             Every dish has a story. Create yours and
                             share it with our food-loving community.
                         </p>
+
                         <Link to="/create-recipe">
                             Share Your Recipe →
                         </Link>
+
                     </div>
+
                 </aside>
 
             </section>
@@ -521,8 +667,18 @@ function UserDashboard() {
 
             {/* FOOTER */}
             <footer className="dashboard-footer">
+
+                <div className="dashboard-footer-brand">
+                    <span>🍲</span>
+                    <strong>RecipePORTAL</strong>
+                </div>
+
                 <p>Made with ❤️ for food lovers</p>
-                <span>Cooking Recipe Portal © 2026</span>
+
+                <span>
+                    Cooking Recipe Portal © 2026
+                </span>
+
             </footer>
 
         </main>

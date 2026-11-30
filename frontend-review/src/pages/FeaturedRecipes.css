@@ -23,47 +23,79 @@
 
 .featured-hero {
     position: relative;
-    min-height: 255px;
+    min-height: 205px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    padding: 35px 4%;
     overflow: hidden;
-    border-radius: 24px;
-    background: linear-gradient(
-        110deg,
-        #a83d0b,
-        #ed640d 58%,
-        #ff983f
-    );
+    border-radius: 23px;
+    background: #a93608;
     box-shadow: 0 12px 30px rgba(160, 69, 15, 0.12);
     isolation: isolate;
 }
 
+/* BACKGROUND IMAGE */
+
+.featured-hero-image {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.featured-hero-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 48%;
+}
+
+/* ORANGE GRADIENT OVERLAY */
+
+.featured-hero-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+        100deg,
+        rgba(169, 54, 8, 0.96) 0%,
+        rgba(224, 82, 12, 0.85) 48%,
+        rgba(237, 100, 13, 0.48) 100%
+    );
+    pointer-events: none;
+}
+
+/* HERO CONTENT */
+
 .featured-hero-content {
     position: relative;
-    z-index: 3;
-    width: 58%;
-    padding: 35px 5%;
+    z-index: 2;
+    width: 100%;
+    max-width: 750px;
     color: white;
 }
 
 .featured-eyebrow {
     display: inline-block;
-    padding: 9px 17px;
-    border: 1px solid rgba(255,255,255,.4);
+    padding: 8px 15px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
     border-radius: 30px;
-    background: rgba(255,255,255,.17);
+    background: rgba(255, 255, 255, 0.15);
     color: white;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: 1.5px;
+    letter-spacing: 1.3px;
 }
 
 .featured-hero-content h1 {
     margin: 15px 0 10px;
     color: white;
     font-family: Georgia, serif;
-    font-size: clamp(34px, 4vw, 53px);
+    font-size: clamp(32px, 4vw, 45px);
     font-weight: 700;
 }
 
@@ -71,45 +103,16 @@
     max-width: 540px;
     margin: 0;
     color: #fff4e9;
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.8;
 }
 
 .featured-hero-line {
     width: 55px;
     height: 4px;
-    margin-top: 20px;
+    margin-top: 18px;
     border-radius: 10px;
     background: #ffe7c6;
-}
-
-.featured-hero-image {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 1;
-    width: 45%;
-    height: 100%;
-}
-
-.featured-hero-image::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    background: linear-gradient(
-        90deg,
-        #ed640d 0%,
-        rgba(237,100,13,.35) 35%,
-        rgba(237,100,13,.05) 100%
-    );
-}
-
-.featured-hero-image img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
 }
 
 /* =====================================
@@ -390,6 +393,21 @@
 }
 
 /* =====================================
+   IMAGE PLACEHOLDER
+===================================== */
+
+.featured-image-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffead5;
+    color: #927e6e;
+    font-size: 13px;
+}
+
+/* =====================================
    RECIPE INFORMATION
 ===================================== */
 
@@ -471,8 +489,15 @@
     box-shadow: 0 5px 13px rgba(233,54,69,.2);
 }
 
+.make-featured-btn:disabled,
+.remove-featured-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
 /* =====================================
-   EMPTY STATE
+   EMPTY AND LOADING STATE
 ===================================== */
 
 .no-featured-recipes {
@@ -521,30 +546,39 @@
 ===================================== */
 
 @media (max-width: 700px) {
+
     .featured-recipes-page {
         padding: 18px 14px;
     }
 
     .featured-hero {
-        min-height: 250px;
-    }
-
-    .featured-hero-content {
-        width: 85%;
+        min-height: 220px;
         padding: 25px;
     }
 
+    .featured-hero-content {
+        width: 100%;
+    }
+
     .featured-hero-content h1 {
-        font-size: 32px;
+        font-size: 31px;
     }
 
     .featured-hero-content p {
         font-size: 13px;
     }
 
-    .featured-hero-image {
-        width: 75%;
-        opacity: .3;
+    .featured-hero-overlay {
+        background: linear-gradient(
+            100deg,
+            rgba(169, 54, 8, 0.97),
+            rgba(224, 82, 12, 0.82)
+        );
+    }
+
+    .featured-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1px;
     }
 
     .featured-stats {
