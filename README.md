@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Cooking Recipe Portal
 
 A responsive web-based Cooking Recipe Portal built using React and Vite.
@@ -153,3 +154,6 @@ useEffect(() => {
 Do not paste the example hook into a component without removing/renaming any existing `recipes`, `loading`, or `error` state declarations.
 ## Backend Developer
 Harsha Chaitanya
+=======
+# cooking-recipe-portal
+>>>>>>> 09f608eea64035f304091a0a12479f85e6b618cc
