@@ -13,7 +13,6 @@ function Navbar() {
     const [unreadCount, setUnreadCount] = useState(0);
     const [menuOpen, setMenuOpen] = useState(false);
 
-    // UPDATE NOTIFICATION COUNT
     useEffect(() => {
         let isMounted = true;
 
@@ -21,7 +20,7 @@ function Navbar() {
             const email = user?.email?.trim().toLowerCase();
 
             if (!user || !email) {
-                setUnreadCount(0);
+                if (isMounted) setUnreadCount(0);
                 return;
             }
 
@@ -41,9 +40,7 @@ function Navbar() {
                 );
 
                 if (isMounted) {
-                    setUnreadCount(
-                        backendUnreadCount + localUnreadCount
-                    );
+                    setUnreadCount(backendUnreadCount + localUnreadCount);
                 }
             } catch (error) {
                 console.error(
@@ -59,29 +56,16 @@ function Navbar() {
 
         updateUnreadCount();
 
-        window.addEventListener(
-            'notifications-updated',
-            updateUnreadCount
-        );
-
+        window.addEventListener('notifications-updated', updateUnreadCount);
         window.addEventListener('storage', updateUnreadCount);
 
         return () => {
             isMounted = false;
-
-            window.removeEventListener(
-                'notifications-updated',
-                updateUnreadCount
-            );
-
-            window.removeEventListener(
-                'storage',
-                updateUnreadCount
-            );
+            window.removeEventListener('notifications-updated', updateUnreadCount);
+            window.removeEventListener('storage', updateUnreadCount);
         };
     }, [user?.email, user?.id]);
 
-    // LOGOUT
     function handleLogout() {
         setMenuOpen(false);
         logout();
@@ -89,11 +73,9 @@ function Navbar() {
         navigate('/');
     }
 
-    // NAVIGATION LINK STYLE
     const navClass = ({ isActive }) =>
-        `premium-nav-link ${isActive ? 'active' : ''}`;
+        `premium-nav-link${isActive ? ' active' : ''}`;
 
-    // CLOSE MOBILE MENU
     function closeMenu() {
         setMenuOpen(false);
     }
@@ -102,11 +84,11 @@ function Navbar() {
         <header className="premium-navbar">
             <div className="premium-navbar-inner">
 
-                {/* RECIPE PORTAL BRAND LOGO */}
                 <Link
                     to="/"
                     className="premium-brand"
                     onClick={closeMenu}
+                    aria-label="Recipe Portal home"
                 >
                     <span className="premium-brand-icon">
                         <svg
@@ -121,14 +103,12 @@ function Navbar() {
                                 strokeWidth="2.8"
                                 strokeLinecap="round"
                             />
-
                             <path
                                 d="M25 16C21 12 27 10 25 6"
                                 stroke="currentColor"
                                 strokeWidth="2.8"
                                 strokeLinecap="round"
                             />
-
                             <path
                                 d="M10 23H38L35 36H13L10 23Z"
                                 fill="currentColor"
@@ -137,7 +117,6 @@ function Navbar() {
                                 strokeWidth="2.8"
                                 strokeLinejoin="round"
                             />
-
                             <path
                                 d="M10 26H6V32H12"
                                 stroke="currentColor"
@@ -145,7 +124,6 @@ function Navbar() {
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                             />
-
                             <path
                                 d="M38 26H42V32H36"
                                 stroke="currentColor"
@@ -153,21 +131,18 @@ function Navbar() {
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                             />
-
                             <path
                                 d="M9 22H39"
                                 stroke="currentColor"
                                 strokeWidth="3"
                                 strokeLinecap="round"
                             />
-
                             <path
                                 d="M21 19H27"
                                 stroke="currentColor"
                                 strokeWidth="2.8"
                                 strokeLinecap="round"
                             />
-
                             <path
                                 d="M14 40H34"
                                 stroke="currentColor"
@@ -183,24 +158,26 @@ function Navbar() {
                     </span>
                 </Link>
 
-                {/* MOBILE MENU */}
                 <button
                     type="button"
-                    className="premium-menu-toggle"
-                    onClick={() => setMenuOpen(!menuOpen)}
-                    aria-label="Toggle navigation menu"
+                    className={`premium-menu-toggle${menuOpen ? ' is-open' : ''}`}
+                    onClick={() => setMenuOpen((previous) => !previous)}
+                    aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                     aria-expanded={menuOpen}
+                    aria-controls="premium-navigation"
                 >
-                    {menuOpen ? '✕' : '☰'}
+                    <span className="premium-menu-icon" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                    </span>
                 </button>
 
-                {/* NAVIGATION */}
                 <div
-                    className={`premium-navigation ${
-                        menuOpen ? 'menu-open' : ''
-                    }`}
+                    id="premium-navigation"
+                    className={`premium-navigation${menuOpen ? ' menu-open' : ''}`}
                 >
-                    <nav className="premium-nav-links">
+                    <nav className="premium-nav-links" aria-label="Main navigation">
 
                         <NavLink
                             to="/"
@@ -219,7 +196,6 @@ function Navbar() {
                             Explore Recipes
                         </NavLink>
 
-                        {/* GUEST LINKS */}
                         {!user && (
                             <>
                                 <NavLink
@@ -240,10 +216,9 @@ function Navbar() {
                             </>
                         )}
 
-                        {/* USER LINKS */}
                         {user?.role === 'user' && (
                             <>
-                                <NavLink to="/dashboard" className={navClass} onClick={closeMenu}>
+                                <NavLink to="/dashboard" end className={navClass} onClick={closeMenu}>
                                     Dashboard
                                 </NavLink>
 
@@ -273,23 +248,35 @@ function Navbar() {
                             </>
                         )}
 
-                        {/* MODERATOR LINKS */}
                         {user?.role === 'moderator' && (
                             <>
-                                <NavLink to="/moderator-dashboard" className={navClass} onClick={closeMenu}>
+                                <NavLink
+                                    to="/moderator-dashboard"
+                                    end
+                                    className={navClass}
+                                    onClick={closeMenu}
+                                >
                                     Dashboard
                                 </NavLink>
 
-                                <NavLink to="/moderator/review-reports" className={navClass} onClick={closeMenu}>
+                                <NavLink
+                                    to="/moderator/review-reports"
+                                    className={navClass}
+                                    onClick={closeMenu}
+                                >
                                     Review Reports
                                 </NavLink>
                             </>
                         )}
 
-                        {/* ADMIN LINKS */}
                         {user?.role === 'admin' && (
                             <>
-                                <NavLink to="/admin-dashboard" className={navClass} onClick={closeMenu}>
+                                <NavLink
+                                    to="/admin-dashboard"
+                                    end
+                                    className={navClass}
+                                    onClick={closeMenu}
+                                >
                                     Dashboard
                                 </NavLink>
 
@@ -309,7 +296,11 @@ function Navbar() {
                                     Reports
                                 </NavLink>
 
-                                <NavLink to="/moderator/review-reports" className={navClass} onClick={closeMenu}>
+                                <NavLink
+                                    to="/moderator/review-reports"
+                                    className={navClass}
+                                    onClick={closeMenu}
+                                >
                                     Review Reports
                                 </NavLink>
 
@@ -319,17 +310,16 @@ function Navbar() {
                             </>
                         )}
 
-                        {/* NOTIFICATIONS */}
                         {user && (
                             <NavLink
                                 to="/notifications"
+                                end
                                 className={({ isActive }) =>
-                                    `${navClass({ isActive })} premium-notification-link`
+                                    `premium-nav-link premium-notification-link${isActive ? ' active' : ''}`
                                 }
                                 onClick={closeMenu}
                             >
-                                <span>🔔</span>
-                                Notifications
+                                <span>Notifications</span>
 
                                 {unreadCount > 0 && (
                                     <span className="premium-notification-badge">
@@ -338,19 +328,16 @@ function Navbar() {
                                 )}
                             </NavLink>
                         )}
-
                     </nav>
 
-                    {/* USER DETAILS */}
                     {user && (
                         <div className="premium-user-area">
-
-                            <div className="premium-user-avatar">
+                            <div className="premium-user-avatar" aria-hidden="true">
                                 {user.email?.charAt(0).toUpperCase() || 'U'}
                             </div>
 
                             <div className="premium-user-info">
-                                <strong>{user.email}</strong>
+                                <strong title={user.email}>{user.email}</strong>
                                 <span>{user.role}</span>
                             </div>
 
@@ -359,12 +346,29 @@ function Navbar() {
                                 className="premium-logout-btn"
                                 onClick={handleLogout}
                             >
-                                Logout <span>↗</span>
+                                <span>Logout</span>
+                                <svg
+                                    viewBox="0 0 20 20"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M8 4H4.8C4.36 4 4 4.36 4 4.8V15.2C4 15.64 4.36 16 4.8 16H8"
+                                        stroke="currentColor"
+                                        strokeWidth="1.6"
+                                        strokeLinecap="round"
+                                    />
+                                    <path
+                                        d="M11 6L15 10L11 14M15 10H7"
+                                        stroke="currentColor"
+                                        strokeWidth="1.6"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
                             </button>
-
                         </div>
                     )}
-
                 </div>
             </div>
         </header>

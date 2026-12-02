@@ -27,32 +27,43 @@ function IngredientEditor({ ingredients, setIngredients }) {
     return (
         <section className="ingredient-editor">
             <div className="ingredient-editor-heading">
-                <div>
+                <div className="ingredient-heading-content">
+                    <span className="ingredient-section-label">RECIPE BUILDER</span>
                     <h3>Recipe Ingredients</h3>
-                    <p>Add the ingredients needed to prepare your recipe.</p>
+                    <p>Add all the ingredients needed to prepare your recipe.</p>
                 </div>
 
                 <span className="ingredient-count">
-                    {ingredients.length} {ingredients.length === 1 ? 'item' : 'items'}
+                    {ingredients.length} {ingredients.length === 1 ? 'Ingredient' : 'Ingredients'}
                 </span>
             </div>
 
             <div className="ingredient-list">
                 {ingredients.map((ingredient, index) => (
                     <div className="ingredient-row" key={index}>
+                        <div className="ingredient-number">
+                            {String(index + 1).padStart(2, '0')}
+                        </div>
+
                         <div className="ingredient-field ingredient-name-field">
-                            <label htmlFor={`ingredient-name-${index}`}>Ingredient</label>
+                            <label htmlFor={`ingredient-name-${index}`}>
+                                Ingredient Name
+                            </label>
                             <input
                                 id={`ingredient-name-${index}`}
                                 type="text"
                                 placeholder="e.g. All-purpose flour"
                                 value={ingredient.name}
-                                onChange={e => handleIngredientChange(index, 'name', e.target.value)}
+                                onChange={e =>
+                                    handleIngredientChange(index, 'name', e.target.value)
+                                }
                             />
                         </div>
 
                         <div className="ingredient-field ingredient-quantity-field">
-                            <label htmlFor={`ingredient-quantity-${index}`}>Quantity</label>
+                            <label htmlFor={`ingredient-quantity-${index}`}>
+                                Quantity
+                            </label>
                             <input
                                 id={`ingredient-quantity-${index}`}
                                 type="number"
@@ -60,16 +71,22 @@ function IngredientEditor({ ingredients, setIngredients }) {
                                 min="0.01"
                                 step="0.01"
                                 value={ingredient.quantity}
-                                onChange={e => handleIngredientChange(index, 'quantity', e.target.value)}
+                                onChange={e =>
+                                    handleIngredientChange(index, 'quantity', e.target.value)
+                                }
                             />
                         </div>
 
                         <div className="ingredient-field ingredient-unit-field">
-                            <label htmlFor={`ingredient-unit-${index}`}>Unit</label>
+                            <label htmlFor={`ingredient-unit-${index}`}>
+                                Measurement
+                            </label>
                             <select
                                 id={`ingredient-unit-${index}`}
                                 value={ingredient.unit}
-                                onChange={e => handleIngredientChange(index, 'unit', e.target.value)}
+                                onChange={e =>
+                                    handleIngredientChange(index, 'unit', e.target.value)
+                                }
                             >
                                 <option value="cup">Cup</option>
                                 <option value="tbsp">Tablespoon</option>
@@ -86,18 +103,27 @@ function IngredientEditor({ ingredients, setIngredients }) {
                             className="remove-ingredient-btn"
                             onClick={() => deleteIngredient(index)}
                             aria-label={`Remove ingredient ${index + 1}`}
+                            title="Remove ingredient"
                         >
-                            <span aria-hidden="true">×</span>
+                            <span aria-hidden="true">−</span>
                             <span className="remove-ingredient-text">Remove</span>
                         </button>
                     </div>
                 ))}
             </div>
 
-            <button type="button" className="add-ingredient-btn" onClick={addIngredient}>
-                <span aria-hidden="true">+</span>
-                Add Ingredient
-            </button>
+            <div className="ingredient-footer">
+                <p>Make sure to include the correct quantity for each ingredient.</p>
+
+                <button
+                    type="button"
+                    className="add-ingredient-btn"
+                    onClick={addIngredient}
+                >
+                    <span aria-hidden="true">+</span>
+                    Add Another Ingredient
+                </button>
+            </div>
         </section>
     );
 }

@@ -19,8 +19,8 @@ const defaultDrafts = [
     {
         id: 'local-1',
         name: 'Chocolate Brownie',
-        category: 'Desserts',
-        description: 'A rich and delicious chocolate brownie.',
+        category: 'Dessert',
+        description: 'A delicious homemade chocolate brownie.',
         ingredients: 'Chocolate, flour, sugar, butter, eggs',
         steps: 'Mix all ingredients. Pour into a baking tray and bake until ready.',
         image: brownieImage,
@@ -31,7 +31,7 @@ const defaultDrafts = [
         id: 'local-2',
         name: 'Vegetable Fried Rice',
         category: 'Chinese',
-        description: 'A simple and tasty vegetable fried rice.',
+        description: 'Healthy vegetable fried rice.',
         ingredients: 'Rice, carrots, beans, capsicum, soy sauce',
         steps: 'Cook the rice. Saute the vegetables and mix everything together.',
         image: friedRiceImage,
@@ -41,8 +41,8 @@ const defaultDrafts = [
     {
         id: 'local-3',
         name: 'Mango Milkshake',
-        category: 'Desserts',
-        description: 'A refreshing homemade mango milkshake.',
+        category: 'Drinks',
+        description: 'Fresh mango milkshake.',
         ingredients: 'Mango, milk, sugar, ice cubes',
         steps: 'Blend mango, milk and sugar until smooth. Serve chilled.',
         image: mangoImage,
@@ -53,17 +53,21 @@ const defaultDrafts = [
 
 const getStoredDrafts = () => {
     try {
-        const savedDrafts = JSON.parse(
-            localStorage.getItem('my-drafts') || 'null'
-        );
-
-        if (Array.isArray(savedDrafts)) {
-            return savedDrafts;
-        }
-
-        return defaultDrafts;
+        const saved = JSON.parse(localStorage.getItem('my-drafts') || 'null');
+        return Array.isArray(saved) ? saved : defaultDrafts;
     } catch {
         return defaultDrafts;
+    }
+};
+
+const getStoredSubmittedCount = () => {
+    try {
+        const submitted = JSON.parse(
+            localStorage.getItem('my-submitted-recipes') || '[]'
+        );
+        return Array.isArray(submitted) ? submitted.length : 0;
+    } catch {
+        return 0;
     }
 };
 
@@ -79,28 +83,28 @@ const getResponseArray = (response) => {
 const getIngredientsText = (ingredients) => {
     if (Array.isArray(ingredients)) {
         return ingredients
-            .map((item) => {
-                if (typeof item === 'string') return item;
-                return item?.name || item?.ingredient || '';
-            })
+            .map((item) =>
+                typeof item === 'string'
+                    ? item
+                    : item?.name || item?.ingredient || ''
+            )
             .filter(Boolean)
-            .join('\n');
+            .join('\\n');
     }
-
     return ingredients || '';
 };
 
 const getStepsText = (steps) => {
     if (Array.isArray(steps)) {
         return steps
-            .map((step) => {
-                if (typeof step === 'string') return step;
-                return step?.description || step?.instruction || step?.step || '';
-            })
+            .map((step) =>
+                typeof step === 'string'
+                    ? step
+                    : step?.description || step?.instruction || step?.step || ''
+            )
             .filter(Boolean)
-            .join('\n');
+            .join('\\n');
     }
-
     return steps || '';
 };
 
@@ -114,15 +118,10 @@ const getLocalImage = (draft) => {
     if (name.includes('brownie') || name.includes('chocolate')) {
         return brownieImage;
     }
-
-    if (name.includes('fried rice')) {
-        return friedRiceImage;
-    }
-
+    if (name.includes('fried rice')) return friedRiceImage;
     if (name.includes('mango') || name.includes('milkshake')) {
         return mangoImage;
     }
-
     return draft?.image || '';
 };
 
@@ -146,6 +145,7 @@ function MyDrafts() {
     const [categories, setCategories] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [submittedCount, setSubmittedCount] = useState(getStoredSubmittedCount);
 
     const showMessage = (text, type = 'success') => {
         setMessage(text);
@@ -154,7 +154,6 @@ function MyDrafts() {
 
     const loadBackendDrafts = async () => {
         setIsLoading(true);
-
         try {
             const [recipesResponse, categoriesResponse] = await Promise.all([
                 getMyRecipes(),
@@ -163,39 +162,30 @@ function MyDrafts() {
 
             const backendRecipes = getResponseArray(recipesResponse);
             const backendCategories = getResponseArray(categoriesResponse);
-
             setCategories(backendCategories);
 
             const backendDrafts = backendRecipes
-                .filter((recipe) => {
-                    const status = String(recipe.status || '').toLowerCase();
-                    return status === 'draft';
-                })
-                .map((recipe) => normalizeDraft({
-                    ...recipe,
-                    id: recipe.id,
-                    name: recipe.title || recipe.name,
-                    category:
-                        recipe.category?.name ||
-                        recipe.category_name ||
-                        recipe.category ||
-                        '',
-                    category_id:
-                        recipe.category_id ||
-                        recipe.category?.id ||
-                        '',
-                    image:
-                        recipe.image_url ||
-                        recipe.image ||
-                        '',
-                    isLocal: false
-                }));
+                .filter((recipe) => String(recipe.status || '').toLowerCase() === 'draft')
+                .map((recipe) =>
+                    normalizeDraft({
+                        ...recipe,
+                        id: recipe.id,
+                        name: recipe.title || recipe.name,
+                        category:
+                            recipe.category?.name ||
+                            recipe.category_name ||
+                            recipe.category ||
+                            '',
+                        category_id: recipe.category_id || recipe.category?.id || '',
+                        image: recipe.image_url || recipe.image || '',
+                        isLocal: false
+                    })
+                );
 
             setDrafts((currentDrafts) => {
                 const localDrafts = currentDrafts
                     .filter((draft) => draft.isLocal)
                     .map(normalizeDraft);
-
                 return [...backendDrafts, ...localDrafts];
             });
         } catch (error) {
@@ -224,18 +214,13 @@ function MyDrafts() {
             ingredients: draft.ingredients || '',
             steps: draft.steps || ''
         });
-
         setMessage('');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleChange = (event) => {
         const { name, value } = event.target;
-
-        setEditingDraft((current) => ({
-            ...current,
-            [name]: value
-        }));
+        setEditingDraft((current) => ({ ...current, [name]: value }));
     };
 
     const saveDraft = async (event) => {
@@ -246,15 +231,11 @@ function MyDrafts() {
             !editingDraft.category ||
             !editingDraft.description.trim()
         ) {
-            showMessage(
-                'Please enter the recipe name, category and description.',
-                'error'
-            );
+            showMessage('Please enter the recipe name, category and description.', 'error');
             return;
         }
 
         setIsSaving(true);
-
         try {
             if (editingDraft.isLocal) {
                 setDrafts((currentDrafts) =>
@@ -264,7 +245,6 @@ function MyDrafts() {
                             : draft
                     )
                 );
-
                 showMessage('Your draft has been saved successfully.');
                 setEditingDraft(null);
                 return;
@@ -291,11 +271,11 @@ function MyDrafts() {
                 servings: Number(editingDraft.servings) || 1,
                 difficulty: editingDraft.difficulty || 'Easy',
                 ingredients: editingDraft.ingredients
-                    .split('\n')
+                    .split('\\n')
                     .map((item) => item.trim())
                     .filter(Boolean),
                 steps: editingDraft.steps
-                    .split('\n')
+                    .split('\\n')
                     .map((item) => item.trim())
                     .filter(Boolean)
             });
@@ -305,38 +285,28 @@ function MyDrafts() {
             await loadBackendDrafts();
         } catch (error) {
             console.error('Error saving draft:', error);
-            showMessage(
-                error?.message || 'Unable to save your draft. Please try again.',
-                'error'
-            );
+            showMessage(error?.message || 'Unable to save your draft. Please try again.', 'error');
         } finally {
             setIsSaving(false);
         }
     };
 
     const submitDraft = async (draft) => {
-        const confirmed = window.confirm(
-            `Are you sure you want to submit "${draft.name}" for review?`
-        );
-
-        if (!confirmed) return;
+        if (!window.confirm(`Are you sure you want to submit "${draft.name}" for review?`)) {
+            return;
+        }
 
         try {
             if (draft.isLocal) {
                 const submittedDrafts = JSON.parse(
                     localStorage.getItem('my-submitted-recipes') || '[]'
                 );
-
                 submittedDrafts.push({
                     ...draft,
                     status: 'pending',
                     submittedAt: new Date().toISOString()
                 });
-
-                localStorage.setItem(
-                    'my-submitted-recipes',
-                    JSON.stringify(submittedDrafts)
-                );
+                localStorage.setItem('my-submitted-recipes', JSON.stringify(submittedDrafts));
             } else {
                 await submitRecipeApi(draft.id);
             }
@@ -344,52 +314,34 @@ function MyDrafts() {
             setDrafts((currentDrafts) =>
                 currentDrafts.filter((item) => item.id !== draft.id)
             );
+            setSubmittedCount((count) => count + 1);
 
-            if (editingDraft?.id === draft.id) {
-                setEditingDraft(null);
-            }
-
+            if (editingDraft?.id === draft.id) setEditingDraft(null);
             showMessage('Your recipe has been submitted for review.');
 
-            if (!draft.isLocal) {
-                await loadBackendDrafts();
-            }
+            if (!draft.isLocal) await loadBackendDrafts();
         } catch (error) {
             console.error('Error submitting draft:', error);
-            showMessage(
-                error?.message || 'Unable to submit your recipe. Please try again.',
-                'error'
-            );
+            showMessage(error?.message || 'Unable to submit your recipe. Please try again.', 'error');
         }
     };
 
     const deleteDraft = async (draft) => {
-        const confirmed = window.confirm(
-            `Are you sure you want to delete "${draft.name}"?`
-        );
-
-        if (!confirmed) return;
+        if (!window.confirm(`Are you sure you want to delete "${draft.name}"?`)) {
+            return;
+        }
 
         try {
-            if (!draft.isLocal) {
-                await deleteRecipeApi(draft.id);
-            }
+            if (!draft.isLocal) await deleteRecipeApi(draft.id);
 
             setDrafts((currentDrafts) =>
                 currentDrafts.filter((item) => item.id !== draft.id)
             );
-
-            if (editingDraft?.id === draft.id) {
-                setEditingDraft(null);
-            }
-
+            if (editingDraft?.id === draft.id) setEditingDraft(null);
             showMessage('Draft deleted successfully.');
         } catch (error) {
             console.error('Error deleting draft:', error);
-            showMessage(
-                error?.message || 'Unable to delete this draft. Please try again.',
-                'error'
-            );
+            showMessage(error?.message || 'Unable to delete this draft. Please try again.', 'error');
         }
     };
 
@@ -398,23 +350,19 @@ function MyDrafts() {
             <section
                 className="drafts-hero"
                 style={{
-                    backgroundImage: `linear-gradient(90deg, rgba(91, 35, 9, 0.92), rgba(170, 66, 13, 0.72), rgba(238, 94, 12, 0.18)), url(${draftsHeroImage})`
+                    backgroundImage: `linear-gradient(90deg, rgba(105, 35, 5, 0.96) 0%, rgba(191, 69, 8, 0.83) 42%, rgba(238, 94, 12, 0.05) 76%), url(${draftsHeroImage})`
                 }}
             >
                 <div className="drafts-hero-content">
-                    <span className="drafts-eyebrow">
-                        YOUR RECIPE WORKSPACE
-                    </span>
-
+                    <span className="drafts-eyebrow">★ YOUR RECIPE WORKSPACE</span>
                     <h1>My Drafts</h1>
-
                     <p>
                         Your unfinished recipes, all in one place.
+                        <br />
                         Continue editing and submit them for approval.
                     </p>
-
                     <Link to="/create-recipe" className="drafts-hero-button">
-                        Create New Recipe
+                        <span>＋</span> Create New Recipe
                     </Link>
                 </div>
             </section>
@@ -422,27 +370,45 @@ function MyDrafts() {
             <section className="drafts-info-strip">
                 <div className="drafts-info-text">
                     <span className="drafts-info-label">YOUR COLLECTION</span>
-                    <h2>Recipes in Progress</h2>
-                    <p>Pick up where you left off and finish your recipes.</p>
+                    <h2>Your Recipe Experiences</h2>
+                    <p>Manage your saved recipes and track your progress.</p>
+                    <span className="drafts-title-underline" />
                 </div>
 
-                <div className="drafts-total-box">
-                    <span className="drafts-total-number">{drafts.length}</span>
-                    <span className="drafts-total-label">
-                        {drafts.length === 1 ? 'Saved Draft' : 'Saved Drafts'}
-                    </span>
+                <div className="drafts-stats">
+                    <div className="drafts-stat-card">
+                        <div className="drafts-stat-icon">▦</div>
+                        <div>
+                            <strong>{String(drafts.length).padStart(2, '0')}</strong>
+                            <h3>Total Drafts</h3>
+                            <p>All saved recipes</p>
+                        </div>
+                    </div>
+                    <div className="drafts-stat-card">
+                        <div className="drafts-stat-icon">✎</div>
+                        <div>
+                            <strong>{String(drafts.length).padStart(2, '0')}</strong>
+                            <h3>In Progress</h3>
+                            <p>Recipes you're editing</p>
+                        </div>
+                    </div>
+                    <div className="drafts-stat-card">
+                        <div className="drafts-stat-icon drafts-submitted-icon">✓</div>
+                        <div>
+                            <strong>{String(submittedCount).padStart(2, '0')}</strong>
+                            <h3>Submitted</h3>
+                            <p>Sent for review</p>
+                        </div>
+                    </div>
                 </div>
             </section>
 
             {message && (
                 <div className={`drafts-message ${messageType}`}>
-                    <span>{message}</span>
-                    <button
-                        type="button"
-                        onClick={() => setMessage('')}
-                        aria-label="Close message"
-                    >
-                        Close
+                    <span className="drafts-message-icon">{messageType === 'error' ? '!' : '✓'}</span>
+                    <span className="drafts-message-text">{message}</span>
+                    <button type="button" onClick={() => setMessage('')} aria-label="Close message">
+                        ×
                     </button>
                 </div>
             )}
@@ -451,19 +417,16 @@ function MyDrafts() {
                 <section className="draft-edit-form">
                     <div className="draft-section-heading">
                         <div>
-                            <span className="drafts-section-label">
-                                CONTINUE YOUR WORK
-                            </span>
+                            <span className="drafts-section-label">CONTINUE YOUR WORK</span>
                             <h2>Edit Your Draft</h2>
                             <p>Make changes to your recipe and save it.</p>
                         </div>
-
                         <button
                             type="button"
                             className="draft-cancel-button"
                             onClick={() => setEditingDraft(null)}
                         >
-                            Cancel
+                            × Close
                         </button>
                     </div>
 
@@ -484,7 +447,6 @@ function MyDrafts() {
 
                             <div className="draft-form-group">
                                 <label htmlFor="draft-category">Category</label>
-
                                 {editingDraft.isLocal ? (
                                     <input
                                         id="draft-category"
@@ -502,11 +464,8 @@ function MyDrafts() {
                                         value={editingDraft.category_id || ''}
                                         onChange={(event) => {
                                             const selected = categories.find(
-                                                (category) =>
-                                                    String(category.id) ===
-                                                    event.target.value
+                                                (category) => String(category.id) === event.target.value
                                             );
-
                                             setEditingDraft((current) => ({
                                                 ...current,
                                                 category_id: event.target.value,
@@ -517,10 +476,7 @@ function MyDrafts() {
                                     >
                                         <option value="">Select category</option>
                                         {categories.map((category) => (
-                                            <option
-                                                key={category.id}
-                                                value={category.id}
-                                            >
+                                            <option key={category.id} value={category.id}>
                                                 {category.name}
                                             </option>
                                         ))}
@@ -528,59 +484,48 @@ function MyDrafts() {
                                 )}
                             </div>
 
-                            <div className="draft-form-group draft-form-full">
-                                <label htmlFor="draft-description">
-                                    Description
-                                </label>
+                            <div className="draft-form-group">
+                                <label htmlFor="draft-description">Description</label>
                                 <textarea
                                     id="draft-description"
                                     name="description"
                                     value={editingDraft.description}
                                     onChange={handleChange}
                                     placeholder="Write a short description about your recipe"
-                                    rows="3"
+                                    rows="2"
                                     required
                                 />
                             </div>
 
                             <div className="draft-form-group">
-                                <label htmlFor="draft-ingredients">
-                                    Ingredients
-                                </label>
+                                <label htmlFor="draft-ingredients">Ingredients (one per line)</label>
                                 <textarea
                                     id="draft-ingredients"
                                     name="ingredients"
                                     value={editingDraft.ingredients}
                                     onChange={handleChange}
                                     placeholder="Enter each ingredient on a new line"
-                                    rows="6"
+                                    rows="3"
                                 />
                             </div>
 
                             <div className="draft-form-group">
-                                <label htmlFor="draft-steps">
-                                    Cooking Instructions
-                                </label>
+                                <label htmlFor="draft-steps">Cooking Instructions (one per line)</label>
                                 <textarea
                                     id="draft-steps"
                                     name="steps"
                                     value={editingDraft.steps}
                                     onChange={handleChange}
                                     placeholder="Enter each cooking step on a new line"
-                                    rows="6"
+                                    rows="3"
                                 />
                             </div>
                         </div>
 
                         <div className="draft-form-actions">
-                            <button
-                                type="submit"
-                                className="draft-primary-button"
-                                disabled={isSaving}
-                            >
-                                {isSaving ? 'Saving...' : 'Save Changes'}
+                            <button type="submit" className="draft-primary-button" disabled={isSaving}>
+                                {isSaving ? 'Saving...' : '▣ Save Changes'}
                             </button>
-
                             <button
                                 type="button"
                                 className="draft-secondary-button"
@@ -596,16 +541,10 @@ function MyDrafts() {
             <section className="drafts-collection">
                 <div className="drafts-collection-heading">
                     <div>
-                        <span className="drafts-section-label">
-                            YOUR SAVED RECIPES
-                        </span>
+                        <span className="drafts-section-label">YOUR SAVED RECIPES</span>
                         <h2>Continue Cooking</h2>
-                        <p>
-                            Open a draft to continue editing, or submit it
-                            when your recipe is ready.
-                        </p>
+                        <p>Continue editing your recipes whenever you like.</p>
                     </div>
-
                     <span className="drafts-count">
                         {drafts.length} {drafts.length === 1 ? 'Recipe' : 'Recipes'}
                     </span>
@@ -618,94 +557,78 @@ function MyDrafts() {
                     </div>
                 ) : drafts.length === 0 ? (
                     <div className="drafts-empty-state">
-                        <div className="drafts-empty-line" />
+                        <div className="drafts-empty-icon">＋</div>
                         <h3>No Drafts Yet</h3>
                         <p>
                             You haven't saved any unfinished recipes.
                             Start creating something delicious.
                         </p>
-                        <Link
-                            to="/create-recipe"
-                            className="drafts-empty-button"
-                        >
+                        <Link to="/create-recipe" className="drafts-empty-button">
                             Create Your First Recipe
                         </Link>
                     </div>
                 ) : (
                     <div className="draft-list">
-                        {drafts.map((draft) => (
+                        {drafts.map((draft, index) => (
                             <article className="draft-card" key={draft.id}>
-                                <div className="draft-card-image">
-                                    {draft.image ? (
-                                        <img
-                                            src={draft.image}
-                                            alt={draft.name}
-                                        />
-                                    ) : (
-                                        <div className="draft-image-placeholder">
-                                            Recipe Image
-                                        </div>
-                                    )}
+                                <div className="draft-card-main">
+                                    <div className="draft-card-image">
+                                        {draft.image ? (
+                                            <img src={draft.image} alt={draft.name} />
+                                        ) : (
+                                            <div className="draft-image-placeholder">Recipe Image</div>
+                                        )}
+                                        <span className="draft-status">DRAFT</span>
+                                    </div>
 
-                                    <span className="draft-status">DRAFT</span>
+                                    <div className="draft-card-content">
+                                        <span className="draft-card-kicker">RECIPE {String(index + 1).padStart(2, '0')}</span>
+                                        <h3>{draft.name || 'Untitled Recipe'}</h3>
+                                        <span className="draft-card-category">
+                                            <span className="draft-category-icon">♨</span>
+                                            {draft.category || 'Uncategorized'}
+                                        </span>
+                                        <p>
+                                            {draft.description || 'Add a description to complete your recipe.'}
+                                        </p>
+                                    </div>
                                 </div>
 
-                                <div className="draft-card-content">
-                                    <span className="draft-card-category">
-                                        {draft.category || 'Uncategorized'}
-                                    </span>
-
-                                    <h3>{draft.name || 'Untitled Recipe'}</h3>
-
-                                    <p>
-                                        {draft.description ||
-                                            'Add a description to complete your recipe.'}
-                                    </p>
-
-                                    <div className="draft-card-actions">
-                                        <button
-                                            type="button"
-                                            className="draft-continue-button"
-                                            onClick={() => continueDraft(draft)}
-                                        >
-                                            Continue Editing
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            className="draft-submit-button"
-                                            onClick={() => submitDraft(draft)}
-                                        >
-                                            Submit for Review
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            className="draft-delete-button"
-                                            onClick={() => deleteDraft(draft)}
-                                        >
-                                            Delete Draft
-                                        </button>
-                                    </div>
+                                <div className="draft-card-actions">
+                                    <button
+                                        type="button"
+                                        className="draft-continue-button"
+                                        onClick={() => continueDraft(draft)}
+                                    >
+                                        <span>✎</span> Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="draft-submit-button"
+                                        onClick={() => submitDraft(draft)}
+                                    >
+                                        <span>➤</span> Submit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="draft-delete-button"
+                                        onClick={() => deleteDraft(draft)}
+                                    >
+                                        <span>▣</span> Delete
+                                    </button>
                                 </div>
                             </article>
                         ))}
 
                         <article className="draft-create-card">
                             <div className="draft-create-inner">
-                                <span className="drafts-section-label">
-                                    HAVE ANOTHER IDEA?
-                                </span>
+                                <div className="draft-create-plus">＋</div>
                                 <h3>Create Something New</h3>
                                 <p>
-                                    Start with a fresh recipe and save it
-                                    whenever you need to continue later.
+                                    Start with a fresh recipe and save it whenever you need to continue later.
                                 </p>
-                                <Link
-                                    to="/create-recipe"
-                                    className="draft-create-button"
-                                >
-                                    Create New Recipe
+                                <Link to="/create-recipe" className="draft-create-button">
+                                    ＋ Create New Recipe
                                 </Link>
                             </div>
                         </article>
@@ -714,11 +637,14 @@ function MyDrafts() {
             </section>
 
             <div className="drafts-bottom-message">
-                <h3>Every Great Recipe Starts Somewhere</h3>
-                <p>
-                    Keep experimenting, save your progress and share
-                    your favourite creations with the community.
-                </p>
+                <span className="drafts-heart drafts-heart-left">♡</span>
+                <div>
+                    <h3>Every Great Recipe Starts Somewhere</h3>
+                    <p>
+                        Keep experimenting, save your progress and share your favourite creations with the community.
+                    </p>
+                </div>
+                <span className="drafts-heart drafts-heart-right">♡</span>
             </div>
         </main>
     );

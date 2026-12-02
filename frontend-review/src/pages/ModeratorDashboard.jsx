@@ -6,8 +6,6 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
 import { recipes as recipeImageLibrary } from '../data/recipes';
 
-const heroRecipe = recipeImageLibrary.find(recipe => recipe?.image);
-
 function normalizeName(name) {
     return String(name || '')
         .trim()
@@ -16,13 +14,11 @@ function normalizeName(name) {
 }
 
 function getRecipeImage(recipe) {
-    const recipeName = normalizeName(recipe?.name || recipe?.title);
-
-    const matchingRecipe = recipeImageLibrary.find(item =>
-        normalizeName(item.name) === recipeName && item.image
+    return (
+        recipe?.image_url ||
+        recipe?.image ||
+        ''
     );
-
-    return matchingRecipe?.image || heroRecipe?.image || '';
 }
 
 function ModeratorDashboard() {
@@ -30,14 +26,13 @@ function ModeratorDashboard() {
 
     const [submittedRecipes, setSubmittedRecipes] = useState([]);
     const [historyRecords, setHistoryRecords] = useState([]);
-
     const [filter, setFilter] = useState('All');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedRecipe, setSelectedRecipe] = useState(null);
     const [rejectionReason, setRejectionReason] = useState('');
-
     const [loading, setLoading] = useState(true);
     const [dashboardError, setDashboardError] = useState('');
+    const [showNotice, setShowNotice] = useState(true);
 
     async function loadRecipes() {
         setLoading(true);
@@ -89,9 +84,7 @@ function ModeratorDashboard() {
 
                 const key = normalizeName(staticRecipe.name);
 
-                if (key) {
-                    recipeMap.set(`name:${key}`, staticRecipe);
-                }
+                if (key) recipeMap.set(`name:${key}`, staticRecipe);
             });
 
             publishedRecipes.forEach(recipe => {
@@ -121,9 +114,7 @@ function ModeratorDashboard() {
 
                 const key = normalizeName(backendRecipe.name);
 
-                if (key) {
-                    recipeMap.set(`name:${key}`, backendRecipe);
-                }
+                if (key) recipeMap.set(`name:${key}`, backendRecipe);
             });
 
             pendingRecipes.forEach(recipe => {
@@ -151,9 +142,7 @@ function ModeratorDashboard() {
 
                 const key = normalizeName(backendRecipe.name);
 
-                if (key) {
-                    recipeMap.set(`name:${key}`, backendRecipe);
-                }
+                if (key) recipeMap.set(`name:${key}`, backendRecipe);
             });
 
             moderationHistory.forEach(record => {
@@ -195,9 +184,7 @@ function ModeratorDashboard() {
 
                 const key = normalizeName(historyRecipe.name);
 
-                if (key) {
-                    recipeMap.set(`name:${key}`, historyRecipe);
-                }
+                if (key) recipeMap.set(`name:${key}`, historyRecipe);
             });
 
             setSubmittedRecipes(Array.from(recipeMap.values()));
@@ -233,8 +220,7 @@ function ModeratorDashboard() {
         ? Math.round((readCount / totalCount) * 100)
         : 0;
 
-    const moderatorName =
-        user?.name || user?.username || 'Moderator';
+    const moderatorName = user?.name || user?.username || 'Moderator';
 
     function formatDate(value) {
         if (!value) return 'Not available';
@@ -373,14 +359,6 @@ function ModeratorDashboard() {
             <div className="moderator-container">
 
                 <section className="moderator-hero">
-                    {heroRecipe?.image && (
-                        <img
-                            className="moderator-hero-image"
-                            src={heroRecipe.image}
-                            alt="Featured food"
-                        />
-                    )}
-
                     <div className="moderator-hero-overlay"></div>
 
                     <div className="hero-content">
@@ -388,19 +366,11 @@ function ModeratorDashboard() {
                             RECIPE PORTAL / MODERATION
                         </span>
 
-                        <p className="hero-kicker">
-                            COMMUNITY MANAGEMENT
-                        </p>
-
-                        <h1>
-                            Welcome Back,
-                            <span>{moderatorName}</span>
-                        </h1>
+                        <h1>Moderation Dashboard</h1>
 
                         <p className="hero-description">
-                            Every great recipe deserves a place at the table.
-                            Review submissions, support creators and help
-                            our cooking community grow.
+                            Welcome back, {moderatorName}. Review community
+                            recipes and help great food ideas reach everyone.
                         </p>
 
                         <div className="hero-status">
@@ -416,7 +386,7 @@ function ModeratorDashboard() {
                                 type="button"
                                 onClick={showPendingRecipes}
                             >
-                                Review Submissions
+                                Review Pending Recipes
                                 <span>→</span>
                             </button>
 
@@ -427,24 +397,8 @@ function ModeratorDashboard() {
                                 disabled={loading}
                             >
                                 <span className="refresh-symbol">↻</span>
-                                {loading ? 'Refreshing...' : 'Refresh Data'}
+                                {loading ? 'Refreshing...' : 'Refresh'}
                             </button>
-                        </div>
-                    </div>
-
-                    <div className="hero-side-content">
-                        <div className="hero-collection-card">
-                            <span className="collection-label">
-                                COMMUNITY COLLECTION
-                            </span>
-                            <strong>{totalCount}</strong>
-                            <span className="collection-caption">
-                                Recipes in the portal
-                            </span>
-                            <div className="collection-divider"></div>
-                            <span className="collection-trust">
-                                Trusted Moderator
-                            </span>
                         </div>
                     </div>
                 </section>
@@ -452,102 +406,94 @@ function ModeratorDashboard() {
                 <section className="moderator-stats">
                     <button
                         type="button"
-                        className="moderator-stat-card total-stat"
+                        className="moderator-stat-card"
                         onClick={() => setFilter('All')}
                     >
-                        <div className="stat-card-top">
-                            <span className="stat-index">01</span>
-                            <span className="stat-arrow">↗</span>
-                        </div>
-                        <span className="stat-label">TOTAL SUBMISSIONS</span>
-                        <strong>{totalCount}</strong>
-                        <p>All recipes in the collection</p>
-                        <div className="stat-progress">
-                            <span style={{ width: totalCount ? '100%' : '0%' }}></span>
+                        <span className="stat-icon total-icon">01</span>
+                        <div className="stat-content">
+                            <strong>{totalCount}</strong>
+                            <span>Total Recipes</span>
+                            <small>Recipes in the collection</small>
                         </div>
                     </button>
 
                     <button
                         type="button"
-                        className="moderator-stat-card pending-stat"
+                        className="moderator-stat-card"
                         onClick={() => setFilter('Pending')}
                     >
-                        <div className="stat-card-top">
-                            <span className="stat-index">02</span>
-                            <span className="stat-arrow">↗</span>
-                        </div>
-                        <span className="stat-label">AWAITING REVIEW</span>
-                        <strong>{pendingCount}</strong>
-                        <p>Recipes needing your attention</p>
-                        <div className="stat-progress">
-                            <span style={{
-                                width: `${totalCount ? pendingCount / totalCount * 100 : 0}%`
-                            }}></span>
+                        <span className="stat-icon pending-icon">02</span>
+                        <div className="stat-content">
+                            <strong>{pendingCount}</strong>
+                            <span>Pending Reviews</span>
+                            <small>Waiting for your attention</small>
                         </div>
                     </button>
 
                     <button
                         type="button"
-                        className="moderator-stat-card approved-stat"
+                        className="moderator-stat-card"
                         onClick={() => setFilter('Approved')}
                     >
-                        <div className="stat-card-top">
-                            <span className="stat-index">03</span>
-                            <span className="stat-arrow">↗</span>
-                        </div>
-                        <span className="stat-label">APPROVED RECIPES</span>
-                        <strong>{approvedCount}</strong>
-                        <p>Successfully approved recipes</p>
-                        <div className="stat-progress">
-                            <span style={{
-                                width: `${totalCount ? approvedCount / totalCount * 100 : 0}%`
-                            }}></span>
+                        <span className="stat-icon approved-icon">03</span>
+                        <div className="stat-content">
+                            <strong>{approvedCount}</strong>
+                            <span>Approved Recipes</span>
+                            <small>Successfully approved</small>
                         </div>
                     </button>
 
                     <button
                         type="button"
-                        className="moderator-stat-card rejected-stat"
+                        className="moderator-stat-card"
                         onClick={() => setFilter('Rejected')}
                     >
-                        <div className="stat-card-top">
-                            <span className="stat-index">04</span>
-                            <span className="stat-arrow">↗</span>
-                        </div>
-                        <span className="stat-label">REJECTED RECIPES</span>
-                        <strong>{rejectedCount}</strong>
-                        <p>Submissions not approved</p>
-                        <div className="stat-progress">
-                            <span style={{
-                                width: `${totalCount ? rejectedCount / totalCount * 100 : 0}%`
-                            }}></span>
+                        <span className="stat-icon rejected-icon">04</span>
+                        <div className="stat-content">
+                            <strong>{rejectedCount}</strong>
+                            <span>Rejected Recipes</span>
+                            <small>Not approved submissions</small>
                         </div>
                     </button>
                 </section>
 
-                <section className="moderator-overview">
-                    <div className="overview-message">
-                        <span className="overview-accent"></span>
-                        <div>
-                            <span className="overview-label">
-                                MODERATION SUMMARY
-                            </span>
-                            <strong>Your moderation overview</strong>
-                            <p>
-                                {pendingCount > 0
-                                    ? `You have ${pendingCount} recipes waiting for review. Help creators share their delicious recipes with the community!`
-                                    : 'Wonderful! All submitted recipes have been reviewed. Keep encouraging your cooking community!'}
-                            </p>
-                        </div>
+                {showNotice && (
+                    <div className="moderator-notice">
+                        <span className="notice-symbol">i</span>
+                        <p>
+                            Review each community submission carefully before
+                            approving or rejecting it.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setShowNotice(false)}
+                            aria-label="Close notice"
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
+
+                <section className="moderator-summary">
+                    <div>
+                        <span className="summary-eyebrow">
+                            MODERATION PROGRESS
+                        </span>
+                        <h2>Your Community Review</h2>
+                        <p>
+                            {pendingCount > 0
+                                ? `${pendingCount} recipes are waiting for your review. Help creators share their recipes with the community.`
+                                : 'All submitted recipes have been reviewed. Keep supporting your cooking community.'}
+                        </p>
                     </div>
 
-                    <div className="overview-completion">
-                        <div className="completion-heading">
+                    <div className="summary-progress">
+                        <div className="summary-progress-heading">
                             <span>Review completion</span>
                             <strong>{completionPercentage}%</strong>
                         </div>
 
-                        <div className="completion-track">
+                        <div className="summary-progress-track">
                             <span style={{ width: `${completionPercentage}%` }}></span>
                         </div>
 
@@ -557,33 +503,26 @@ function ModeratorDashboard() {
                     </div>
                 </section>
 
-                <section
-                    className="moderator-recipes"
-                    id="recipe-management"
-                >
+                <section className="moderator-recipes" id="recipe-management">
                     <div className="management-heading">
                         <div>
                             <span className="section-eyebrow">
-                                YOUR COMMUNITY
+                                COMMUNITY SUBMISSIONS
                             </span>
                             <h2>Manage Recipes</h2>
                             <p>
-                                Review, approve and manage community submissions.
+                                Explore submissions and review recipes from the community.
                             </p>
                         </div>
 
                         <div className="management-total">
-                            <span className="management-total-number">
-                                {totalCount}
-                            </span>
-                            <span>Total Recipes</span>
+                            Total Recipes: <strong>{totalCount}</strong>
                         </div>
                     </div>
 
                     <div className="moderator-toolbar">
                         <div className="recipe-search">
                             <span className="search-icon">⌕</span>
-
                             <input
                                 type="text"
                                 placeholder="Search recipes, categories or creators..."
@@ -658,6 +597,7 @@ function ModeratorDashboard() {
                         <div className="moderator-recipe-list">
                             {filteredRecipes.map(recipe => {
                                 const status = (recipe.status || 'Pending').toLowerCase();
+                                const recipeImage = getRecipeImage(recipe);
 
                                 return (
                                     <article
@@ -665,26 +605,23 @@ function ModeratorDashboard() {
                                         key={`${recipe.isStatic ? 'static' : 'backend'}-${recipe.id}`}
                                     >
                                         <div className="recipe-food-image">
-                                            <img
-                                                src={getRecipeImage(recipe)}
-                                                alt={recipe.name || 'Recipe'}
-                                                loading="lazy"
-                                                onError={e => {
-                                                    if (heroRecipe?.image) {
-                                                        e.currentTarget.src = heroRecipe.image;
-                                                    }
-                                                }}
-                                            />
+                                            {recipeImage ? (
+                                                <img
+                                                    src={recipeImage}
+                                                    alt={recipe.name || 'Recipe'}
+                                                    loading="lazy"
+                                                    onError={e => {
+                                                        e.currentTarget.style.display = 'none';
+                                                    }}
+                                                />
+                                            ) : (
+                                                <div className="recipe-image-unavailable">
+                                                    Recipe image unavailable
+                                                </div>
+                                            )}
 
                                             <span className={`recipe-status ${status}`}>
-                                                <span></span>
                                                 {recipe.status || 'Pending'}
-                                            </span>
-
-                                            <span className="recipe-image-overlay">
-                                                {recipe.isStatic
-                                                    ? 'RECIPE LIBRARY'
-                                                    : 'COMMUNITY RECIPE'}
                                             </span>
                                         </div>
 
@@ -695,27 +632,22 @@ function ModeratorDashboard() {
 
                                             <h3>{recipe.name}</h3>
 
-                                            <p className="recipe-description">
-                                                {recipe.description ||
-                                                    'A delicious recipe from the cooking community.'}
-                                            </p>
-                                        </div>
+                                            <div className="recipe-card-meta">
+                                                <span>
+                                                    Submitted by
+                                                    <strong>
+                                                        {recipe.submittedBy || recipe.createdBy || 'User'}
+                                                    </strong>
+                                                </span>
 
-                                        <div className="recipe-meta">
-                                            <div className="recipe-meta-item">
-                                                <span>CREATED BY</span>
-                                                <strong>
-                                                    {recipe.createdBy ||
-                                                        recipe.submittedBy ||
-                                                        'User'}
-                                                </strong>
-                                            </div>
-
-                                            <div className="recipe-meta-item">
-                                                <span>SUBMITTED ON</span>
-                                                <strong>
-                                                    {formatDate(recipe.submittedAt)}
-                                                </strong>
+                                                {recipe.reviewedAt && (
+                                                    <span>
+                                                        Reviewed by
+                                                        <strong>
+                                                            {recipe.reviewedBy || 'Moderator'}
+                                                        </strong>
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
 
@@ -726,7 +658,7 @@ function ModeratorDashboard() {
                                                     className="approve-btn"
                                                     onClick={() => approveRecipe(recipe.id)}
                                                 >
-                                                    Approve Recipe
+                                                    Approve
                                                 </button>
 
                                                 <button
@@ -745,82 +677,9 @@ function ModeratorDashboard() {
                                                 <p>{recipe.reason}</p>
                                             </div>
                                         )}
-
-                                        {recipe.status !== 'Pending' && (
-                                            <div className="recipe-review-info">
-                                                <span>
-                                                    Reviewed by {recipe.reviewedBy || 'Moderator'}
-                                                </span>
-                                                <span>{formatDate(recipe.reviewedAt)}</span>
-                                            </div>
-                                        )}
                                     </article>
                                 );
                             })}
-                        </div>
-                    )}
-
-                    {selectedRecipe !== null && (
-                        <div className="rejection-overlay">
-                            <div
-                                className="rejection-form"
-                                role="dialog"
-                                aria-modal="true"
-                                aria-labelledby="rejection-title"
-                            >
-                                <button
-                                    type="button"
-                                    className="close-rejection"
-                                    onClick={cancelRejection}
-                                    aria-label="Close"
-                                >
-                                    ×
-                                </button>
-
-                                <div className="rejection-icon">!</div>
-
-                                <span className="section-eyebrow">
-                                    MODERATION ACTION
-                                </span>
-
-                                <h2 id="rejection-title">Reject Recipe</h2>
-
-                                <p>
-                                    Please provide a clear reason so the recipe
-                                    creator understands what needs improvement.
-                                </p>
-
-                                <label htmlFor="rejectionReason">
-                                    Reason for rejection
-                                </label>
-
-                                <textarea
-                                    id="rejectionReason"
-                                    rows="5"
-                                    value={rejectionReason}
-                                    onChange={e => setRejectionReason(e.target.value)}
-                                    placeholder="Explain why this recipe cannot be approved..."
-                                    autoFocus
-                                />
-
-                                <div className="rejection-actions">
-                                    <button
-                                        type="button"
-                                        className="confirm-reject-btn"
-                                        onClick={rejectRecipe}
-                                    >
-                                        Confirm Rejection
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="cancel-reject-btn"
-                                        onClick={cancelRejection}
-                                    >
-                                        Cancel
-                                    </button>
-                                </div>
-                            </div>
                         </div>
                     )}
                 </section>
@@ -829,7 +688,7 @@ function ModeratorDashboard() {
                     <div className="history-heading">
                         <div>
                             <span className="section-eyebrow">
-                                YOUR DECISIONS
+                                RECENT ACTIVITY
                             </span>
                             <h2>Moderation History</h2>
                             <p>A record of recently reviewed recipes.</p>
@@ -880,6 +739,70 @@ function ModeratorDashboard() {
                         </div>
                     )}
                 </section>
+
+                {selectedRecipe !== null && (
+                    <div className="rejection-overlay">
+                        <div
+                            className="rejection-form"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="rejection-title"
+                        >
+                            <button
+                                type="button"
+                                className="close-rejection"
+                                onClick={cancelRejection}
+                                aria-label="Close"
+                            >
+                                ×
+                            </button>
+
+                            <div className="rejection-icon">!</div>
+
+                            <span className="section-eyebrow">
+                                MODERATION ACTION
+                            </span>
+
+                            <h2 id="rejection-title">Reject Recipe</h2>
+
+                            <p>
+                                Please provide a clear reason so the recipe
+                                creator understands what needs improvement.
+                            </p>
+
+                            <label htmlFor="rejectionReason">
+                                Reason for rejection
+                            </label>
+
+                            <textarea
+                                id="rejectionReason"
+                                rows="5"
+                                value={rejectionReason}
+                                onChange={e => setRejectionReason(e.target.value)}
+                                placeholder="Explain why this recipe cannot be approved..."
+                                autoFocus
+                            />
+
+                            <div className="rejection-actions">
+                                <button
+                                    type="button"
+                                    className="confirm-reject-btn"
+                                    onClick={rejectRecipe}
+                                >
+                                    Confirm Rejection
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="cancel-reject-btn"
+                                    onClick={cancelRejection}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <footer className="moderator-footer">
                     <span></span>

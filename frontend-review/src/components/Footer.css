@@ -1,38 +1,50 @@
 
 /* ============================================
    RECIPE PORTAL - PREMIUM FOOTER
-   Orange | Cream | Chocolate
+   Warm Cream | Orange | Deep Chocolate
+   Desktop | Tablet | Mobile
 ============================================ */
 
 :root {
-    --footer-orange: #f97316;
+    --footer-orange: #e96c2c;
     --footer-orange-light: #ffab70;
-    --footer-dark: #302019;
-    --footer-card: #422c21;
-    --footer-cream: #fff8ef;
-    --footer-muted: #d7c2b1;
-    --footer-border: rgba(255, 220, 195, 0.15);
+    --footer-orange-dark: #bd460c;
+    --footer-dark: #39251b;
+    --footer-dark-light: #4b3023;
+    --footer-cream: #fff9f2;
+    --footer-muted: #d8c5b7;
+    --footer-border: rgba(255, 220, 195, 0.16);
 }
 
 /* MAIN FOOTER */
+
+.premium-footer,
+.premium-footer * {
+    box-sizing: border-box;
+}
 
 .premium-footer {
     position: relative;
     width: 100%;
     overflow: hidden;
+    margin-top: 80px;
+    padding: 72px 5% 0;
     background:
         radial-gradient(
             circle at 85% 15%,
-            rgba(249, 115, 22, 0.12),
+            rgba(233, 108, 44, 0.13),
             transparent 30%
         ),
-        linear-gradient(135deg, #302019 0%, #3b251a 55%, #291a14 100%);
+        linear-gradient(
+            135deg,
+            #39251b 0%,
+            #452c20 55%,
+            #2d1c14 100%
+        );
     color: var(--footer-cream);
-    padding: 75px 6% 0;
-    margin-top: 80px;
 }
 
-/* TOP ORANGE ACCENT */
+/* TOP ACCENT */
 
 .premium-footer::before {
     content: "";
@@ -45,23 +57,23 @@
     background: linear-gradient(
         90deg,
         transparent,
-        #f97316,
+        var(--footer-orange),
         #ffb16e,
-        #f97316,
+        var(--footer-orange),
         transparent
     );
 }
 
-/* FOOTER MAIN GRID */
+/* MAIN GRID */
 
 .footer-main {
     position: relative;
+    display: grid;
+    grid-template-columns: 1.3fr 0.8fr 0.9fr 1.2fr;
+    gap: 45px;
     max-width: 1550px;
     margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1.35fr 0.8fr 0.85fr 1.2fr;
-    gap: 55px;
-    padding-bottom: 60px;
+    padding-bottom: 58px;
 }
 
 /* BRAND */
@@ -69,27 +81,38 @@
 .footer-logo {
     display: inline-flex;
     align-items: center;
-    gap: 14px;
-    text-decoration: none;
+    gap: 13px;
     color: var(--footer-cream);
+    text-decoration: none;
 }
 
 .footer-logo-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 17px;
-    background: linear-gradient(145deg, #ff9a52, #e95b12);
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 29px;
-    box-shadow: 0 8px 22px rgba(249, 115, 22, 0.25);
-    transition: all 0.3s ease;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #ff9a52, #e95b12);
+    color: white;
+    box-shadow: 0 8px 22px rgba(249, 115, 22, 0.23);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.footer-logo-icon svg {
+    width: 35px;
+    height: 35px;
 }
 
 .footer-logo:hover .footer-logo-icon {
-    transform: translateY(-4px) rotate(-5deg);
-    box-shadow: 0 12px 28px rgba(249, 115, 22, 0.35);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(249, 115, 22, 0.3);
+}
+
+.footer-logo-text {
+    display: flex;
+    flex-direction: column;
 }
 
 .footer-logo strong {
@@ -102,43 +125,53 @@
 
 .footer-logo small {
     display: block;
+    margin-top: 7px;
     color: var(--footer-orange-light);
     font-size: 9px;
     font-weight: 850;
     letter-spacing: 2.5px;
-    margin-top: 7px;
 }
 
-/* BRAND DESCRIPTION */
+/* DESCRIPTION */
 
 .footer-brand > p {
+    max-width: 320px;
+    margin: 23px 0;
     color: var(--footer-muted);
     font-size: 14px;
     line-height: 1.9;
-    max-width: 320px;
-    margin: 23px 0;
 }
 
-/* BRAND SOCIAL DETAILS */
+/* BRAND DETAILS */
 
 .footer-socials {
     display: flex;
     flex-direction: column;
-    gap: 13px;
+    gap: 12px;
     color: #f5b58b;
     font-size: 13px;
     font-weight: 550;
 }
 
 .footer-socials span {
-    display: flex;
-    align-items: center;
-    gap: 9px;
+    position: relative;
+    padding-left: 15px;
     transition: color 0.25s ease;
 }
 
+.footer-socials span::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--footer-orange);
+}
+
 .footer-socials span:hover {
-    color: #ffffff;
+    color: white;
 }
 
 /* FOOTER LINKS */
@@ -147,89 +180,97 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 17px;
+    gap: 16px;
 }
 
 .footer-links h3,
 .footer-message h3 {
     position: relative;
+    margin: 4px 0 12px;
     color: var(--footer-cream);
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 20px;
     font-weight: 750;
-    margin: 4px 0 12px;
 }
 
 .footer-links h3::after {
     content: "";
     position: absolute;
-    left: 0;
     bottom: -10px;
-    width: 34px;
+    left: 0;
+    width: 35px;
     height: 3px;
     border-radius: 5px;
     background: var(--footer-orange);
 }
 
 .footer-links a {
-    position: relative;
+    width: fit-content;
     color: var(--footer-muted);
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
-    width: fit-content;
-    transition: all 0.25s ease;
+    transition: color 0.25s ease, transform 0.25s ease;
 }
 
 .footer-links a:hover {
     color: #ffad73;
-    transform: translateX(6px);
+    transform: translateX(5px);
 }
 
-/* FOOTER CTA CARD */
+/* CTA CARD */
 
 .footer-message {
     position: relative;
-    padding: 30px;
+    overflow: hidden;
+    padding: 29px;
+    border: 1px solid rgba(255, 178, 120, 0.23);
+    border-radius: 20px;
     background: linear-gradient(
         145deg,
         rgba(255, 255, 255, 0.09),
         rgba(255, 255, 255, 0.035)
     );
-    border: 1px solid rgba(255, 178, 120, 0.23);
-    border-radius: 20px;
-    overflow: hidden;
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .footer-message::before {
     content: "";
     position: absolute;
+    top: -75px;
+    right: -65px;
     width: 160px;
     height: 160px;
-    right: -65px;
-    top: -75px;
     border-radius: 50%;
     background: rgba(249, 115, 22, 0.13);
 }
 
 .footer-message:hover {
-    transform: translateY(-5px);
-    border-color: rgba(255, 178, 120, 0.5);
+    border-color: rgba(255, 178, 120, 0.48);
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
 }
+
+/* CTA ICON */
 
 .footer-message-icon {
     position: relative;
     display: inline-flex;
-    width: 54px;
-    height: 54px;
+    width: 52px;
+    height: 52px;
     align-items: center;
     justify-content: center;
-    border-radius: 16px;
+    border: 1px solid rgba(255, 171, 112, 0.2);
+    border-radius: 15px;
     background: rgba(249, 115, 22, 0.16);
-    font-size: 30px;
+    color: #ffab70;
 }
+
+.footer-message-icon svg {
+    width: 35px;
+    height: 35px;
+}
+
+/* CTA TEXT */
 
 .footer-message h3 {
     position: relative;
@@ -240,63 +281,87 @@
 
 .footer-message p {
     position: relative;
+    margin: 0;
     color: var(--footer-muted);
     font-size: 13px;
     line-height: 1.9;
-    margin: 0;
 }
 
-/* EXPLORE BUTTON */
+/* CTA BUTTON */
 
 .footer-explore-btn {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 9px;
     margin-top: 22px;
-    padding: 13px 20px;
-    border-radius: 11px;
+    padding: 12px 19px;
+    border: 1px solid transparent;
+    border-radius: 10px;
     background: linear-gradient(135deg, #ff954c, #ea580c);
-    color: #ffffff;
-    text-decoration: none;
+    color: white;
     font-size: 13px;
     font-weight: 800;
+    text-decoration: none;
     box-shadow: 0 7px 18px rgba(249, 115, 22, 0.2);
     transition: all 0.25s ease;
 }
 
-.footer-explore-btn:hover {
-    background: linear-gradient(135deg, #ffab6c, #f97316);
-    transform: translateY(-3px);
-    box-shadow: 0 11px 24px rgba(249, 115, 22, 0.32);
+.footer-explore-btn svg {
+    width: 17px;
+    height: 17px;
+    transition: transform 0.25s ease;
 }
 
-/* COPYRIGHT SECTION */
+.footer-explore-btn:hover {
+    background: linear-gradient(135deg, #ffab6c, #f97316);
+    transform: translateY(-2px);
+    box-shadow: 0 11px 24px rgba(249, 115, 22, 0.3);
+}
+
+.footer-explore-btn:hover svg {
+    transform: translateX(3px);
+}
+
+/* COPYRIGHT */
 
 .footer-bottom {
     position: relative;
-    max-width: 1550px;
-    margin: auto;
-    padding: 25px 0;
-    border-top: 1px solid var(--footer-border);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 15px;
+    max-width: 1550px;
+    margin: 0 auto;
+    padding: 23px 0;
+    border-top: 1px solid var(--footer-border);
 }
 
 .footer-bottom p {
+    margin: 0;
     color: #cdb5a3;
     font-size: 12px;
     font-weight: 500;
     line-height: 1.7;
-    margin: 0;
     transition: color 0.25s ease;
 }
 
 .footer-bottom p:hover {
     color: #ffb17a;
+}
+
+/* LARGE SCREENS */
+
+@media (min-width: 1600px) {
+    .premium-footer {
+        padding-left: 6%;
+        padding-right: 6%;
+    }
+
+    .footer-main {
+        gap: 55px;
+    }
 }
 
 /* TABLET */
@@ -309,7 +374,7 @@
 
     .footer-main {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 45px 35px;
+        gap: 42px 35px;
     }
 }
 
@@ -317,13 +382,13 @@
 
 @media (max-width: 600px) {
     .premium-footer {
-        padding: 48px 6% 0;
         margin-top: 55px;
+        padding: 48px 6% 0;
     }
 
     .footer-main {
         grid-template-columns: 1fr;
-        gap: 38px;
+        gap: 35px;
         padding-bottom: 38px;
     }
 
@@ -338,12 +403,12 @@
     .footer-bottom {
         flex-direction: column;
         text-align: center;
-        padding: 22px 0;
-        gap: 9px;
+        padding: 21px 0;
+        gap: 8px;
     }
 
     .footer-links {
-        gap: 16px;
+        gap: 15px;
     }
 }
 
@@ -355,9 +420,9 @@
     }
 
     .footer-logo-icon {
-        width: 49px;
-        height: 49px;
-        font-size: 25px;
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
     }
 
     .footer-message h3 {

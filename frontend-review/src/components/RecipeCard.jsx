@@ -24,7 +24,6 @@ function RecipeCard({ recipe }) {
 
     const rawImage = recipe.image || recipe.image_url || '';
 
-    // Handle local images, external URLs, Base64 and backend images
     let imageSource = '';
 
     if (typeof rawImage === 'string') {
@@ -76,10 +75,7 @@ function RecipeCard({ recipe }) {
 
     return (
         <article className="recipe-card">
-
-            {/* RECIPE IMAGE */}
             <div className="recipe-image-container">
-
                 {imageSource ? (
                     <img
                         src={imageSource}
@@ -111,10 +107,29 @@ function RecipeCard({ recipe }) {
                     }}
                     aria-label="Recipe image unavailable"
                 >
-                    🍲
+                    <svg
+                        viewBox="0 0 64 64"
+                        width="58"
+                        height="58"
+                        fill="none"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M12 29h40l-4 17a8 8 0 0 1-8 6H24a8 8 0 0 1-8-6l-4-17Z"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinejoin="round"
+                        />
+                        <path
+                            d="M9 29h46M20 20c-3-4 3-6 0-10M32 20c-3-4 3-6 0-10M44 20c-3-4 3-6 0-10"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                        />
+                    </svg>
+                    <span>Recipe image unavailable</span>
                 </div>
 
-                {/* FAVORITE BUTTON */}
                 <button
                     type="button"
                     className={`favorite-btn ${favorite ? 'is-favorite' : ''}`}
@@ -131,43 +146,86 @@ function RecipeCard({ recipe }) {
                             : 'Add to favorites'
                     }
                 >
-                    {favorite ? '❤️' : '🤍'}
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="21"
+                        height="21"
+                        fill={favorite ? 'currentColor' : 'none'}
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+                    </svg>
                 </button>
-
             </div>
 
-            {/* RECIPE DETAILS */}
             <div className="recipe-card-content">
-
                 <h3>{recipeName}</h3>
 
                 <div className="recipe-card-meta">
-
                     <p>
-                        <span>🍽️</span>
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M3 11h18M5 11l1.5 8h11L19 11M8 7a4 4 0 0 1 8 0M12 3v1" />
+                        </svg>
                         <span>{categoryName}</span>
                     </p>
 
                     <p>
-                        <span>⏱️</span>
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                        </svg>
                         <span>
                             {typeof cookingTime === 'number'
                                 ? `${cookingTime} min`
                                 : cookingTime}
                         </span>
                     </p>
-
                 </div>
 
                 <Link
                     to={recipeUrl}
                     className="view-recipe-btn"
                 >
-                    View Recipe <span>→</span>
+                    View Recipe
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="17"
+                        height="17"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
                 </Link>
-
             </div>
-
         </article>
     );
 }

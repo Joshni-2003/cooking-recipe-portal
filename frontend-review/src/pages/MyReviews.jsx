@@ -1,4 +1,3 @@
-
 import './MyReviews.css';
 import { useState, useEffect } from 'react';
 import { recipes } from '../data/recipes';
@@ -22,37 +21,35 @@ const defaultReviews = [
         id: 1,
         recipeName: 'Vegetable Biryani',
         rating: 5,
-        comment: 'Very tasty and easy to prepare!'
+        comment: 'Very tasty and easy to prepare!',
+        reviewDate: '2026-11-11'
     },
     {
         id: 2,
         recipeName: 'Chocolate Cake',
         rating: 4,
-        comment: 'The cake was delicious. I really enjoyed it.'
+        comment: 'The cake was delicious. I really enjoyed it.',
+        reviewDate: '2026-11-10'
     },
     {
         id: 3,
         recipeName: 'Masala Dosa',
         rating: 3,
-        comment: 'Good recipe, but the instructions could be clearer.'
+        comment: 'Good recipe, but the instructions could be clearer.',
+        reviewDate: '2026-11-09'
     }
 ];
 
 function loadReviews() {
     try {
-        const savedReviews = localStorage.getItem(STORAGE_KEY);
+        const saved = localStorage.getItem(STORAGE_KEY);
 
-        if (savedReviews === null) return defaultReviews;
+        if (saved === null) return defaultReviews;
 
-        const parsedReviews = JSON.parse(savedReviews);
+        const parsed = JSON.parse(saved);
 
-        return Array.isArray(parsedReviews)
-            ? parsedReviews.filter(
-                review =>
-                    review &&
-                    typeof review === 'object' &&
-                    review.id !== undefined
-            )
+        return Array.isArray(parsed)
+            ? parsed.filter(r => r && typeof r === 'object' && r.id !== undefined)
             : defaultReviews;
     } catch (error) {
         console.error('Unable to load reviews:', error);
@@ -61,22 +58,18 @@ function loadReviews() {
 }
 
 function findStaticRecipe(recipeId) {
-    if (recipeId === undefined || recipeId === null) return null;
+    if (recipeId == null) return null;
 
     return recipes.find(recipe =>
         [recipe.id, recipe.recipe_id, recipe.slug].some(
-            value =>
-                value !== undefined &&
-                value !== null &&
-                String(value) === String(recipeId)
+            value => value != null && String(value) === String(recipeId)
         )
     );
 }
 
 function normalizeBackendReview(review) {
     const isDatabaseRecipe =
-        review.recipe_id !== null &&
-        review.recipe_id !== undefined;
+        review.recipe_id !== null && review.recipe_id !== undefined;
 
     const recipeId = isDatabaseRecipe
         ? review.recipe_id
@@ -110,10 +103,9 @@ function normalizeBackendReview(review) {
 function getReviewImage(review) {
     const matchedRecipe =
         findStaticRecipe(review.staticRecipeId) ||
-        recipes.find(
-            recipe =>
-                recipe.name?.trim().toLowerCase() ===
-                String(review.recipeName || '').trim().toLowerCase()
+        recipes.find(recipe =>
+            recipe.name?.trim().toLowerCase() ===
+            String(review.recipeName || '').trim().toLowerCase()
         );
 
     return (
@@ -133,13 +125,11 @@ function getReviewDate(review) {
 
     if (!date) return 'Date not available';
 
-    const parsedDate = new Date(date);
+    const parsed = new Date(date);
 
-    if (Number.isNaN(parsedDate.getTime())) {
-        return String(date);
-    }
+    if (Number.isNaN(parsed.getTime())) return String(date);
 
-    return parsedDate.toLocaleDateString('en-IN', {
+    return parsed.toLocaleDateString('en-IN', {
         day: 'numeric',
         month: 'short',
         year: 'numeric'
@@ -147,24 +137,17 @@ function getReviewDate(review) {
 }
 
 function updateRecipeReview(review, action) {
-    if (
-        review.recipeId === undefined ||
-        review.recipeId === null
-    ) return;
+    if (review.recipeId == null) return;
 
-    const recipeStorageKey = `recipe-reviews-${review.recipeId}`;
+    const key = `recipe-reviews-${review.recipeId}`;
 
     try {
-        const savedReviews = JSON.parse(
-            localStorage.getItem(recipeStorageKey) || '[]'
-        );
+        const saved = JSON.parse(localStorage.getItem(key) || '[]');
 
-        if (!Array.isArray(savedReviews)) return;
+        if (!Array.isArray(saved)) return;
 
-        let updatedReviews;
-
-        if (action === 'update') {
-            updatedReviews = savedReviews.map(item =>
+        const updated = action === 'update'
+            ? saved.map(item =>
                 String(item.id) === String(review.id)
                     ? {
                         ...item,
@@ -172,17 +155,10 @@ function updateRecipeReview(review, action) {
                         comment: review.comment
                     }
                     : item
-            );
-        } else {
-            updatedReviews = savedReviews.filter(
-                item => String(item.id) !== String(review.id)
-            );
-        }
+            )
+            : saved.filter(item => String(item.id) !== String(review.id));
 
-        localStorage.setItem(
-            recipeStorageKey,
-            JSON.stringify(updatedReviews)
-        );
+        localStorage.setItem(key, JSON.stringify(updated));
     } catch (error) {
         console.error('Unable to update recipe review:', error);
     }
@@ -205,17 +181,13 @@ function MyReviews() {
                 if (!active || !Array.isArray(response)) return;
 
                 const backendReviews = response
-                    .filter(review => review.status !== 'deleted')
+                    .filter(r => r.status !== 'deleted')
                     .map(normalizeBackendReview);
 
-                const localReviews = loadReviews().filter(
-                    review => !review.isBackendReview
-                );
+                const localReviews = loadReviews()
+                    .filter(r => !r.isBackendReview);
 
-                setReviews([
-                    ...backendReviews,
-                    ...localReviews
-                ]);
+                setReviews([...backendReviews, ...localReviews]);
             } catch (error) {
                 console.error('Unable to load backend reviews:', error);
             }
@@ -230,10 +202,7 @@ function MyReviews() {
 
     useEffect(() => {
         try {
-            localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify(reviews)
-            );
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
         } catch (error) {
             console.error('Unable to save reviews:', error);
         }
@@ -249,17 +218,13 @@ function MyReviews() {
                 if (!active || !Array.isArray(response)) return;
 
                 const backendReviews = response
-                    .filter(review => review.status !== 'deleted')
+                    .filter(r => r.status !== 'deleted')
                     .map(normalizeBackendReview);
 
-                const localReviews = loadReviews().filter(
-                    review => !review.isBackendReview
-                );
+                const localReviews = loadReviews()
+                    .filter(r => !r.isBackendReview);
 
-                setReviews([
-                    ...backendReviews,
-                    ...localReviews
-                ]);
+                setReviews([...backendReviews, ...localReviews]);
             } catch (error) {
                 console.error('Unable to refresh reviews:', error);
             }
@@ -275,10 +240,100 @@ function MyReviews() {
         };
     }, []);
 
-    const filteredReviews = reviews.filter(review => {
-        if (filter === 'All') return true;
-        return Number(review.rating) === Number(filter);
+    const filteredReviews = reviews.filter(review =>
+        filter === 'All' || Number(review.rating) === Number(filter)
+    );
+
+    const averageRating = reviews.length
+        ? (
+            reviews.reduce(
+                (sum, r) => sum + (Number(r.rating) || 0), 0
+            ) / reviews.length
+        ).toFixed(1)
+        : '0.0';
+
+    const positiveReviews = reviews.filter(
+        r => Number(r.rating) >= 4
+    ).length;
+
+    const editedReviews = reviews.filter(
+        r => r.updatedAt || r.editedAt
+    ).length;
+
+    const thisMonthReviews = reviews.filter(r => {
+        const date = new Date(r.reviewDate || r.createdAt || r.date);
+        const now = new Date();
+
+        return !Number.isNaN(date.getTime()) &&
+            date.getMonth() === now.getMonth() &&
+            date.getFullYear() === now.getFullYear();
+    }).length;
+
+    const topRated = reviews.filter(
+        r => Number(r.rating) === 5
+    ).length;
+
+    const statistics = [
+        {
+            icon: '👥',
+            number: reviews.length,
+            title: 'Total Reviews',
+            sub: 'All your reviews'
+        },
+        {
+            icon: '★',
+            number: averageRating,
+            title: 'Average Rating',
+            sub: 'Overall rating'
+        },
+        {
+            icon: '♥',
+            number: positiveReviews,
+            title: 'Positive Reviews',
+            sub: '4 & 5 star reviews'
+        },
+        {
+            icon: '✎',
+            number: editedReviews,
+            title: 'Edited Reviews',
+            sub: 'Reviews updated'
+        },
+        {
+            icon: '▦',
+            number: thisMonthReviews,
+            title: 'This Month',
+            sub: 'Reviews added'
+        },
+        {
+            icon: '🏆',
+            number: topRated,
+            title: 'Top Rated',
+            sub: '5 star reviews'
+        }
+    ];
+
+    const ratingDistribution = [5, 4, 3, 2, 1].map(star => {
+        const count = reviews.filter(
+            r => Number(r.rating) === star
+        ).length;
+
+        return {
+            star,
+            count,
+            percentage: reviews.length
+                ? Math.round((count / reviews.length) * 100)
+                : 0
+        };
     });
+
+    const filterOptions = [
+        { label: 'All Reviews', value: 'All' },
+        { label: '5 Stars', value: '5' },
+        { label: '4 Stars', value: '4' },
+        { label: '3 Stars', value: '3' },
+        { label: '2 Stars', value: '2' },
+        { label: '1 Star', value: '1' }
+    ];
 
     function editReview(review) {
         setEditingReview({ ...review });
@@ -288,8 +343,8 @@ function MyReviews() {
     function handleChange(event) {
         const { name, value } = event.target;
 
-        setEditingReview(previousReview => ({
-            ...previousReview,
+        setEditingReview(previous => ({
+            ...previous,
             [name]: name === 'rating' ? Number(value) : value
         }));
     }
@@ -309,7 +364,8 @@ function MyReviews() {
 
         const updatedReview = {
             ...editingReview,
-            comment: editingReview.comment.trim()
+            comment: editingReview.comment.trim(),
+            updatedAt: new Date().toISOString()
         };
 
         setSaving(true);
@@ -325,34 +381,20 @@ function MyReviews() {
                 const score = Number(updatedReview.rating);
 
                 if (
-                    updatedReview.recipeId !== undefined &&
-                    updatedReview.recipeId !== null &&
-                    score >= 1 &&
-                    score <= 5
+                    updatedReview.recipeId != null &&
+                    score >= 1 && score <= 5
                 ) {
                     try {
                         if (updatedReview.isDatabaseRecipe) {
-                            await updateRating(
-                                updatedReview.recipeId,
-                                score
-                            );
+                            await updateRating(updatedReview.recipeId, score);
                         } else {
-                            await updateStaticRating(
-                                updatedReview.recipeId,
-                                score
-                            );
+                            await updateStaticRating(updatedReview.recipeId, score);
                         }
-                    } catch (ratingError) {
+                    } catch {
                         if (updatedReview.isDatabaseRecipe) {
-                            await createRating(
-                                updatedReview.recipeId,
-                                score
-                            );
+                            await createRating(updatedReview.recipeId, score);
                         } else {
-                            await createStaticRating(
-                                updatedReview.recipeId,
-                                score
-                            );
+                            await createStaticRating(updatedReview.recipeId, score);
                         }
                     }
                 }
@@ -360,51 +402,44 @@ function MyReviews() {
                 updateRecipeReview(updatedReview, 'update');
             }
 
-            setReviews(previousReviews =>
-                previousReviews.map(review =>
-                    String(review.id) === String(updatedReview.id)
+            setReviews(previous =>
+                previous.map(r =>
+                    String(r.id) === String(updatedReview.id)
                         ? updatedReview
-                        : review
+                        : r
                 )
             );
 
             setEditingReview(null);
             setMessage('Review updated successfully!');
         } catch (error) {
-            console.error('Unable to update review:', error);
-            setMessage(
-                error?.message ||
-                'Unable to update review. Please try again.'
-            );
+            console.error(error);
+            setMessage(error?.message || 'Unable to update review.');
         } finally {
             setSaving(false);
         }
     }
 
     async function deleteReview(id) {
-        const confirmDelete = window.confirm(
-            'Are you sure you want to delete this review?'
+        if (!window.confirm('Are you sure you want to delete this review?')) {
+            return;
+        }
+
+        const review = reviews.find(
+            r => String(r.id) === String(id)
         );
 
-        if (!confirmDelete) return;
-
-        const reviewToDelete = reviews.find(
-            review => String(review.id) === String(id)
-        );
-
-        if (!reviewToDelete) return;
+        if (!review) return;
 
         try {
-            if (reviewToDelete.isBackendReview) {
-                await deleteBackendReview(reviewToDelete.backendId);
+            if (review.isBackendReview) {
+                await deleteBackendReview(review.backendId);
             } else {
-                updateRecipeReview(reviewToDelete, 'delete');
+                updateRecipeReview(review, 'delete');
             }
 
-            setReviews(previousReviews =>
-                previousReviews.filter(
-                    review => String(review.id) !== String(id)
-                )
+            setReviews(previous =>
+                previous.filter(r => String(r.id) !== String(id))
             );
 
             if (String(editingReview?.id) === String(id)) {
@@ -413,247 +448,253 @@ function MyReviews() {
 
             setMessage('Review deleted successfully!');
         } catch (error) {
-            console.error('Unable to delete review:', error);
-            setMessage(
-                error?.message ||
-                'Unable to delete review. Please try again.'
-            );
+            console.error(error);
+            setMessage(error?.message || 'Unable to delete review.');
         }
     }
 
-    const filterOptions = [
-        { label: 'All Reviews', value: 'All' },
-        { label: '5 Stars', value: '5' },
-        { label: '4 Stars', value: '4' },
-        { label: '3 Stars', value: '3' },
-        { label: '2 Stars', value: '2' },
-        { label: '1 Star', value: '1' }
-    ];
-
     return (
         <main className="my-reviews-page">
-
+            {/* HERO */}
             <section
                 className="my-reviews-hero"
                 style={{
-                    backgroundImage: `linear-gradient(90deg, rgba(91, 35, 9, 0.92), rgba(170, 66, 13, 0.72), rgba(238, 94, 12, 0.18)), url(${reviewsHeroImage})`
+                    backgroundImage: `linear-gradient(90deg, rgba(110, 38, 4, .96) 0%, rgba(173, 64, 5, .82) 42%, rgba(238, 94, 12, .08) 100%), url(${reviewsHeroImage})`
                 }}
             >
                 <div className="reviews-hero-content">
                     <span className="reviews-hero-label">
-                        YOUR FOOD EXPERIENCES
+                        <span aria-hidden="true">★</span> YOUR FOOD EXPERIENCES
                     </span>
-
                     <h1>My Reviews</h1>
-
                     <p>
-                        Every recipe has a story. See and manage
-                        all the recipes you have reviewed.
+                        Track your ratings, manage your feedback and explore
+                        all your recipe experiences.
                     </p>
+                    <span className="hero-orange-line" />
                 </div>
             </section>
 
+            {/* STATUS MESSAGE */}
             {message && (
                 <div className="my-reviews-message" role="status">
                     <span>{message}</span>
-                    <button
-                        type="button"
-                        onClick={() => setMessage('')}
-                        aria-label="Close message"
-                    >
-                        Close
+                    <button type="button" onClick={() => setMessage('')}>
+                        Close ✕
                     </button>
                 </div>
             )}
 
-            <section className="reviews-summary">
-                <div className="reviews-summary-content">
-                    <span className="reviews-section-label">
-                        YOUR COLLECTION
-                    </span>
-
-                    <h2>Your Recipe Experiences</h2>
-
-                    <p>
-                        Manage your feedback and see the recipes
-                        you have reviewed.
-                    </p>
+            {/* OVERVIEW */}
+            <section className="reviews-overview">
+                <div className="reviews-section-heading">
+                    <div>
+                        <span className="reviews-section-label">OVERVIEW</span>
+                        <h2>My Recipe Performance</h2>
+                        <p>A complete overview of your recipe feedback.</p>
+                    </div>
                 </div>
 
-                <div className="reviews-total-box">
-                    <span className="reviews-total-number">
-                        {reviews.length}
-                    </span>
+                <div className="reviews-stat-grid">
+                    {statistics.map((stat, index) => (
+                        <article className="review-stat-card" key={index}>
+                            <div className="review-stat-icon" aria-hidden="true">
+                                {stat.icon}
+                            </div>
+                            <div className="review-stat-info">
+                                <strong>{stat.number}</strong>
+                                <h4>{stat.title}</h4>
+                                <p>{stat.sub}</p>
+                            </div>
+                        </article>
+                    ))}
+                </div>
 
-                    <span className="reviews-total-label">
-                        {reviews.length === 1 ? 'Review' : 'Reviews'}
-                    </span>
+                {/* RATING ANALYSIS + COMMUNITY FEEDBACK */}
+                <div className="reviews-analytics-grid">
+                    <article className="review-analytics-panel">
+                        <div className="analytics-panel-heading">
+                            <div>
+                                <span className="reviews-section-label">RATING ANALYSIS</span>
+                                <h2>Your Rating Distribution</h2>
+                                <p>See how you rated your recipes.</p>
+                            </div>
+                            <div className="analytics-total">
+                                <strong>{reviews.length}</strong>
+                                <span>Total Reviews</span>
+                            </div>
+                        </div>
+
+                        <div className="rating-distribution">
+                            {ratingDistribution.map(item => (
+                                <div className="rating-bar-row" key={item.star}>
+                                    <span className="rating-bar-label">
+                                        {item.star} <span aria-hidden="true">★</span>
+                                    </span>
+                                    <div className="rating-bar-track">
+                                        <div
+                                            className="rating-bar-fill"
+                                            style={{ width: `${item.percentage}%` }}
+                                        />
+                                    </div>
+                                    <strong>{item.count}</strong>
+                                    <span className="rating-percentage">
+                                        {item.percentage}%
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </article>
+
+                    <article className="review-analytics-panel">
+                        <div className="analytics-panel-heading">
+                            <div>
+                                <span className="reviews-section-label">COMMUNITY FEEDBACK</span>
+                                <h2>Your Review Highlights</h2>
+                                <p>A quick look at your feedback activity.</p>
+                            </div>
+                            <div className="analytics-total">
+                                <strong>{averageRating}</strong>
+                                <span>Average Rating</span>
+                            </div>
+                        </div>
+
+                        <div className="review-highlight-list">
+                            <div className="review-highlight-item">
+                                <span className="highlight-icon" aria-hidden="true">🏆</span>
+                                <strong>{topRated}</strong>
+                                <h3>Top Rated Reviews</h3>
+                                <p>Recipes you rated five stars</p>
+                            </div>
+                            <div className="review-highlight-item">
+                                <span className="highlight-icon" aria-hidden="true">♥</span>
+                                <strong>{positiveReviews}</strong>
+                                <h3>Positive Experiences</h3>
+                                <p>Recipes rated four stars or more</p>
+                            </div>
+                            <div className="review-highlight-item">
+                                <span className="highlight-icon" aria-hidden="true">✎</span>
+                                <strong>{editedReviews}</strong>
+                                <h3>Updated Feedback</h3>
+                                <p>Reviews you have edited</p>
+                            </div>
+                        </div>
+                    </article>
                 </div>
             </section>
 
-            <section className="reviews-filter-section">
-                <div className="reviews-filter-heading">
+            {/* REVIEW COLLECTION */}
+            <section className="reviews-collection">
+                <div className="reviews-collection-heading">
                     <div>
-                        <span className="reviews-section-label">
-                            FILTER YOUR FEEDBACK
-                        </span>
-
-                        <h2>My Recipe Reviews</h2>
+                        <span className="reviews-section-label">YOUR COLLECTION</span>
+                        <h2>All Your Reviews</h2>
+                        <p>Manage your ratings and thoughts about the recipes you have tried.</p>
                     </div>
-
-                    <span className="review-count">
-                        {filteredReviews.length} Showing
-                    </span>
+                    <div className="collection-count">
+                        <strong>{filteredReviews.length}</strong>
+                        <span>Showing Reviews</span>
+                    </div>
                 </div>
 
+                {/* FILTERS */}
                 <div className="reviews-filter-tabs">
                     {filterOptions.map(option => (
                         <button
                             type="button"
                             key={option.value}
-                            className={`review-filter-btn ${
-                                filter === option.value ? 'active' : ''
-                            }`}
+                            className={`review-filter-btn ${filter === option.value ? 'active' : ''}`}
                             onClick={() => setFilter(option.value)}
                         >
+                            <span aria-hidden="true">
+                                {option.value === 'All' ? '▦' : '★'}
+                            </span>
                             {option.label}
                         </button>
                     ))}
                 </div>
-            </section>
 
-            {editingReview && (
-                <form
-                    className="edit-review-form"
-                    onSubmit={saveReview}
-                >
-                    <div className="edit-review-heading">
-                        <div>
-                            <span className="reviews-section-label">
-                                UPDATE YOUR EXPERIENCE
-                            </span>
-
-                            <h2>Edit Your Review</h2>
-
-                            <p>
-                                Update your rating and share your thoughts.
-                            </p>
-                        </div>
-
-                        <button
-                            type="button"
-                            className="close-edit-btn"
-                            onClick={() => setEditingReview(null)}
-                            aria-label="Close edit form"
-                        >
-                            Close
-                        </button>
-                    </div>
-
-                    <div className="edit-review-fields">
-                        <div className="edit-review-field">
-                            <label htmlFor="edit-recipe-name">
-                                Recipe Name
-                            </label>
-
-                            <input
-                                id="edit-recipe-name"
-                                type="text"
-                                value={editingReview.recipeName || ''}
-                                disabled
-                            />
-                        </div>
-
-                        <div className="edit-review-field">
-                            <label htmlFor="edit-review-rating">
-                                Rating
-                            </label>
-
-                            <select
-                                id="edit-review-rating"
-                                name="rating"
-                                value={editingReview.rating || 5}
-                                onChange={handleChange}
+                {/* EDIT REVIEW FORM */}
+                {editingReview && (
+                    <form className="edit-review-form" onSubmit={saveReview}>
+                        <div className="edit-review-heading">
+                            <div>
+                                <span className="reviews-section-label">UPDATE YOUR EXPERIENCE</span>
+                                <h2>Edit Your Review</h2>
+                                <p>Update your rating and share your thoughts.</p>
+                            </div>
+                            <button
+                                type="button"
+                                className="close-edit-btn"
+                                onClick={() => setEditingReview(null)}
                             >
-                                <option value="5">5 Stars</option>
-                                <option value="4">4 Stars</option>
-                                <option value="3">3 Stars</option>
-                                <option value="2">2 Stars</option>
-                                <option value="1">1 Star</option>
-                            </select>
+                                ✕ Close
+                            </button>
                         </div>
 
-                        <div className="edit-review-field edit-review-full">
-                            <label htmlFor="edit-review-comment">
-                                Your Review
-                            </label>
-
-                            <textarea
-                                id="edit-review-comment"
-                                name="comment"
-                                value={editingReview.comment || ''}
-                                onChange={handleChange}
-                                rows="5"
-                                placeholder="Write your review..."
-                            />
+                        <div className="edit-review-fields">
+                            <div className="edit-review-field">
+                                <label htmlFor="edit-recipe-name">Recipe Name</label>
+                                <input
+                                    id="edit-recipe-name"
+                                    value={editingReview.recipeName || ''}
+                                    disabled
+                                />
+                            </div>
+                            <div className="edit-review-field">
+                                <label htmlFor="edit-review-rating">Rating</label>
+                                <select
+                                    id="edit-review-rating"
+                                    name="rating"
+                                    value={editingReview.rating || 5}
+                                    onChange={handleChange}
+                                >
+                                    {[5, 4, 3, 2, 1].map(n => (
+                                        <option value={n} key={n}>{n} Stars</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="edit-review-field edit-review-full">
+                                <label htmlFor="edit-review-comment">Your Review</label>
+                                <textarea
+                                    id="edit-review-comment"
+                                    name="comment"
+                                    value={editingReview.comment || ''}
+                                    onChange={handleChange}
+                                    rows="5"
+                                    placeholder="Write your review..."
+                                />
+                            </div>
                         </div>
-                    </div>
 
-                    <div className="review-form-actions">
-                        <button
-                            type="submit"
-                            className="review-save-btn"
-                            disabled={saving}
-                        >
-                            {saving ? 'Saving...' : 'Save Changes'}
-                        </button>
+                        <div className="review-form-actions">
+                            <button type="submit" className="review-save-btn" disabled={saving}>
+                                {saving ? 'Saving...' : 'Save Changes'}
+                            </button>
+                            <button
+                                type="button"
+                                className="review-cancel-btn"
+                                onClick={() => setEditingReview(null)}
+                                disabled={saving}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                )}
 
-                        <button
-                            type="button"
-                            className="review-cancel-btn"
-                            onClick={() => setEditingReview(null)}
-                            disabled={saving}
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                </form>
-            )}
-
-            <section className="my-reviews-list">
-                <div className="reviews-list-heading">
-                    <span className="reviews-section-label">
-                        YOUR FEEDBACK
-                    </span>
-
-                    <h2>All Your Reviews</h2>
-
-                    <p>
-                        Your ratings and thoughts about the recipes you have tried.
-                    </p>
-                </div>
-
+                {/* REVIEW CARDS */}
                 {filteredReviews.length === 0 ? (
                     <div className="no-reviews">
                         <div className="empty-review-line" />
-
-                        <h2>
-                            {reviews.length === 0
-                                ? 'No Reviews Yet'
-                                : 'No Reviews Found'}
-                        </h2>
-
+                        <h2>{reviews.length === 0 ? 'No Reviews Yet' : 'No Reviews Found'}</h2>
                         <p>
                             {reviews.length === 0
                                 ? 'Start reviewing your favourite recipes and share your thoughts.'
                                 : 'No reviews are available for this rating.'}
                         </p>
-
                         {reviews.length > 0 && (
-                            <button
-                                type="button"
-                                onClick={() => setFilter('All')}
-                            >
+                            <button type="button" onClick={() => setFilter('All')}>
                                 Show All Reviews
                             </button>
                         )}
@@ -661,18 +702,11 @@ function MyReviews() {
                 ) : (
                     <div className="reviews-card-grid">
                         {filteredReviews.map((review, index) => {
-                            const safeRating = Math.min(
-                                5,
-                                Math.max(0, Number(review.rating) || 0)
-                            );
-
+                            const rating = Math.min(5, Math.max(0, Number(review.rating) || 0));
                             const image = getReviewImage(review);
 
                             return (
-                                <article
-                                    className="my-review-card"
-                                    key={review.id}
-                                >
+                                <article className="my-review-card" key={review.id}>
                                     <div className="review-recipe-image">
                                         {image ? (
                                             <img
@@ -687,38 +721,28 @@ function MyReviews() {
                                                 Recipe Image
                                             </div>
                                         )}
-
-                                        <span className="review-image-label">
-                                            RECIPE REVIEW
-                                        </span>
+                                        <span className="review-image-label">RECIPE REVIEW</span>
                                     </div>
 
                                     <div className="review-card-content">
                                         <div className="review-card-top">
-                                            <span className="review-category">
-                                                RECIPE REVIEW
-                                            </span>
-
+                                            <span className="review-category">RECIPE REVIEW</span>
                                             <span className="review-number">
-                                                REVIEW {index + 1}
+                                                REVIEW {String(index + 1).padStart(2, '0')}
                                             </span>
                                         </div>
 
-                                        <h3>
-                                            {review.recipeName || 'Untitled Recipe'}
-                                        </h3>
+                                        <h3>{review.recipeName || 'Untitled Recipe'}</h3>
 
                                         <div className="review-rating-row">
                                             <span
                                                 className="review-stars"
-                                                aria-label={`${safeRating} out of 5 stars`}
+                                                aria-label={`${rating} out of 5 stars`}
                                             >
-                                                {'★'.repeat(safeRating)}
-                                                {'☆'.repeat(5 - safeRating)}
+                                                {'★'.repeat(rating)}{'☆'.repeat(5 - rating)}
                                             </span>
-
                                             <span className="rating-number">
-                                                {safeRating.toFixed(1)} / 5
+                                                {rating.toFixed(1)} / 5
                                             </span>
                                         </div>
 
@@ -726,26 +750,27 @@ function MyReviews() {
                                             {review.comment || 'No comment added.'}
                                         </p>
 
-                                        <div className="review-date">
-                                            Reviewed on: {getReviewDate(review)}
-                                        </div>
-
-                                        <div className="my-review-actions">
-                                            <button
-                                                type="button"
-                                                className="edit-review-btn"
-                                                onClick={() => editReview(review)}
-                                            >
-                                                Edit Review
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="delete-review-btn"
-                                                onClick={() => deleteReview(review.id)}
-                                            >
-                                                Delete Review
-                                            </button>
+                                        <div className="review-card-bottom">
+                                            <div className="review-date">
+                                                <span aria-hidden="true">▦</span>
+                                                Reviewed on: {getReviewDate(review)}
+                                            </div>
+                                            <div className="my-review-actions">
+                                                <button
+                                                    type="button"
+                                                    className="edit-review-btn"
+                                                    onClick={() => editReview(review)}
+                                                >
+                                                    <span aria-hidden="true">✎</span> Edit Review
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="delete-review-btn"
+                                                    onClick={() => deleteReview(review.id)}
+                                                >
+                                                    <span aria-hidden="true">♜</span> Delete Review
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </article>
@@ -755,16 +780,17 @@ function MyReviews() {
                 )}
             </section>
 
-            {reviews.length > 0 && (
-                <div className="reviews-bottom-message">
+            {/* FEEDBACK BANNER */}
+            <section className="reviews-bottom-message">
+                <div className="footer-decoration" aria-hidden="true">♡</div>
+                <div>
                     <h3>Your Feedback Makes a Difference</h3>
-
                     <p>
-                        Keep cooking, keep reviewing! Your feedback
-                        helps others discover great recipes.
+                        Keep cooking, keep reviewing! Your feedback helps others
+                        discover great recipes.
                     </p>
                 </div>
-            )}
+            </section>
         </main>
     );
 }

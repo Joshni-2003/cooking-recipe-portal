@@ -1,20 +1,27 @@
-/* =====================================
-   RECIPE PORTAL - PROFILE PAGE
-===================================== */
+
+/* ==========================================
+   RECIPE PORTAL - PREMIUM MY PROFILE
+   Cream | Orange | Chocolate Brown
+   Elegant Food Dashboard Design
+========================================== */
 
 .profile-page {
-    --orange: #f47721;
-    --orange-dark: #d95008;
-    --brown: #49210f;
-    --cream: #fff7ef;
-    --muted: #826b5d;
+    --profile-orange: #ff790d;
+    --profile-orange-dark: #d95008;
+    --profile-orange-light: #fff0df;
+    --profile-cream: #fff7ee;
+    --profile-brown: #49210f;
+    --profile-text: #654331;
+    --profile-muted: #856e5e;
+    --profile-border: #ffdfc5;
 
     min-height: 100vh;
-    padding: 0 4% 35px;
+    padding: 0 30px 35px;
     background:
-        radial-gradient(circle at 10% 20%, #fff0df, transparent 35%),
+        radial-gradient(circle at 10% 30%, #ffeddb, transparent 35%),
+        radial-gradient(circle at 90% 80%, #fff0df, transparent 30%),
         #fff8f1;
-    color: var(--brown);
+    color: var(--profile-brown);
     font-family: 'Poppins', 'Segoe UI', sans-serif;
     overflow: hidden;
 }
@@ -23,25 +30,65 @@
     box-sizing: border-box;
 }
 
-/* =====================================
+.profile-page button,
+.profile-page input,
+.profile-page textarea {
+    font-family: inherit;
+}
+
+/* ==========================================
+   LOADING SCREEN
+========================================== */
+
+.profile-loading {
+    min-height: 65vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    color: var(--profile-brown);
+}
+
+.profile-loading p {
+    font-family: Georgia, serif;
+    font-size: 18px;
+}
+
+.profile-loader {
+    width: 43px;
+    height: 43px;
+    border: 4px solid #ffe2cb;
+    border-top-color: var(--profile-orange);
+    border-radius: 50%;
+    animation: profileSpin 0.8s linear infinite;
+}
+
+@keyframes profileSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ==========================================
    HERO BANNER
-===================================== */
+========================================== */
 
 .profile-hero {
-    height: 290px;
-    width: calc(100% + 8.4%);
-    margin-left: -4.2%;
     position: relative;
+    width: calc(100% + 60px);
+    height: 235px;
+    margin-left: -30px;
     overflow: hidden;
-    border-radius: 0 0 48% 8%;
+    border-radius: 0 0 48% 7%;
 }
 
 .profile-hero-image {
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: center 55%;
     display: block;
+    object-fit: cover;
+    object-position: center 53%;
 }
 
 .profile-hero-overlay {
@@ -49,83 +96,92 @@
     inset: 0;
     background: linear-gradient(
         90deg,
-        rgba(49, 24, 8, 0.45),
-        rgba(49, 24, 8, 0.05) 70%
+        rgba(54, 24, 7, 0.58),
+        rgba(54, 24, 7, 0.17) 65%,
+        rgba(54, 24, 7, 0.03)
     );
 }
 
 .profile-hero-content {
     position: absolute;
-    top: 42px;
-    left: 17%;
+    top: 32px;
+    left: 7%;
     display: flex;
     flex-direction: column;
     color: white;
     font-family: 'Brush Script MT', 'Segoe Script', cursive;
-    font-size: clamp(35px, 4vw, 55px);
+    font-size: clamp(38px, 4vw, 62px);
     font-style: italic;
-    line-height: 1.1;
-    transform: rotate(-5deg);
-    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+    line-height: 1.08;
+    transform: rotate(-6deg);
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
 }
 
 .profile-hero-content span:nth-child(2) {
     margin-left: 35px;
 }
 
-.hero-underline {
-    width: 180px;
-    height: 18px;
-    margin: 8px 0 0 90px;
+.profile-hero-underline {
+    width: 175px;
+    height: 16px;
+    margin: 8px 0 0 95px;
     border-bottom: 3px solid white;
     border-radius: 50%;
     transform: rotate(-7deg);
 }
 
-/* =====================================
+/* ==========================================
    PROFILE MAIN CARD
-===================================== */
+========================================== */
 
 .profile-main-card {
-    width: min(850px, 90%);
-    min-height: 145px;
-    margin: -105px auto 30px;
-    padding: 20px 30px 20px 28px;
     position: relative;
     z-index: 2;
 
+    width: min(980px, 95%);
+    min-height: 175px;
+    margin: -85px auto 24px;
+    padding: 22px 34px;
+
     display: flex;
     align-items: center;
-    gap: 25px;
+    gap: 27px;
 
     background: rgba(255, 250, 245, 0.97);
-    border: 1px solid #ffe0c6;
-    border-radius: 35px;
-    box-shadow: 0 12px 35px rgba(117, 61, 24, 0.13);
+    border: 1px solid var(--profile-border);
+    border-radius: 36px;
+    box-shadow: 0 14px 35px rgba(117, 61, 24, 0.13);
 }
 
 .profile-avatar-wrapper {
     flex-shrink: 0;
+    position: relative;
 }
 
 .profile-avatar {
-    width: 125px;
-    height: 125px;
+    width: 145px;
+    height: 145px;
     display: block;
     object-fit: cover;
     border-radius: 50%;
-    border: 5px solid white;
-    box-shadow: 0 0 0 3px #ffe4d0;
+    border: 6px solid white;
+    box-shadow:
+        0 0 0 3px #ffd6b5,
+        0 5px 18px rgba(115, 54, 16, 0.12);
 }
 
 .profile-avatar-placeholder {
     display: flex;
-    justify-content: center;
     align-items: center;
-    background: linear-gradient(135deg, #ff8a32, #ed5707);
+    justify-content: center;
+    background: linear-gradient(
+        135deg,
+        #ff912f,
+        #ef5a06
+    );
     color: white;
     font-family: Georgia, serif;
-    font-size: 62px;
+    font-size: 76px;
     font-weight: bold;
 }
 
@@ -135,56 +191,79 @@
 }
 
 .profile-main-info h1 {
-    margin: 0 0 5px;
-    color: var(--brown);
+    margin: 0 0 9px;
+    color: var(--profile-brown);
     font-family: Georgia, serif;
-    font-size: 36px;
+    font-size: 39px;
     font-weight: 800;
 }
 
 .profile-contact-info {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 18px;
-    color: #624331;
+    gap: 9px 19px;
+    color: #654331;
     font-size: 14px;
 }
 
+.profile-contact-info span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    overflow-wrap: anywhere;
+}
+
+.profile-contact-info svg {
+    flex-shrink: 0;
+    color: var(--profile-orange-dark);
+}
+
 .profile-main-info > p {
-    margin: 12px 0 0;
-    color: #6d3921;
+    margin: 13px 0 0;
+    color: #71391e;
     font-family: Georgia, serif;
-    font-size: 16px;
+    font-size: 17px;
     font-style: italic;
     line-height: 1.5;
 }
 
 .profile-edit-button {
     flex-shrink: 0;
-    padding: 13px 22px;
+    min-height: 52px;
+    padding: 13px 25px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
     border: none;
     border-radius: 30px;
-    background: linear-gradient(110deg, #ff841f, #ec5707);
+    background: linear-gradient(
+        110deg,
+        #ff891f,
+        #ed5707
+    );
     color: white;
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 5px 14px rgba(228, 93, 17, 0.22);
+    box-shadow: 0 7px 17px rgba(228, 93, 17, 0.22);
     transition: 0.25s ease;
 }
 
 .profile-edit-button:hover {
     transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(228, 93, 17, 0.3);
+    box-shadow: 0 10px 22px rgba(228, 93, 17, 0.3);
 }
 
-/* =====================================
-   MESSAGES
-===================================== */
+/* ==========================================
+   SUCCESS / ERROR MESSAGES
+========================================== */
 
 .profile-message {
-    max-width: 850px;
-    margin: 0 auto 22px;
+    max-width: 1300px;
+    margin: 0 auto 20px;
     padding: 13px 18px;
     border-radius: 12px;
     text-align: center;
@@ -203,49 +282,100 @@
     border: 1px solid #f2c7c1;
 }
 
-/* =====================================
-   STATISTICS
-===================================== */
+/* ==========================================
+   STATISTICS CARDS
+========================================== */
 
 .profile-stats {
-    max-width: 1300px;
-    margin: 0 auto 35px;
+    width: min(1460px, 100%);
+    margin: 0 auto 26px;
+
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+    gap: 18px;
 }
 
 .profile-stat-card {
-    min-height: 135px;
-    padding: 18px 12px;
+    position: relative;
+    min-width: 0;
+    min-height: 122px;
+    padding: 16px 15px;
+
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
 
     text-align: center;
-    background: rgba(255, 255, 255, 0.8);
-    border: 1px solid #ffe1ca;
-    border-radius: 21px;
-    box-shadow: 0 6px 20px rgba(120, 66, 28, 0.06);
-    transition: 0.25s ease;
+    background: linear-gradient(
+        145deg,
+        #ffffff,
+        #fffaf5
+    );
+    border: 1px solid var(--profile-border);
+    border-radius: 25px;
+    box-shadow: 0 8px 22px rgba(120, 66, 28, 0.08);
+    transition: 0.3s ease;
+    overflow: hidden;
+}
+
+.profile-stat-card::after {
+    content: '';
+    position: absolute;
+    width: 100px;
+    height: 45px;
+    right: -15px;
+    bottom: -25px;
+    background: #fff0df;
+    border-radius: 50%;
+    transform: rotate(-20deg);
+    pointer-events: none;
 }
 
 .profile-stat-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(120, 66, 28, 0.12);
+    box-shadow: 0 12px 25px rgba(120, 66, 28, 0.13);
 }
 
 .profile-stat-icon {
-    margin-bottom: 5px;
-    font-size: 32px;
+    width: 67px;
+    height: 67px;
+    margin-bottom: 8px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+    background: linear-gradient(
+        145deg,
+        #fff0dc,
+        #ffdbb2
+    );
+    color: var(--profile-orange-dark);
+}
+
+.profile-stat-icon svg {
+    width: 34px;
+    height: 34px;
+    stroke-width: 1.9;
+}
+
+.profile-heart-icon {
+    color: #e94f40;
+}
+
+.profile-heart-icon svg {
+    fill: rgba(235, 76, 64, 0.12);
 }
 
 .profile-stat-card h2 {
     margin: 0;
-    color: var(--brown);
+    color: var(--profile-brown);
     font-family: Georgia, serif;
     font-size: 29px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
 }
 
 .profile-stat-card p {
@@ -258,63 +388,101 @@
 .profile-stat-card .profile-stat-location {
     max-width: 100%;
     font-size: 19px;
-    overflow-wrap: anywhere;
 }
 
-/* =====================================
-   CONTENT GRID
-===================================== */
+/* ==========================================
+   MAIN CONTENT GRID
+========================================== */
 
 .profile-content-grid {
-    max-width: 1400px;
+    width: min(1500px, 100%);
     margin: 0 auto;
+
     display: grid;
-    grid-template-columns: 0.85fr 1.65fr;
-    gap: 20px;
+    grid-template-columns: 0.78fr 1.62fr;
+    gap: 18px;
     align-items: stretch;
 }
 
-/* ABOUT CARD */
+/* ==========================================
+   ABOUT ME CARD
+========================================== */
 
 .profile-about-card,
 .profile-favorites-card {
+    position: relative;
     min-width: 0;
-    padding: 23px;
-    background: rgba(255, 255, 255, 0.8);
-    border: 1px solid #ffe1ca;
-    border-radius: 22px;
-    box-shadow: 0 7px 22px rgba(120, 66, 28, 0.06);
+    padding: 25px 27px;
+
+    background: linear-gradient(
+        145deg,
+        #ffffff,
+        #fffaf5
+    );
+    border: 1px solid var(--profile-border);
+    border-radius: 27px;
+    box-shadow: 0 8px 24px rgba(120, 66, 28, 0.07);
+}
+
+.profile-about-card {
+    overflow: hidden;
+}
+
+.profile-about-card::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    bottom: -8px;
+    width: 100px;
+    height: 100px;
+    opacity: 0.11;
+    background: radial-gradient(
+        ellipse,
+        #f47721 0%,
+        transparent 70%
+    );
+    border-radius: 50%;
+    pointer-events: none;
 }
 
 .profile-section-heading {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 13px;
 }
 
-.profile-section-heading > span {
-    font-size: 27px;
+.profile-heading-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--profile-orange-dark);
+    background: #fff0df;
+    border-radius: 50%;
 }
 
 .profile-section-heading h2 {
     margin: 0;
-    color: var(--brown);
+    color: var(--profile-brown);
     font-family: Georgia, serif;
-    font-size: 22px;
+    font-size: 24px;
+    font-weight: 800;
 }
 
 .profile-about-bio {
-    margin: 20px 0;
+    min-height: 38px;
+    margin: 17px 0;
     color: #65402c;
     font-family: Georgia, serif;
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.7;
 }
 
 .profile-about-divider {
     width: 100%;
     height: 1px;
-    margin: 17px 0;
+    margin: 16px 0;
     background: #f2dfce;
 }
 
@@ -322,118 +490,171 @@
     display: flex;
     align-items: center;
     gap: 13px;
-    margin: 16px 0;
+    margin: 17px 0;
 }
 
 .about-detail-icon {
-    width: 30px;
+    width: 43px;
+    height: 43px;
     flex-shrink: 0;
-    color: var(--orange);
-    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--profile-orange-dark);
+    background: #fff0df;
+    border-radius: 50%;
 }
 
 .profile-about-detail strong {
-    color: var(--brown);
+    color: var(--profile-brown);
     font-family: Georgia, serif;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .profile-about-detail p {
-    margin: 4px 0 0;
+    margin: 5px 0 0;
     color: #755442;
     font-size: 14px;
     overflow-wrap: anywhere;
 }
 
+/* ==========================================
+   COOKING INTERESTS
+========================================== */
+
 .profile-interests h3 {
     margin: 0 0 14px;
-    color: var(--brown);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--profile-brown);
     font-family: Georgia, serif;
-    font-size: 17px;
+    font-size: 18px;
+}
+
+.profile-interests h3 svg {
+    color: var(--profile-orange);
 }
 
 .interest-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 9px;
 }
 
 .interest-tags span {
-    padding: 8px 12px;
+    padding: 8px 13px;
     background: #fff0e4;
     border: 1px solid #ffddc3;
     border-radius: 25px;
     color: #704128;
     font-family: Georgia, serif;
     font-size: 12px;
+    transition: 0.2s ease;
 }
 
-/* =====================================
-   FAVORITE RECIPE GALLERY
-===================================== */
+.interest-tags span:hover {
+    background: #ffe2cb;
+    transform: translateY(-2px);
+}
+
+/* ==========================================
+   FAVORITE RECIPES CARD
+========================================== */
+
+.profile-favorites-card {
+    padding: 25px 25px;
+}
 
 .profile-favorites-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
+}
+
+.profile-heading-star {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ed9400;
+    background: #fff2df;
+    border-radius: 50%;
 }
 
 .profile-view-all {
     flex-shrink: 0;
-    color: var(--orange-dark);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--profile-orange-dark);
     font-family: Georgia, serif;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     text-decoration: none;
+    transition: 0.2s ease;
 }
 
 .profile-view-all:hover {
-    color: var(--brown);
-    text-decoration: underline;
+    color: var(--profile-brown);
+    gap: 10px;
 }
+
+/* ==========================================
+   RECIPE GALLERY
+========================================== */
 
 .profile-recipe-gallery {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 13px;
+    gap: 14px;
 }
 
 .profile-recipe-card {
     min-width: 0;
     overflow: hidden;
     display: block;
-    color: var(--brown);
+
+    color: var(--profile-brown);
     background: #fffaf6;
     border: 1px solid #f4e6db;
-    border-radius: 13px;
+    border-radius: 17px;
     text-decoration: none;
     transition: 0.25s ease;
 }
 
 .profile-recipe-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 9px 18px rgba(94, 48, 19, 0.13);
+    box-shadow: 0 10px 22px rgba(94, 48, 19, 0.14);
+}
+
+.profile-recipe-image-wrapper {
+    width: 100%;
+    height: 195px;
+    overflow: hidden;
 }
 
 .profile-recipe-card img {
     width: 100%;
-    height: 145px;
+    height: 100%;
     display: block;
     object-fit: cover;
     transition: transform 0.4s ease;
 }
 
 .profile-recipe-card:hover img {
-    transform: scale(1.05);
+    transform: scale(1.07);
 }
 
 .profile-recipe-info {
-    padding: 10px;
+    padding: 11px;
 }
 
 .profile-recipe-info h3 {
+    min-height: 36px;
     margin: 0 0 7px;
     color: #482514;
     font-family: Georgia, serif;
@@ -444,78 +665,97 @@
 .profile-recipe-rating {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     color: #72523e;
     font-size: 12px;
 }
 
-.profile-recipe-rating > span:first-child {
+.profile-recipe-rating svg:first-child {
     color: #f5a000;
+    fill: #f5a000;
 }
 
-.recipe-heart {
+.profile-recipe-rating svg:last-child {
     margin-left: auto;
-    color: var(--orange);
-    font-size: 21px;
+    color: var(--profile-orange-dark);
 }
 
-/* =====================================
-   QUOTE BANNER
-===================================== */
+/* ==========================================
+   BOTTOM QUOTE BANNER
+========================================== */
 
 .profile-quote {
-    max-width: 1400px;
-    min-height: 65px;
+    width: min(1500px, 100%);
+    min-height: 75px;
     margin: 25px auto 0;
-    padding: 12px 25px;
+    padding: 13px 30px;
 
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 30px;
+    gap: 25px;
 
-    background: linear-gradient(100deg, #ffe0c7, #fff0e3, #ffdfc5);
+    background: linear-gradient(
+        100deg,
+        #ffe3cd,
+        #fff0e3,
+        #ffdfc5
+    );
+
     border: 1px solid white;
-    border-radius: 50px;
+    border-radius: 28px;
 }
 
-.profile-quote span {
-    color: var(--orange-dark);
-    font-size: 28px;
+.profile-quote-icon,
+.profile-quote-heart {
+    flex-shrink: 0;
+    display: flex;
+    color: var(--profile-orange-dark);
+}
+
+.profile-quote-line {
+    flex: 1;
+    max-width: 240px;
+    height: 1px;
+    background: #f3a16c;
 }
 
 .profile-quote p {
     margin: 0;
     color: #743517;
     font-family: Georgia, serif;
-    font-size: 20px;
+    font-size: 22px;
     font-style: italic;
+    font-weight: 600;
     text-align: center;
 }
 
-/* =====================================
+/* ==========================================
    EDIT PROFILE MODAL
-===================================== */
+========================================== */
 
 .profile-modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 1000;
     padding: 20px;
+
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(39, 22, 12, 0.58);
+
+    background: rgba(39, 22, 12, 0.62);
     backdrop-filter: blur(5px);
     overflow-y: auto;
 }
 
 .profile-edit-modal {
     width: 100%;
-    max-width: 550px;
+    max-width: 540px;
     max-height: 90vh;
     overflow-y: auto;
-    padding: 28px;
+    padding: 27px;
+
     background: #fffaf5;
     border: 1px solid #ffe0c6;
     border-radius: 23px;
@@ -531,32 +771,38 @@
 }
 
 .profile-modal-heading h2 {
-    margin: 0 0 5px;
-    color: var(--brown);
+    margin: 8px 0 5px;
+    color: var(--profile-brown);
     font-family: Georgia, serif;
     font-size: 25px;
 }
 
 .profile-modal-heading p {
     margin: 0;
-    color: var(--muted);
+    color: var(--profile-muted);
     font-size: 13px;
 }
 
-.profile-modal-heading > div > span {
-    font-size: 24px;
+.profile-modal-icon {
+    display: flex;
+    color: var(--profile-orange);
 }
 
 .profile-modal-close {
-    width: 35px;
-    height: 35px;
+    width: 36px;
+    height: 36px;
     flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
     border: none;
     border-radius: 50%;
     background: #ffeadb;
-    color: var(--brown);
-    font-size: 25px;
+    color: var(--profile-brown);
     cursor: pointer;
+    transition: 0.2s ease;
 }
 
 .profile-modal-close:hover {
@@ -571,7 +817,7 @@
 
 .profile-form label {
     margin-top: 7px;
-    color: var(--brown);
+    color: var(--profile-brown);
     font-size: 13px;
     font-weight: 700;
 }
@@ -580,11 +826,11 @@
 .profile-form textarea {
     width: 100%;
     padding: 12px 14px;
+
     border: 1px solid #ead9ca;
     border-radius: 11px;
     background: white;
-    color: var(--brown);
-    font: inherit;
+    color: var(--profile-brown);
     font-size: 14px;
     outline: none;
     transition: 0.2s ease;
@@ -596,7 +842,7 @@
 
 .profile-form input:focus,
 .profile-form textarea:focus {
-    border-color: var(--orange);
+    border-color: var(--profile-orange);
     box-shadow: 0 0 0 3px rgba(244, 119, 33, 0.12);
 }
 
@@ -622,12 +868,22 @@
     transition: 0.2s ease;
 }
 
+.profile-form-actions button:disabled,
+.profile-modal-close:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .profile-save-button {
-    background: linear-gradient(110deg, #ff841f, #ec5707);
+    background: linear-gradient(
+        110deg,
+        #ff841f,
+        #ec5707
+    );
     color: white;
 }
 
-.profile-save-button:hover {
+.profile-save-button:hover:not(:disabled) {
     background: #d94e06;
 }
 
@@ -636,72 +892,107 @@
     color: #634a39;
 }
 
-.profile-cancel-button:hover {
+.profile-cancel-button:hover:not(:disabled) {
     background: #e8d9cc;
 }
 
-/* =====================================
-   TABLET RESPONSIVE
-===================================== */
+/* ==========================================
+   LARGE DESKTOP
+========================================== */
+
+@media (min-width: 1500px) {
+    .profile-hero {
+        height: 260px;
+    }
+
+    .profile-main-card {
+        width: 980px;
+        margin-top: -85px;
+    }
+
+    .profile-recipe-image-wrapper {
+        height: 195px;
+    }
+}
+
+/* ==========================================
+   TABLET
+========================================== */
 
 @media (max-width: 1050px) {
     .profile-page {
-        padding-left: 3%;
-        padding-right: 3%;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .profile-hero {
+        width: calc(100% + 40px);
+        margin-left: -20px;
     }
 
     .profile-content-grid {
         grid-template-columns: 1fr;
     }
 
-    .profile-recipe-card img {
-        height: 180px;
+    .profile-main-card {
+        width: min(850px, 96%);
+    }
+
+    .profile-recipe-image-wrapper {
+        height: 190px;
     }
 
     .profile-hero-content {
-        left: 10%;
+        left: 8%;
     }
 }
 
-/* =====================================
-   MOBILE RESPONSIVE
-===================================== */
+/* ==========================================
+   MOBILE
+========================================== */
 
 @media (max-width: 700px) {
     .profile-page {
-        padding: 0 15px 25px;
+        padding: 0 15px 22px;
     }
 
     .profile-hero {
         width: calc(100% + 30px);
-        height: 220px;
+        height: 205px;
         margin-left: -15px;
         border-radius: 0 0 35% 5%;
     }
 
     .profile-hero-content {
-        top: 35px;
+        top: 30px;
         left: 8%;
-        font-size: 36px;
+        font-size: 37px;
+    }
+
+    .profile-hero-underline {
+        width: 130px;
+        margin-left: 55px;
     }
 
     .profile-main-card {
-        width: 95%;
-        margin-top: -65px;
+        width: 96%;
+        margin-top: -55px;
         padding: 22px 17px;
+
         flex-direction: column;
         text-align: center;
         gap: 12px;
+
         border-radius: 25px;
     }
 
     .profile-avatar {
-        width: 105px;
-        height: 105px;
+        width: 110px;
+        height: 110px;
     }
 
     .profile-avatar-placeholder {
-        font-size: 50px;
+        font-size: 57px;
     }
 
     .profile-main-info h1 {
@@ -725,12 +1016,22 @@
     .profile-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
     }
 
     .profile-stat-card {
-        min-height: 120px;
+        min-height: 125px;
         padding: 13px 8px;
+    }
+
+    .profile-stat-icon {
+        width: 53px;
+        height: 53px;
+    }
+
+    .profile-stat-icon svg {
+        width: 28px;
+        height: 28px;
     }
 
     .profile-stat-card h2 {
@@ -752,38 +1053,47 @@
 
     .profile-recipe-gallery {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
     }
 
-    .profile-recipe-card img {
-        height: 135px;
+    .profile-recipe-image-wrapper {
+        height: 155px;
     }
 
     .profile-quote {
         gap: 12px;
         padding: 13px;
+        border-radius: 20px;
     }
 
     .profile-quote p {
         font-size: 15px;
     }
 
-    .profile-quote span {
-        font-size: 21px;
+    .profile-quote-icon svg,
+    .profile-quote-heart svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .profile-quote-line {
+        display: none;
     }
 }
 
-/* =====================================
+/* ==========================================
    SMALL MOBILE
-===================================== */
+========================================== */
 
 @media (max-width: 380px) {
     .profile-hero-content {
-        font-size: 30px;
+        font-size: 31px;
     }
 
     .profile-contact-info {
         flex-direction: column;
-        gap: 6px;
+        align-items: center;
+        gap: 7px;
     }
 
     .profile-favorites-heading {
@@ -798,8 +1108,8 @@
         font-size: 12px;
     }
 
-    .profile-recipe-card img {
-        height: 115px;
+    .profile-recipe-image-wrapper {
+        height: 120px;
     }
 
     .profile-recipe-info h3 {
@@ -808,5 +1118,9 @@
 
     .profile-form-actions {
         flex-direction: column;
+    }
+
+    .profile-edit-modal {
+        padding: 20px;
     }
 }

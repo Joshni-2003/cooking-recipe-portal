@@ -1,19 +1,26 @@
+
 /* =========================================
-   PREMIUM REVIEW SECTION
-   WARM CREAM + BURNT ORANGE + CHOCOLATE
+   RECIPE PORTAL - PREMIUM REVIEW SECTION
+   Warm Cream | Burnt Orange | Chocolate
 ========================================= */
+
+.review-section,
+.review-section * {
+    box-sizing: border-box;
+}
 
 .review-section {
     width: 100%;
     margin-top: 42px;
-    padding: 32px;
-    box-sizing: border-box;
-    background: #fffaf4;
+    padding: 34px;
     border: 1px solid #f0e3d6;
     border-radius: 20px;
+    background: #fffaf4;
     color: #39251b;
     box-shadow: 0 8px 28px rgba(65, 39, 22, 0.045);
 }
+
+/* MAIN HEADING */
 
 .review-section > h2 {
     margin: 0 0 26px;
@@ -21,7 +28,8 @@
     font-family: Georgia, serif;
     font-size: 29px;
     font-weight: 700;
-    letter-spacing: -0.6px;
+    line-height: 1.3;
+    letter-spacing: -0.5px;
 }
 
 /* RATING SUMMARY */
@@ -29,31 +37,33 @@
 .rating-summary {
     position: relative;
     overflow: hidden;
-    padding: 28px 22px;
+    padding: 30px 22px;
     margin-bottom: 30px;
-    text-align: center;
-    background: linear-gradient(135deg, #fff0df, #fff7ed);
     border: 1px solid #f1d9c6;
     border-radius: 16px;
+    background: linear-gradient(135deg, #fff0df, #fff8ef);
+    text-align: center;
 }
 
 .rating-summary::before {
     content: "";
     position: absolute;
-    top: -55px;
+    top: -65px;
     right: -35px;
-    width: 150px;
-    height: 150px;
-    border: 25px solid rgba(233, 108, 44, 0.06);
+    width: 155px;
+    height: 155px;
+    border: 24px solid rgba(233, 108, 44, 0.06);
     border-radius: 50%;
+    pointer-events: none;
 }
 
 .rating-summary h3 {
     position: relative;
     margin: 0 0 9px;
     color: #e96c2c;
-    font-size: 38px;
-    font-weight: 800;
+    font-family: Georgia, serif;
+    font-size: 40px;
+    font-weight: 700;
     letter-spacing: -1px;
 }
 
@@ -61,18 +71,18 @@
     position: relative;
     margin: 0;
     color: #8b7767;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.6;
 }
 
 /* REVIEW FORM */
 
 .review-form {
     padding: 28px;
-    margin-bottom: 34px;
-    background: #ffffff;
+    margin-bottom: 35px;
     border: 1px solid #eee2d7;
     border-radius: 16px;
+    background: #ffffff;
     box-shadow: 0 5px 20px rgba(65, 39, 22, 0.035);
 }
 
@@ -83,6 +93,7 @@
     font-family: Georgia, serif;
     font-size: 23px;
     font-weight: 700;
+    line-height: 1.4;
 }
 
 .review-form form {
@@ -96,7 +107,7 @@
     display: block;
     margin-top: 5px;
     color: #594638;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
 }
 
@@ -106,16 +117,16 @@
 .report-form select,
 .review-controls select {
     width: 100%;
-    min-height: 45px;
+    min-height: 46px;
     padding: 12px 15px;
-    box-sizing: border-box;
     border: 1px solid #eaded2;
     border-radius: 10px;
     outline: none;
     background: #fffaf5;
     color: #39251b;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.6;
     transition: border-color 0.2s ease, box-shadow 0.2s ease,
         background 0.2s ease;
 }
@@ -133,14 +144,14 @@
 .review-controls select:focus {
     border-color: #e96c2c;
     background: #ffffff;
-    box-shadow: 0 0 0 4px rgba(233, 108, 44, 0.11);
+    box-shadow: 0 0 0 4px rgba(233, 108, 44, 0.10);
 }
 
 .review-form textarea,
 .report-form textarea {
-    min-height: 110px;
+    min-height: 115px;
     resize: vertical;
-    line-height: 1.65;
+    line-height: 1.7;
 }
 
 /* STAR RATING */
@@ -148,11 +159,14 @@
 .rating-stars {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 3px 0 12px;
+    gap: 9px;
+    margin: 4px 0 12px;
 }
 
 .star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 2px;
     border: none;
     background: transparent;
@@ -169,13 +183,7 @@
 
 .star:hover {
     color: #f28a4e;
-    transform: scale(1.16);
-}
-
-.star:focus-visible {
-    outline: 2px solid #e96c2c;
-    outline-offset: 4px;
-    border-radius: 5px;
+    transform: scale(1.13);
 }
 
 /* FORM BUTTONS */
@@ -185,19 +193,22 @@
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 12px;
+    margin-top: 14px;
 }
 
 .review-form-buttons button,
 .report-form-buttons button {
-    min-height: 44px;
-    padding: 12px 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 45px;
+    padding: 11px 23px;
     border: 1px solid #e96c2c;
     border-radius: 10px;
     background: #e96c2c;
     color: #ffffff;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.2s ease,
@@ -206,9 +217,10 @@
 
 .review-form-buttons button:hover,
 .report-form-buttons button:hover {
-    background: #cf5921;
-    box-shadow: 0 5px 13px rgba(207, 89, 33, 0.18);
     transform: translateY(-2px);
+    border-color: #bd460c;
+    background: #bd460c;
+    box-shadow: 0 5px 13px rgba(189, 70, 12, 0.17);
 }
 
 .review-form-buttons button:disabled {
@@ -229,6 +241,7 @@
 .report-form-buttons .cancel-report-btn:hover {
     border-color: #dfcbb9;
     background: #eddfd1;
+    color: #39251b;
     box-shadow: none;
 }
 
@@ -241,15 +254,15 @@
     border-radius: 10px;
     background: #fff3e6;
     color: #a65328;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.7;
 }
 
-/* DISABLED MESSAGE */
+/* REVIEWS DISABLED */
 
 .submission-disabled-message {
-    padding: 24px;
-    margin-bottom: 28px;
+    padding: 25px;
+    margin-bottom: 30px;
     border: 1px solid #f1d9c6;
     border-radius: 14px;
     background: #fff3e6;
@@ -259,34 +272,44 @@
 .submission-disabled-message h3 {
     margin: 0 0 9px;
     color: #a65328;
-    font-size: 19px;
+    font-family: Georgia, serif;
+    font-size: 20px;
 }
 
 .submission-disabled-message p {
     margin: 0;
-    font-size: 14px;
-    line-height: 1.7;
+    font-size: 13px;
+    line-height: 1.8;
 }
 
-/* REVIEW CONTROLS */
+/* REVIEW LIST */
+
+.reviews-list {
+    width: 100%;
+}
+
+.reviews-list > h3 {
+    margin-bottom: 22px;
+}
+
+/* FILTER AND SORT */
 
 .review-controls {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
-    margin-bottom: 18px;
+    margin-bottom: 19px;
 }
 
 .review-controls > div {
-    flex: 1;
-    min-width: 180px;
+    min-width: 0;
 }
 
 .review-controls label {
     display: block;
     margin-bottom: 8px;
     color: #594638;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
 }
 
@@ -299,10 +322,11 @@
     margin: 0 0 18px;
     border-bottom: 1px solid #eee3d9;
     color: #927e6e;
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.6;
 }
 
-/* REVIEW ERROR */
+/* ERROR MESSAGE */
 
 .review-error {
     padding: 14px 16px;
@@ -311,14 +335,14 @@
     border-radius: 10px;
     background: #fff0eb;
     color: #a43f2c;
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 13px;
+    line-height: 1.7;
 }
 
-/* INDIVIDUAL REVIEW CARD */
+/* REVIEW CARD */
 
 .review-card {
-    padding: 23px;
+    padding: 24px;
     margin-bottom: 16px;
     border: 1px solid #eee2d7;
     border-radius: 14px;
@@ -328,15 +352,15 @@
 }
 
 .review-card:hover {
+    transform: translateY(-2px);
     border-color: #edc5a8;
     box-shadow: 0 8px 22px rgba(65, 39, 22, 0.055);
-    transform: translateY(-2px);
 }
 
 .review-card-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px;
 }
@@ -344,18 +368,18 @@
 .review-card-header h4 {
     margin: 0;
     color: #39251b;
+    font-family: Georgia, serif;
     font-size: 17px;
-    font-weight: 750;
+    font-weight: 700;
 }
 
 .review-card-header span {
     color: #9b8878;
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 11px;
 }
 
 .review-card-stars {
-    margin: 13px 0 10px;
+    margin: 13px 0 11px;
     color: #e96c2c;
     font-size: 20px;
     letter-spacing: 3px;
@@ -364,29 +388,30 @@
 .review-card > p {
     margin: 0;
     color: #65564a;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.85;
     overflow-wrap: anywhere;
 }
 
-/* REVIEW ACTIONS */
+/* EDIT AND DELETE ACTIONS */
 
 .review-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 17px;
+    margin-top: 18px;
 }
 
 .review-actions button,
 .report-review-btn {
-    padding: 10px 15px;
+    min-height: 38px;
+    padding: 9px 16px;
     border: 1px solid #f1d8c5;
     border-radius: 9px;
     background: #fff3e7;
     color: #c65b25;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, border-color 0.2s ease,
@@ -395,9 +420,9 @@
 
 .review-actions button:hover,
 .report-review-btn:hover {
+    transform: translateY(-1px);
     border-color: #e9bd9e;
     background: #f9e5d4;
-    transform: translateY(-1px);
 }
 
 .review-actions .delete-review-btn {
@@ -411,11 +436,11 @@
     background: #f8dfd5;
 }
 
-/* REPORT FORM */
+/* REPORT REVIEW */
 
 .report-review-section {
-    padding-top: 15px;
-    margin-top: 16px;
+    padding-top: 16px;
+    margin-top: 17px;
     border-top: 1px solid #f0e7df;
 }
 
@@ -423,7 +448,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 20px;
+    padding: 21px;
     border: 1px solid #eee1d5;
     border-radius: 12px;
     background: #fffaf5;
@@ -432,11 +457,12 @@
 .report-form h4 {
     margin: 0 0 4px;
     color: #39251b;
-    font-size: 16px;
+    font-family: Georgia, serif;
+    font-size: 17px;
 }
 
 .report-form textarea {
-    min-height: 85px;
+    min-height: 90px;
 }
 
 /* HIDDEN REVIEW LABEL */
@@ -448,77 +474,80 @@
     border-radius: 9px;
     background: #fff2e6;
     color: #a65328 !important;
-    font-size: 13px !important;
-    line-height: 1.6;
+    font-size: 12px !important;
+    line-height: 1.7;
 }
 
-/* EMPTY AND LOADING REVIEWS */
+/* EMPTY AND LOADING STATES */
 
 .no-reviews-message {
-    padding: 30px 20px;
+    padding: 32px 20px;
     border: 1px dashed #e7d6c8;
     border-radius: 13px;
     background: #fffdf9;
     color: #927e6e;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.8;
     text-align: center;
 }
 
-/* KEYBOARD ACCESSIBILITY */
+/* ACCESSIBILITY */
 
 .review-section button:focus-visible,
 .review-section select:focus-visible {
-    outline: 2px solid #e96c2c;
+    outline: 3px solid rgba(233, 108, 44, 0.35);
     outline-offset: 3px;
 }
 
-/* RESPONSIVE DESIGN */
+/* TABLET */
 
 @media (max-width: 768px) {
     .review-section {
-        padding: 24px;
-        margin-top: 30px;
+        padding: 25px;
+        margin-top: 32px;
     }
 
     .review-section > h2 {
-        font-size: 25px;
+        font-size: 26px;
     }
 
     .review-form {
-        padding: 22px;
-    }
-
-    .review-controls {
-        gap: 12px;
+        padding: 23px;
     }
 
     .review-card {
-        padding: 19px;
+        padding: 20px;
     }
 }
 
+/* MOBILE */
+
 @media (max-width: 600px) {
     .review-section {
-        padding: 17px;
+        padding: 18px;
+        margin-top: 25px;
         border-radius: 15px;
     }
 
     .review-section > h2 {
-        margin-bottom: 20px;
+        margin-bottom: 21px;
         font-size: 23px;
     }
 
     .rating-summary {
-        padding: 23px 15px;
+        padding: 24px 15px;
     }
 
     .rating-summary h3 {
-        font-size: 30px;
+        font-size: 32px;
+    }
+
+    .rating-summary p {
+        font-size: 12px;
     }
 
     .review-form {
-        padding: 17px;
+        padding: 18px;
     }
 
     .review-form h3,
@@ -527,17 +556,12 @@
     }
 
     .review-controls {
-        flex-direction: column;
+        grid-template-columns: 1fr;
         gap: 13px;
     }
 
-    .review-controls > div {
-        width: 100%;
-        min-width: 0;
-    }
-
     .review-card {
-        padding: 16px;
+        padding: 17px;
     }
 
     .review-card-header {
@@ -554,22 +578,52 @@
         width: 100%;
     }
 
+    .rating-stars {
+        gap: 7px;
+    }
+
     .star {
         font-size: 31px;
     }
 
     .report-form {
-        padding: 15px;
+        padding: 16px;
     }
 }
+
+/* SMALL MOBILE */
+
+@media (max-width: 380px) {
+    .review-section {
+        padding: 14px;
+    }
+
+    .review-form {
+        padding: 14px;
+    }
+
+    .review-card {
+        padding: 14px;
+    }
+
+    .review-card-header h4 {
+        font-size: 15px;
+    }
+
+    .review-actions button,
+    .report-review-btn {
+        flex: 1;
+    }
+}
+
+/* REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
     .review-section *,
     .review-section *::before,
     .review-section *::after {
         scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
+        transition: none !important;
+        animation: none !important;
     }
 }

@@ -1,4 +1,3 @@
-
 import './AdminSettings.css';
 import { useEffect, useState } from 'react';
 
@@ -6,6 +5,7 @@ import {
     getAdminSettings,
     updateAdminSettings
 } from '../services/portalApi';
+
 import adminSettingsHero from '../assets/admin-settings-hero.jpg';
 
 const defaultSettings = {
@@ -18,35 +18,124 @@ const defaultSettings = {
 const settingItems = [
     {
         id: 'recipeSubmissions',
-        icon: '🍲',
         number: '01',
         title: 'Recipe Submissions',
-        description: 'Allow registered users to submit new recipes.'
+        description: 'Allow registered users to submit new recipes.',
+        icon: 'bowl'
     },
     {
         id: 'reviewsEnabled',
-        icon: '⭐',
         number: '02',
         title: 'Enable Reviews',
-        description: 'Allow users to write reviews and ratings on recipes.'
+        description: 'Allow users to write reviews and ratings on recipes.',
+        icon: 'star'
     },
     {
         id: 'reviewReports',
-        icon: '🚩',
         number: '03',
         title: 'Review Reporting',
-        description: 'Allow users to report inappropriate reviews.'
+        description: 'Allow users to report inappropriate reviews.',
+        icon: 'flag'
     },
     {
         id: 'automaticApproval',
-        icon: '🛡️',
         number: '04',
         title: 'Automatic Recipe Approval',
-        description: 'Automatically approve submitted recipes without moderator review.'
+        description: 'Automatically approve submitted recipes without moderator review.',
+        icon: 'shield'
     }
 ];
 
-// Convert backend settings into frontend setting names.
+function SettingIcon({ type }) {
+    const common = {
+        width: 43,
+        height: 43,
+        viewBox: '0 0 48 48',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 2.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round'
+    };
+
+    return (
+        <svg {...common}>
+            {type === 'bowl' && (
+                <>
+                    <path d="M9 24h30" />
+                    <path d="M12 25c1 9 5 13 12 13s11-4 12-13" />
+                    <path d="M19 15c-2-3 3-5 2-9" />
+                    <path d="M29 15c-2-3 3-5 2-9" />
+                    <path d="M7 39h34" />
+                </>
+            )}
+
+            {type === 'star' && (
+                <path
+                    d="M24 5l5.8 12 13.2 1.9-9.5 9.3 2.2 13.1L24 35.1l-11.7 6.2 2.2-13.1L5 18.9 18.2 17z"
+                    fill="currentColor"
+                    stroke="none"
+                />
+            )}
+
+            {type === 'flag' && (
+                <>
+                    <path d="M12 43V6" />
+                    <path
+                        d="M13 8h24l-5 9 5 9H13z"
+                        fill="currentColor"
+                        stroke="none"
+                    />
+                </>
+            )}
+
+            {type === 'shield' && (
+                <>
+                    <path d="M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10z"
+                        fill="currentColor"
+                        stroke="none"
+                    />
+                    <path d="m17 23 5 5 10-11"
+                        stroke="white"
+                        strokeWidth="3"
+                    />
+                </>
+            )}
+        </svg>
+    );
+}
+
+function OverviewIcon({ type }) {
+    return (
+        <svg
+            width="43"
+            height="43"
+            viewBox="0 0 48 48"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            {type === 'users' && (
+                <>
+                    <circle cx="18" cy="15" r="7" />
+                    <path d="M5 40v-4c0-7 5-11 13-11s13 4 13 11v4" />
+                    <path d="M32 9c6 1 8 10 2 13" />
+                    <path d="M35 26c5 2 8 6 8 12v2" />
+                </>
+            )}
+
+            {type === 'admin' && (
+                <>
+                    <path d="M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10z" />
+                    <path d="m17 23 5 5 10-11" />
+                </>
+            )}
+        </svg>
+    );
+}
+
 function normalizeSettings(data) {
     if (!data || typeof data !== 'object') {
         return { ...defaultSettings };
@@ -77,7 +166,6 @@ function normalizeSettings(data) {
     };
 }
 
-// Send the exact field names expected by the FastAPI backend.
 function createBackendPayload(settings) {
     return {
         recipe_submissions: settings.recipeSubmissions,
@@ -88,16 +176,12 @@ function createBackendPayload(settings) {
 }
 
 function AdminSettings() {
-    const [settings, setSettings] = useState({
-        ...defaultSettings
-    });
-
+    const [settings, setSettings] = useState(defaultSettings);
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
-    // Synchronize settings with other frontend components.
     function synchronizeSettings(updatedSettings) {
         localStorage.setItem(
             'recipe-admin-settings',
@@ -109,7 +193,6 @@ function AdminSettings() {
         );
     }
 
-    // Load settings from backend.
     useEffect(() => {
         let active = true;
 
@@ -126,7 +209,6 @@ function AdminSettings() {
 
                 setSettings(backendSettings);
                 synchronizeSettings(backendSettings);
-
             } catch (err) {
                 if (!active) return;
 
@@ -137,9 +219,7 @@ function AdminSettings() {
                     'Unable to load settings from the backend.'
                 );
             } finally {
-                if (active) {
-                    setLoading(false);
-                }
+                if (active) setLoading(false);
             }
         }
 
@@ -150,25 +230,22 @@ function AdminSettings() {
         };
     }, []);
 
-    // Save settings to backend.
     async function saveSettings(updatedSettings, successMessage) {
         setSaving(true);
         setMessage('');
         setError('');
 
         try {
-            const payload = createBackendPayload(updatedSettings);
+            const response = await updateAdminSettings(
+                createBackendPayload(updatedSettings)
+            );
 
-            const response = await updateAdminSettings(payload);
-
-            // Use the settings returned by the backend.
             const savedSettings = normalizeSettings(response);
 
             setSettings(savedSettings);
             synchronizeSettings(savedSettings);
 
             setMessage(successMessage);
-
         } catch (err) {
             console.error('Unable to save admin settings:', err);
 
@@ -176,13 +253,11 @@ function AdminSettings() {
                 err.message ||
                 'Unable to save settings. Please try again.'
             );
-
         } finally {
             setSaving(false);
         }
     }
 
-    // Toggle individual setting.
     function handleToggle(settingName) {
         if (saving || loading) return;
 
@@ -197,7 +272,6 @@ function AdminSettings() {
         );
     }
 
-    // Restore backend settings to defaults.
     function handleReset() {
         if (saving || loading) return;
 
@@ -216,45 +290,41 @@ function AdminSettings() {
     const enabledCount = Object.values(settings).filter(Boolean).length;
 
     return (
-        <div className="admin-settings-page">
+        <main className="admin-settings-page">
 
             {/* HERO BANNER */}
+
             <section className="settings-hero">
 
-                {/* LEFT CONTENT */}
+                <img
+                    className="settings-hero-background"
+                    src={adminSettingsHero}
+                    alt="Delicious recipe"
+                />
+
                 <div className="settings-hero-content">
 
                     <span className="settings-hero-label">
-                        ⚙ ADMIN CONTROL PANEL
+                        ADMIN CONTROL PANEL
                     </span>
 
                     <h1>Admin Settings</h1>
 
                     <p>
-                        Customize your recipe portal preferences and
-                        manage community moderation.
+                        Customize your recipe portal preferences
+                        and manage community moderation.
                     </p>
 
                     <div className="settings-hero-line"></div>
 
                 </div>
 
-                {/* RIGHT SIDE FOOD IMAGE */}
-                <div className="settings-hero-image">
-
-                    <img
-                        src={adminSettingsHero}
-                        alt="Delicious Indian biryani"
-                    />
-
-                </div>
-
             </section>
 
-            {/* MAIN SETTINGS CONTAINER */}
-            <section className="settings-content">
+            {/* SETTINGS HEADING */}
 
-                {/* HEADING */}
+            <section className="settings-main">
+
                 <div className="settings-heading">
 
                     <div>
@@ -276,19 +346,17 @@ function AdminSettings() {
                 </div>
 
                 {/* OVERVIEW CARDS */}
+
                 <div className="settings-overview">
 
                     <div className="settings-overview-item">
 
                         <div className="overview-icon">
-                            👥
+                            <OverviewIcon type="users" />
                         </div>
 
-                        <div>
-                            <strong>
-                                {enabledCount} / 4
-                            </strong>
-
+                        <div className="overview-text">
+                            <strong>{enabledCount} / 4</strong>
                             <span>Active Settings</span>
                         </div>
 
@@ -297,10 +365,10 @@ function AdminSettings() {
                     <div className="settings-overview-item">
 
                         <div className="overview-icon">
-                            🛡️
+                            <OverviewIcon type="admin" />
                         </div>
 
-                        <div>
+                        <div className="overview-text">
                             <strong>Admin</strong>
                             <span>Control Panel</span>
                         </div>
@@ -309,14 +377,14 @@ function AdminSettings() {
 
                 </div>
 
-                {/* LOADING MESSAGE */}
                 {loading && (
-                    <p className="settings-success" role="status">
+                    <p className="settings-message loading-message" role="status">
                         Loading settings from backend...
                     </p>
                 )}
 
                 {/* SETTINGS LIST */}
+
                 <div className="settings-list">
 
                     {settingItems.map(item => (
@@ -326,7 +394,7 @@ function AdminSettings() {
                             <div className="setting-item-left">
 
                                 <div className="setting-icon">
-                                    {item.icon}
+                                    <SettingIcon type={item.icon} />
                                 </div>
 
                                 <div className="setting-text">
@@ -352,18 +420,18 @@ function AdminSettings() {
                                             : 'is-disabled'
                                     }`}
                                 >
-                                    <span className="status-dot">✓</span>
+                                    <span className="status-symbol">
+                                        {settings[item.id] ? '✓' : '×'}
+                                    </span>
 
-                                    {settings[item.id]
-                                        ? 'Enabled'
-                                        : 'Disabled'}
+                                    {settings[item.id] ? 'Enabled' : 'Disabled'}
                                 </span>
 
                                 <label className="setting-switch">
 
                                     <input
                                         type="checkbox"
-                                        checked={settings[item.id]}
+                                        checked={Boolean(settings[item.id])}
                                         disabled={loading || saving}
                                         onChange={() => handleToggle(item.id)}
                                         aria-label={`Toggle ${item.title}`}
@@ -381,7 +449,8 @@ function AdminSettings() {
 
                 </div>
 
-                {/* BOTTOM ACTION */}
+                {/* RESET SECTION */}
+
                 <div className="settings-bottom">
 
                     <div className="settings-bottom-left">
@@ -408,32 +477,29 @@ function AdminSettings() {
                         onClick={handleReset}
                         disabled={loading || saving}
                     >
-                        ↻ &nbsp;
-                        {saving
-                            ? 'Saving...'
-                            : 'Reset Default Settings'}
+                        <span>↻</span>
+                        {saving ? 'Saving...' : 'Reset Default Settings'}
                     </button>
 
                 </div>
 
-                {/* SUCCESS MESSAGE */}
                 {message && (
-                    <p className="settings-success" role="status">
+                    <p className="settings-message settings-success" role="status">
                         ✓ &nbsp; {message}
                     </p>
                 )}
 
-                {/* ERROR MESSAGE */}
                 {error && (
-                    <p className="settings-success" role="alert">
+                    <p className="settings-message settings-error" role="alert">
                         {error}
                     </p>
                 )}
 
                 {/* INFORMATION NOTE */}
+
                 <div className="settings-note">
 
-                    <span className="note-icon">ℹ</span>
+                    <span className="note-icon">i</span>
 
                     <p>
                         Settings are loaded and saved through the backend.
@@ -443,9 +509,15 @@ function AdminSettings() {
 
                 </div>
 
+                <div className="settings-footer">
+                    <span></span>
+                    <p>Keeping your recipe community safe and enjoyable</p>
+                    <span></span>
+                </div>
+
             </section>
 
-        </div>
+        </main>
     );
 }
 

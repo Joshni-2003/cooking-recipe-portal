@@ -13,7 +13,6 @@ import tagHeroImage from '../assets/tag-hero.jpg';
 
 function TagManagement() {
     const [tags, setTags] = useState([]);
-
     const [tagName, setTagName] = useState('');
     const [tagDescription, setTagDescription] = useState('');
     const [editingId, setEditingId] = useState(null);
@@ -44,6 +43,9 @@ function TagManagement() {
         'wheat'
     ];
 
+    const normalizedName = (tag) =>
+        String(tag.name || '').trim().toLowerCase();
+
     const loadTags = async () => {
         try {
             setLoading(true);
@@ -73,9 +75,6 @@ function TagManagement() {
     useEffect(() => {
         loadTags();
     }, []);
-
-    const normalizedName = (tag) =>
-        String(tag.name || '').trim().toLowerCase();
 
     const dietaryTags = tags.filter((tag) =>
         dietaryNames.includes(normalizedName(tag))
@@ -132,14 +131,13 @@ function TagManagement() {
 
             if (editingId !== null) {
                 await updateTag(editingId, tagData);
-                resetForm();
                 setMessage('Tag updated successfully.');
             } else {
                 await createTag(tagData);
-                resetForm();
                 setMessage('New tag created successfully.');
             }
 
+            resetForm();
             await loadTags();
         } catch (err) {
             console.error('Tag save error:', err);
@@ -209,10 +207,7 @@ function TagManagement() {
         return (
             <div className="tag-chip-list">
                 {groupTags.map((tag) => (
-                    <article
-                        className={`tag-chip-card ${groupType}-chip-card`}
-                        key={tag.id}
-                    >
+                    <article className="tag-chip-card" key={tag.id}>
                         <div className="tag-chip-information">
                             <span className={`tag-chip-indicator ${groupType}-indicator`}></span>
 
@@ -247,15 +242,28 @@ function TagManagement() {
         );
     };
 
+    const renderGroupHeading = (number, label, heading, count) => (
+        <div className="tag-group-heading">
+            <div className="tag-group-heading-left">
+                <span className="tag-group-number">{number}</span>
+
+                <div>
+                    <span className="tag-group-label">{label}</span>
+                    <h3>{heading}</h3>
+                </div>
+            </div>
+
+            <span className="tag-group-count">{count} tags</span>
+        </div>
+    );
+
     return (
         <div className="tag-management-page">
-
-            {/* HERO BANNER */}
 
             <section className="tag-premium-hero">
                 <img
                     src={tagHeroImage}
-                    alt="Fresh ingredients and recipe preparation"
+                    alt="Recipe ingredients arranged for cooking"
                     className="tag-premium-hero-image"
                 />
 
@@ -278,71 +286,52 @@ function TagManagement() {
                         <span>→</span>
                     </a>
                 </div>
-
-                <div className="tag-hero-side-text">
-                    RECIPE PORTAL / CLASSIFICATION
-                </div>
             </section>
 
             <main className="tag-workspace" id="tag-workspace">
 
-                {/* SUMMARY CARDS */}
-
                 <section className="tag-stat-strip">
-
-                    <article className="tag-stat-box tag-stat-total">
-                        <div className="tag-stat-icon">◇</div>
+                    <article className="tag-stat-box">
+                        <div className="tag-stat-icon tag-icon-total">TAG</div>
 
                         <div className="tag-stat-information">
                             <strong>{tags.length}</strong>
-                            <span className="tag-stat-label">TOTAL LABELS</span>
-                            <span className="tag-stat-foot">
-                                All available tags
-                            </span>
+                            <span className="tag-stat-label">TOTAL TAGS</span>
+                            <span className="tag-stat-foot">All available tags</span>
                         </div>
-
-                        <span className="tag-stat-arrow">→</span>
                     </article>
 
-                    <article className="tag-stat-box tag-stat-dietary">
-                        <div className="tag-stat-icon">✳</div>
+                    <article className="tag-stat-box">
+                        <div className="tag-stat-icon tag-icon-dietary">DIET</div>
 
                         <div className="tag-stat-information">
                             <strong>{dietaryTags.length}</strong>
                             <span className="tag-stat-label">DIETARY</span>
-                            <span className="tag-stat-foot">
-                                Food preferences
-                            </span>
+                            <span className="tag-stat-foot">Food preferences</span>
                         </div>
-
-                        <span className="tag-stat-arrow">→</span>
                     </article>
 
-                    <article className="tag-stat-box tag-stat-allergen">
-                        <div className="tag-stat-icon">△</div>
+                    <article className="tag-stat-box">
+                        <div className="tag-stat-icon tag-icon-allergen">INFO</div>
 
                         <div className="tag-stat-information">
                             <strong>{allergenTags.length}</strong>
                             <span className="tag-stat-label">ALLERGENS</span>
-                            <span className="tag-stat-foot">
-                                Ingredient alerts
-                            </span>
+                            <span className="tag-stat-foot">Ingredient alerts</span>
                         </div>
-
-                        <span className="tag-stat-arrow">→</span>
                     </article>
-
                 </section>
 
-                {/* FEEDBACK */}
-
-                {message && (
-                    <div className="tag-feedback tag-feedback-success">
-                        <span>{message}</span>
+                {(message || error) && (
+                    <div className={`tag-feedback ${error ? 'tag-feedback-error' : 'tag-feedback-success'}`}>
+                        <span>{error || message}</span>
 
                         <button
                             type="button"
-                            onClick={() => setMessage('')}
+                            onClick={() => {
+                                setMessage('');
+                                setError('');
+                            }}
                             aria-label="Close message"
                         >
                             ×
@@ -350,48 +339,30 @@ function TagManagement() {
                     </div>
                 )}
 
-                {error && (
-                    <div className="tag-feedback tag-feedback-error">
-                        <span>{error}</span>
-
-                        <button
-                            type="button"
-                            onClick={() => setError('')}
-                            aria-label="Close error"
-                        >
-                            ×
-                        </button>
-                    </div>
-                )}
-
-                {/* CREATE TAG AND LIVE PREVIEW */}
-
                 <section className="tag-create-panel">
 
                     <div className="tag-preview-panel">
                         <span className="tag-preview-kicker">
-                            LABEL PREVIEW
+                            TAG PREVIEW
                         </span>
 
                         <div className="tag-preview-card">
-                            <div className="tag-preview-mark">
-                                TP
+                            <div className="tag-preview-mark">TP</div>
+
+                            <div className="tag-preview-content">
+                                <span className="tag-preview-small">
+                                    RECIPE CATEGORY
+                                </span>
+
+                                <h3>{tagName.trim() || 'Your new tag'}</h3>
+
+                                <p>
+                                    {tagDescription.trim() ||
+                                        'Your tag description will appear here as you type.'}
+                                </p>
+
+                                <div className="tag-preview-line"></div>
                             </div>
-
-                            <span className="tag-preview-small">
-                                RECIPE CATEGORY
-                            </span>
-
-                            <h3>
-                                {tagName.trim() || 'Your new tag'}
-                            </h3>
-
-                            <p>
-                                {tagDescription.trim() ||
-                                    'Your tag description will appear here as you type.'}
-                            </p>
-
-                            <div className="tag-preview-line"></div>
                         </div>
 
                         <p className="tag-preview-note">
@@ -401,90 +372,76 @@ function TagManagement() {
                     </div>
 
                     <div className="tag-form-panel">
-
                         <div className="tag-form-heading">
-                            <span className="tag-form-kicker">
-                                {editingId !== null
-                                    ? 'EDIT EXISTING LABEL'
-                                    : 'ADD A NEW LABEL'}
-                            </span>
+                            <div>
+                                <span className="tag-form-kicker">
+                                    {editingId !== null
+                                        ? 'EDIT EXISTING LABEL'
+                                        : 'ADD / EDIT TAG'}
+                                </span>
 
-                            <h3>
-                                {editingId !== null
-                                    ? 'Update your tag'
-                                    : 'Create a tag'}
-                            </h3>
+                                <h3>
+                                    {editingId !== null
+                                        ? 'Update your tag'
+                                        : 'Create a tag'}
+                                </h3>
 
-                            <p>
-                                Give your tag a name and a short description.
-                            </p>
+                                <p>
+                                    Give your tag a name and a short description.
+                                </p>
+                            </div>
+
+                            {editingId !== null && (
+                                <button
+                                    type="button"
+                                    className="tag-close-edit"
+                                    onClick={resetForm}
+                                >
+                                    Close ×
+                                </button>
+                            )}
                         </div>
 
-                        <form
-                            onSubmit={handleSubmit}
-                            className="tag-create-form"
-                        >
-                            <div className="tag-form-grid">
+                        <form onSubmit={handleSubmit} className="tag-create-form">
+                            <div className="tag-form-field">
+                                <label htmlFor="tagName">Tag name</label>
 
-                                <div className="tag-form-field">
-                                    <label htmlFor="tagName">
-                                        Tag name
-                                    </label>
+                                <input
+                                    id="tagName"
+                                    type="text"
+                                    placeholder="e.g. Mediterranean"
+                                    value={tagName}
+                                    onChange={(event) =>
+                                        setTagName(event.target.value)
+                                    }
+                                    required
+                                />
 
-                                    <input
-                                        id="tagName"
-                                        type="text"
-                                        placeholder="e.g. Mediterranean"
-                                        value={tagName}
-                                        onChange={(event) =>
-                                            setTagName(event.target.value)
-                                        }
-                                        required
-                                    />
+                                <span className="tag-field-hint">
+                                    Choose a short, easy-to-recognize name.
+                                </span>
+                            </div>
 
-                                    <span className="tag-field-hint">
-                                        Choose a short, easy-to-recognize name.
-                                    </span>
-                                </div>
+                            <div className="tag-form-field">
+                                <label htmlFor="tagDescription">Description</label>
 
-                                <div className="tag-form-field">
-                                    <label htmlFor="tagDescription">
-                                        Description
-                                    </label>
+                                <textarea
+                                    id="tagDescription"
+                                    placeholder="Describe what recipes belong under this tag..."
+                                    rows="3"
+                                    value={tagDescription}
+                                    onChange={(event) =>
+                                        setTagDescription(event.target.value)
+                                    }
+                                    required
+                                />
 
-                                    <textarea
-                                        id="tagDescription"
-                                        placeholder="Describe what recipes belong under this tag..."
-                                        rows="3"
-                                        value={tagDescription}
-                                        onChange={(event) =>
-                                            setTagDescription(event.target.value)
-                                        }
-                                        required
-                                    />
-
-                                    <span className="tag-field-hint">
-                                        Help users understand this label.
-                                    </span>
-                                </div>
-
+                                <span className="tag-field-hint">
+                                    Help users understand this label.
+                                </span>
                             </div>
 
                             <div className="tag-form-actions">
-                                <button
-                                    type="submit"
-                                    className="tag-save-button"
-                                    disabled={saving}
-                                >
-                                    {saving
-                                        ? 'Saving...'
-                                        : editingId !== null
-                                            ? 'Save Changes'
-                                            : 'Create Tag'}
-
-                                    <span>→</span>
-                                </button>
-
                                 {editingId !== null && (
                                     <button
                                         type="button"
@@ -494,16 +451,25 @@ function TagManagement() {
                                         Cancel
                                     </button>
                                 )}
+
+                                <button
+                                    type="submit"
+                                    className="tag-save-button"
+                                    disabled={saving}
+                                >
+                                    {saving
+                                        ? 'Saving...'
+                                        : editingId !== null
+                                            ? 'Save Changes'
+                                            : 'Save Tag'}
+                                    <span>→</span>
+                                </button>
                             </div>
                         </form>
                     </div>
-
                 </section>
 
-                {/* TAG COLLECTION */}
-
                 <section className="tag-collection-section">
-
                     <div className="tag-collection-heading">
                         <div>
                             <span className="tag-collection-kicker">
@@ -512,14 +478,12 @@ function TagManagement() {
 
                             <h2>Browse the collection</h2>
 
-                            <p>
-                                All tags, neatly arranged by purpose.
-                            </p>
+                            <p>All tags, neatly arranged by purpose.</p>
                         </div>
 
                         <div className="tag-collection-count">
+                            <span>Total Labels</span>
                             <strong>{tags.length}</strong>
-                            <span>Labels</span>
                         </div>
                     </div>
 
@@ -530,94 +494,44 @@ function TagManagement() {
                     ) : (
                         <div className="tag-collection-groups">
 
-                            {/* DIETARY */}
-
-                            <section className="tag-collection-group dietary-group">
-                                <div className="tag-group-heading">
-                                    <div className="tag-group-heading-left">
-                                        <span className="tag-group-number">
-                                            01
-                                        </span>
-
-                                        <div>
-                                            <span className="tag-group-label">
-                                                FOOD & LIFESTYLE
-                                            </span>
-
-                                            <h3>Dietary preferences</h3>
-                                        </div>
-                                    </div>
-
-                                    <span className="tag-group-count">
-                                        {dietaryTags.length} tags
-                                    </span>
-                                </div>
+                            <section className="tag-collection-group">
+                                {renderGroupHeading(
+                                    '01',
+                                    'FOOD & LIFESTYLE',
+                                    'Dietary preferences',
+                                    dietaryTags.length
+                                )}
 
                                 {renderTagGroup(dietaryTags, 'dietary')}
                             </section>
 
-                            {/* ALLERGENS */}
-
-                            <section className="tag-collection-group allergen-group">
-                                <div className="tag-group-heading">
-                                    <div className="tag-group-heading-left">
-                                        <span className="tag-group-number">
-                                            02
-                                        </span>
-
-                                        <div>
-                                            <span className="tag-group-label">
-                                                INGREDIENT AWARENESS
-                                            </span>
-
-                                            <h3>Allergen information</h3>
-                                        </div>
-                                    </div>
-
-                                    <span className="tag-group-count">
-                                        {allergenTags.length} tags
-                                    </span>
-                                </div>
+                            <section className="tag-collection-group">
+                                {renderGroupHeading(
+                                    '02',
+                                    'INGREDIENT AWARENESS',
+                                    'Allergen information',
+                                    allergenTags.length
+                                )}
 
                                 {renderTagGroup(allergenTags, 'allergen')}
                             </section>
 
-                            {/* OTHER TAGS */}
-
-                            <section className="tag-collection-group general-group">
-                                <div className="tag-group-heading">
-                                    <div className="tag-group-heading-left">
-                                        <span className="tag-group-number">
-                                            03
-                                        </span>
-
-                                        <div>
-                                            <span className="tag-group-label">
-                                                CUSTOM CLASSIFICATION
-                                            </span>
-
-                                            <h3>Other tags</h3>
-                                        </div>
-                                    </div>
-
-                                    <span className="tag-group-count">
-                                        {otherTags.length} tags
-                                    </span>
-                                </div>
+                            <section className="tag-collection-group">
+                                {renderGroupHeading(
+                                    '03',
+                                    'CUSTOM CLASSIFICATION',
+                                    'Other tags',
+                                    otherTags.length
+                                )}
 
                                 {renderTagGroup(otherTags, 'general')}
                             </section>
 
                         </div>
                     )}
-
                 </section>
 
-                {/* BOTTOM NOTE */}
-
                 <div className="tag-bottom-note">
-                    <span className="tag-bottom-mark">TP</span>
-
                     <p>
                         A well-organized collection makes every recipe
                         easier to discover.

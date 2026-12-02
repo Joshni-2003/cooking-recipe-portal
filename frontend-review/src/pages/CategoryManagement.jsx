@@ -85,12 +85,15 @@ const loadSavedData = (key, fallback) => {
 const getResponseData = (response) => {
     if (Array.isArray(response)) return response;
     if (Array.isArray(response?.data)) return response.data;
+
     if (Array.isArray(response?.data?.categories)) {
         return response.data.categories;
     }
+
     if (Array.isArray(response?.categories)) {
         return response.categories;
     }
+
     return [];
 };
 
@@ -153,6 +156,7 @@ function CategoryManagement() {
                 );
             } catch (error) {
                 console.error('Error loading categories:', error);
+
                 setCategories(
                     loadSavedData('recipe-categories', defaultCategories)
                 );
@@ -179,14 +183,6 @@ function CategoryManagement() {
             JSON.stringify(staticCategories)
         );
     }, [categories]);
-
-    const databaseCategoryCount = categories.filter(
-        (category) => !category.isStatic
-    ).length;
-
-    const defaultCategoryCount = categories.filter(
-        (category) => category.isStatic
-    ).length;
 
     const filteredCategories = useMemo(() => {
         return categories.filter((category) => {
@@ -217,6 +213,15 @@ function CategoryManagement() {
     const showFeedback = (text, type = 'success') => {
         setMessage(text);
         setMessageType(type);
+    };
+
+    const scrollToEditor = () => {
+        setTimeout(() => {
+            document.getElementById('category-editor')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }, 100);
     };
 
     const handleCategorySubmit = async (event) => {
@@ -260,10 +265,10 @@ function CategoryManagement() {
                     previous.map((category) =>
                         String(category.id) === String(editingCategoryId)
                             ? {
-                                  ...category,
-                                  ...categoryData,
-                                  isStatic: false
-                              }
+                                ...category,
+                                ...categoryData,
+                                isStatic: false
+                            }
                             : category
                     )
                 );
@@ -325,14 +330,7 @@ function CategoryManagement() {
         setShowForm(true);
         setMessage('');
 
-        setTimeout(() => {
-            document
-                .getElementById('category-editor')
-                ?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                });
-        }, 100);
+        scrollToEditor();
     };
 
     const handleDeleteCategory = async (category) => {
@@ -359,9 +357,7 @@ function CategoryManagement() {
                 )
             );
 
-            if (
-                String(editingCategoryId) === String(category.id)
-            ) {
+            if (String(editingCategoryId) === String(category.id)) {
                 resetForm();
             }
 
@@ -382,94 +378,59 @@ function CategoryManagement() {
         resetForm();
         setShowForm(true);
         setMessage('');
-
-        setTimeout(() => {
-            document
-                .getElementById('category-editor')
-                ?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                });
-        }, 100);
+        scrollToEditor();
     };
 
     return (
         <div className="category-management-page">
 
-            {/* Hero Banner */}
+            {/* HERO SECTION */}
+
             <section
                 className="category-hero"
                 style={{
-                    backgroundImage: `linear-gradient(90deg, rgba(130, 42, 5, 0.96), rgba(190, 71, 12, 0.78), rgba(80, 35, 12, 0.12)), url(${categoryHeroImage})`
+                    backgroundImage: `linear-gradient(
+                        90deg,
+                        rgba(65, 30, 15, 0.96),
+                        rgba(91, 43, 20, 0.83),
+                        rgba(112, 54, 22, 0.30)
+                    ), url(${categoryHeroImage})`
                 }}
             >
                 <div className="category-hero-content">
+
                     <span className="category-breadcrumb">
                         ADMIN DASHBOARD / CATEGORIES
                     </span>
 
-                    <h1>Category Management</h1>
+                    <h1>Discover Your Categories</h1>
 
                     <p>
-                        Organize your recipe collections and explore
-                        delicious categories.
+                        Bring your recipes together. Organize your collections
+                        and manage every delicious category in one place.
                     </p>
 
-                    <span className="category-hero-line"></span>
+                    <div className="category-hero-line"></div>
+
                 </div>
             </section>
 
-            {/* Summary Cards */}
-            <section className="category-summary">
+            {/* MAIN CATEGORY AREA */}
 
-                <div className="category-summary-card">
-                    <div className="summary-icon">▦</div>
-
-                    <div className="summary-information">
-                        <h2>{categories.length}</h2>
-                        <p>Total Categories</p>
-                    </div>
-
-                    <span className="summary-arrow">→</span>
-                </div>
-
-                <div className="category-summary-card">
-                    <div className="summary-icon">✳</div>
-
-                    <div className="summary-information">
-                        <h2>{databaseCategoryCount}</h2>
-                        <p>Created Categories</p>
-                    </div>
-
-                    <span className="summary-arrow">→</span>
-                </div>
-
-                <div className="category-summary-card">
-                    <div className="summary-icon">♡</div>
-
-                    <div className="summary-information">
-                        <h2>{defaultCategoryCount}</h2>
-                        <p>Default Categories</p>
-                    </div>
-
-                    <span className="summary-arrow">→</span>
-                </div>
-
-            </section>
-
-            {/* Categories Heading */}
             <section className="category-section">
 
                 <div className="category-section-heading">
-                    <div>
+
+                    <div className="category-heading-content">
                         <span className="category-eyebrow">
-                            YOUR CATEGORIES
+                            YOUR COLLECTIONS
                         </span>
 
                         <h2>All Categories</h2>
 
                         <p>
-                            View, edit and manage your recipe categories.
+                            Explore, organize and manage your recipe
+                            categories with ease.
                         </p>
                     </div>
 
@@ -478,161 +439,258 @@ function CategoryManagement() {
                         className="category-add-button"
                         onClick={openAddForm}
                     >
-                        <span>+</span> Add Category
+                        Add New Category
+                        <span>+</span>
                     </button>
-                </div>
-
-                {/* Search and Filters */}
-                <div className="category-toolbar">
-
-                    <div className="category-search">
-                        <span className="category-search-icon">⌕</span>
-
-                        <input
-                            type="text"
-                            placeholder="Search categories..."
-                            value={searchTerm}
-                            onChange={(event) =>
-                                setSearchTerm(event.target.value)
-                            }
-                        />
-                    </div>
-
-                    <div className="category-filters">
-                        <button
-                            type="button"
-                            className={
-                                activeFilter === 'all' ? 'active' : ''
-                            }
-                            onClick={() => setActiveFilter('all')}
-                        >
-                            All
-                        </button>
-
-                        <button
-                            type="button"
-                            className={
-                                activeFilter === 'custom' ? 'active' : ''
-                            }
-                            onClick={() => setActiveFilter('custom')}
-                        >
-                            Created
-                        </button>
-
-                        <button
-                            type="button"
-                            className={
-                                activeFilter === 'default' ? 'active' : ''
-                            }
-                            onClick={() => setActiveFilter('default')}
-                        >
-                            Default
-                        </button>
-                    </div>
 
                 </div>
 
-                {/* Feedback */}
-                {message && (
-                    <div
-                        className={`category-message ${messageType}`}
-                        role="status"
-                    >
-                        {message}
-                        <button
-                            type="button"
-                            onClick={() => setMessage('')}
-                            aria-label="Close message"
-                        >
-                            ×
-                        </button>
-                    </div>
-                )}
+                <div className="category-management-layout">
 
-                {/* Category Cards */}
-                {loading ? (
-                    <div className="category-empty-state">
-                        Loading categories...
-                    </div>
-                ) : filteredCategories.length > 0 ? (
+                    {/* LEFT CONTENT */}
 
-                    <div className="category-grid">
-                        {filteredCategories.map((category) => (
+                    <div className="category-main-content">
 
-                            <article
-                                className="category-card"
-                                key={category.id ?? category.name}
+                        {/* SEARCH AND FILTERS */}
+
+                        <div className="category-toolbar">
+
+                            <div className="category-search">
+                                <span className="category-search-icon">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="11" cy="11" r="7" />
+                                        <path d="m16 16 5 5" />
+                                    </svg>
+                                </span>
+
+                                <input
+                                    type="text"
+                                    placeholder="Search your categories..."
+                                    value={searchTerm}
+                                    onChange={(event) =>
+                                        setSearchTerm(event.target.value)
+                                    }
+                                />
+
+                                {searchTerm && (
+                                    <button
+                                        type="button"
+                                        className="category-clear-search"
+                                        onClick={() => setSearchTerm('')}
+                                    >
+                                        Clear
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="category-filters">
+
+                                <button
+                                    type="button"
+                                    className={
+                                        activeFilter === 'all' ? 'active' : ''
+                                    }
+                                    onClick={() => setActiveFilter('all')}
+                                >
+                                    All
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className={
+                                        activeFilter === 'custom' ? 'active' : ''
+                                    }
+                                    onClick={() => setActiveFilter('custom')}
+                                >
+                                    Created
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className={
+                                        activeFilter === 'default' ? 'active' : ''
+                                    }
+                                    onClick={() => setActiveFilter('default')}
+                                >
+                                    Default
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        {/* FEEDBACK */}
+
+                        {message && (
+                            <div
+                                className={`category-message ${messageType}`}
+                                role="status"
                             >
-                                <div className="category-card-image">
-                                    <img
-                                        src={getCategoryImage(category.name)}
-                                        alt={category.name}
-                                    />
+                                <span>{message}</span>
 
-                                    {category.isStatic && (
-                                        <span className="category-default-label">
-                                            DEFAULT
-                                        </span>
-                                    )}
-                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setMessage('')}
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        )}
 
-                                <div className="category-card-content">
-                                    <h3>{category.name}</h3>
+                        {/* CATEGORY CARDS */}
 
-                                    <p>
-                                        {category.description ||
-                                            'Explore delicious recipes'}
-                                    </p>
+                        {loading ? (
+                            <div className="category-empty-state">
+                                Loading categories...
+                            </div>
+                        ) : filteredCategories.length > 0 ? (
 
-                                    <div className="category-card-actions">
+                            <div className="category-grid">
 
-                                        <button
-                                            type="button"
-                                            className="category-edit-button"
-                                            disabled={category.isStatic}
-                                            onClick={() =>
-                                                editCategory(category)
-                                            }
-                                        >
-                                            <span>✎</span> Edit
-                                        </button>
+                                {filteredCategories.map((category) => (
 
-                                        <button
-                                            type="button"
-                                            className="category-delete-button"
-                                            disabled={category.isStatic}
-                                            onClick={() =>
-                                                handleDeleteCategory(category)
-                                            }
-                                        >
-                                            <span>▤</span> Delete
-                                        </button>
+                                    <article
+                                        className="category-card"
+                                        key={category.id ?? category.name}
+                                    >
 
-                                    </div>
-                                </div>
-                            </article>
+                                        <div className="category-card-image">
 
-                        ))}
+                                            <img
+                                                src={getCategoryImage(category.name)}
+                                                alt={category.name}
+                                            />
+
+                                            {category.isStatic && (
+                                                <span className="category-default-label">
+                                                    DEFAULT
+                                                </span>
+                                            )}
+
+                                        </div>
+
+                                        <div className="category-card-content">
+
+                                            <h3>{category.name}</h3>
+
+                                            <p>
+                                                {category.description ||
+                                                    'Explore delicious recipes'}
+                                            </p>
+
+                                            <div className="category-card-actions">
+
+                                                <button
+                                                    type="button"
+                                                    className="category-edit-button"
+                                                    disabled={category.isStatic}
+                                                    onClick={() =>
+                                                        editCategory(category)
+                                                    }
+                                                >
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="m14 6 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15z" />
+                                                    </svg>
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    className="category-delete-button"
+                                                    disabled={category.isStatic}
+                                                    onClick={() =>
+                                                        handleDeleteCategory(category)
+                                                    }
+                                                >
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+                                                    </svg>
+                                                    Delete
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    </article>
+
+                                ))}
+
+                            </div>
+
+                        ) : (
+
+                            <div className="category-empty-state">
+                                <h3>No categories found</h3>
+                                <p>
+                                    Try another search or add a new category.
+                                </p>
+                            </div>
+
+                        )}
+
                     </div>
 
-                ) : (
-                    <div className="category-empty-state">
-                        <h3>No categories found</h3>
-                        <p>
-                            Try another search or add a new category.
+                    {/* RIGHT SIDEBAR */}
+
+                    <aside className="category-tips-panel">
+
+                        <div className="category-tips-heading">
+                            <span className="category-tips-info">i</span>
+                            <h3>Category Tips</h3>
+                        </div>
+
+                        <p className="category-tips-description">
+                            Keep your categories organized for a better
+                            recipe browsing experience.
                         </p>
-                    </div>
-                )}
+
+                        <div className="category-tips-divider"></div>
+
+                        <div className="category-tips-illustration">
+                            <div className="category-chef-circle">
+                                <svg viewBox="0 0 180 180" aria-hidden="true">
+                                    <path d="M48 70c-18 0-28-12-28-27 0-14 11-25 25-25 5-13 17-20 31-18 9-12 28-12 37 0 15-2 27 8 29 22 14 3 22 14 22 27 0 14-12 24-28 24H48Z" />
+                                    <path d="M58 73v47c0 14 13 24 32 24s32-10 32-24V73M58 95c19 12 45 12 64 0M78 82c-4 8-4 16 0 21M102 82c4 8 4 16 0 21" />
+                                    <path d="m42 84-18 42 12 6 21-38M138 84l18 42-12 6-21-38" />
+                                    <path d="m23 122-8 5m18-2-6 9m128-12 8 5m-18-2 6 9" />
+                                    <path d="M65 148c13 10 37 10 50 0" />
+                                </svg>
+                            </div>
+
+                            <div className="category-tips-decoration">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+
+                            <strong>Organize with care</strong>
+                        </div>
+
+                        <div className="category-tips-bottom">
+                            <p>
+                                Clear categories make it easier for everyone
+                                to discover their favourite dishes.
+                            </p>
+                        </div>
+
+                    </aside>
+
+                </div>
 
             </section>
 
-            {/* Add / Edit Category Form */}
+            {/* ADD / EDIT FORM */}
+
             {showForm && (
+
                 <section
                     className="category-editor"
                     id="category-editor"
                 >
+
                     <div className="category-editor-heading">
+
                         <div>
                             <span className="category-eyebrow">
                                 CATEGORY DETAILS
@@ -641,11 +699,11 @@ function CategoryManagement() {
                             <h2>
                                 {editingCategoryId !== null
                                     ? 'Edit Category'
-                                    : 'Add New Category'}
+                                    : 'Create a New Category'}
                             </h2>
 
                             <p>
-                                Enter the details for your recipe category.
+                                Add the details to organize your recipe collection.
                             </p>
                         </div>
 
@@ -653,13 +711,14 @@ function CategoryManagement() {
                             type="button"
                             className="category-close-button"
                             onClick={resetForm}
-                            aria-label="Close form"
                         >
-                            ×
+                            Close
                         </button>
+
                     </div>
 
                     <form onSubmit={handleCategorySubmit}>
+
                         <div className="category-form-grid">
 
                             <div className="category-form-field">
@@ -690,9 +749,7 @@ function CategoryManagement() {
                                     placeholder="Enter category description"
                                     value={categoryDescription}
                                     onChange={(event) =>
-                                        setCategoryDescription(
-                                            event.target.value
-                                        )
+                                        setCategoryDescription(event.target.value)
                                     }
                                     required
                                 />
@@ -701,6 +758,7 @@ function CategoryManagement() {
                         </div>
 
                         <div className="category-form-actions">
+
                             <button
                                 type="button"
                                 className="category-cancel-button"
@@ -720,9 +778,13 @@ function CategoryManagement() {
                                       ? 'Update Category'
                                       : 'Save Category'}
                             </button>
+
                         </div>
+
                     </form>
+
                 </section>
+
             )}
 
         </div>

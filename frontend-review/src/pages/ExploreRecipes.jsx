@@ -13,6 +13,10 @@ import {
 import exploreHero from '../assets/explore-hero.jpg';
 import './ExploreRecipes.css';
 
+// ==========================================
+// HELPER FUNCTIONS
+// ==========================================
+
 function getMinutes(value) {
     if (value === undefined || value === null || value === '') {
         return NaN;
@@ -22,15 +26,36 @@ function getMinutes(value) {
     return match ? Number(match[0]) : NaN;
 }
 
+// Remove duplicate options, including case and spacing differences
+function getUniqueOptions(values) {
+    const unique = new Map();
+
+    values.forEach(value => {
+        if (value === undefined || value === null) return;
+
+        const cleanValue = String(value).trim();
+
+        if (!cleanValue) return;
+
+        const key = cleanValue.toLowerCase();
+
+        if (!unique.has(key)) {
+            unique.set(key, cleanValue);
+        }
+    });
+
+    return Array.from(unique.values());
+}
+
 function normalizeTagNames(response) {
     if (!Array.isArray(response)) return [];
 
-    return response
-        .map(tag => {
+    return getUniqueOptions(
+        response.map(tag => {
             if (typeof tag === 'string') return tag;
             return tag?.name || '';
         })
-        .filter(Boolean);
+    );
 }
 
 function normalizeDatabaseRecipe(recipe, categoryMap, dietaryTags = []) {
@@ -53,12 +78,16 @@ function normalizeDatabaseRecipe(recipe, categoryMap, dietaryTags = []) {
         databaseId: Number(recipe.id),
         routeId: `db-${recipe.id}`,
         source: 'database',
-        name: recipe.title,
+        name: recipe.title || 'Untitled Recipe',
         category:
             categoryMap.get(Number(recipe.category_id)) || 'Other',
-        cuisine: '',
+        cuisine: recipe.cuisine || '',
         description: recipe.description || '',
-        image: recipe.image_url || '🍲',
+
+        // Display uploaded image only.
+        // If no image was uploaded, RecipeCard displays its placeholder.
+        image: recipe.image_url || '',
+
         time: recipe.cook_time_minutes ?? '',
         cookingTime: recipe.cook_time_minutes ?? '',
         preparationTime: recipe.prep_time_minutes ?? '',
@@ -75,6 +104,10 @@ function normalizeDatabaseRecipe(recipe, categoryMap, dietaryTags = []) {
     };
 }
 
+// ==========================================
+// EXPLORE RECIPES COMPONENT
+// ==========================================
+
 function ExploreRecipes() {
     const [databaseRecipes, setDatabaseRecipes] = useState([]);
     const [databaseLoading, setDatabaseLoading] = useState(true);
@@ -84,6 +117,7 @@ function ExploreRecipes() {
     const [tagsLoading, setTagsLoading] = useState(true);
 
     const [searchTerm, setSearchTerm] = useState('');
+
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [selectedCuisine, setSelectedCuisine] = useState('All');
     const [selectedDifficulty, setSelectedDifficulty] = useState('All');
@@ -91,6 +125,7 @@ function ExploreRecipes() {
     const [selectedServings, setSelectedServings] = useState('All');
     const [selectedTime, setSelectedTime] = useState('All');
     const [selectedPreparationTime, setSelectedPreparationTime] = useState('All');
+
     const [sortOption, setSortOption] = useState('default');
 
     const [paginationState, setPaginationState] = useState({
@@ -100,7 +135,9 @@ function ExploreRecipes() {
 
     const recipesPerPage = 6;
 
+    // ==========================================
     // FETCH DATABASE RECIPES, CATEGORIES AND TAGS
+    // ==========================================
 
     useEffect(() => {
         let isMounted = true;
@@ -205,190 +242,241 @@ function ExploreRecipes() {
         };
     }, []);
 
+    // ==========================================
     // COMBINE STATIC + DATABASE RECIPES
+    // REMOVE DUPLICATES BY RECIPE NAME
+    // DATABASE VERSION TAKES PRIORITY
+    // ==========================================
 
     const allRecipes = useMemo(() => {
+        const uniqueRecipes = new Map();
+
         const existingStaticRecipes = staticRecipes.map(recipe => ({
             ...recipe,
             source: 'static'
         }));
 
-        return [
+        const combinedRecipes = [
             ...existingStaticRecipes,
             ...databaseRecipes
         ];
+
+        combinedRecipes.forEach(recipe => {
+            const normalizedName = String(
+                recipe.name || recipe.title || ''
+            )
+                .trim()
+                .toLowerCase()
+                .replace(/\s+/g, ' ');
+
+            const uniqueKey = normalizedName ||
+                `${recipe.source}-${recipe.id}`;
+
+            if (!uniqueRecipes.has(uniqueKey)) {
+                uniqueRecipes.set(uniqueKey, recipe);
+            } else if (recipe.source === 'database') {
+                uniqueRecipes.set(uniqueKey, recipe);
+            }
+        });
+
+        return Array.from(uniqueRecipes.values());
     }, [databaseRecipes]);
 
+    // ==========================================
     // DYNAMIC FILTER OPTIONS
+    // ==========================================
 
-    const categories = [
+    const categories = useMemo(() => [
         'All',
-        ...new Set(
+        ...getUniqueOptions(
             allRecipes
                 .map(recipe => recipe.category)
                 .filter(Boolean)
-        )
-    ];
+        ).filter(item => item.toLowerCase() !== 'all')
+    ], [allRecipes]);
 
-    const cuisines = [
+    const cuisines = useMemo(() => [
         'All',
-        ...new Set(
+        ...getUniqueOptions(
             allRecipes
                 .map(recipe => recipe.cuisine)
                 .filter(Boolean)
-        )
-    ];
+        ).filter(item => item.toLowerCase() !== 'all')
+    ], [allRecipes]);
 
-    const difficulties = [
+    const difficulties = useMemo(() => [
         'All',
-        ...new Set(
+        ...getUniqueOptions(
             allRecipes
                 .map(recipe => recipe.difficulty)
                 .filter(Boolean)
-        )
-    ];
+        ).filter(item => item.toLowerCase() !== 'all')
+    ], [allRecipes]);
 
-    const dietaryOptions = [
+    const dietaryOptions = useMemo(() => [
         'All',
-        ...new Set([
+        ...getUniqueOptions([
             ...databaseTags,
             ...allRecipes.flatMap(recipe =>
                 Array.isArray(recipe.dietaryTags)
                     ? recipe.dietaryTags
                     : []
             )
-        ])
-    ];
+        ]).filter(item => item.toLowerCase() !== 'all')
+    ], [databaseTags, allRecipes]);
 
-    const servingsOptions = [
+    const servingsOptions = useMemo(() => [
         'All',
-        ...new Set(
-            allRecipes
-                .map(recipe => Number(recipe.servings))
-                .filter(servings => servings > 0)
-        )
-    ];
+        ...Array.from(
+            new Set(
+                allRecipes
+                    .map(recipe => Number(recipe.servings))
+                    .filter(servings => servings > 0)
+            )
+        ).sort((a, b) => a - b)
+    ], [allRecipes]);
 
+    // ==========================================
     // SEARCH AND FILTER
+    // ==========================================
 
-    const filteredRecipes = allRecipes.filter(recipe => {
-        const search = searchTerm.toLowerCase().trim();
+    const filteredRecipes = useMemo(() => {
+        return allRecipes.filter(recipe => {
+            const search = searchTerm.toLowerCase().trim();
 
-        const ingredientNames = Array.isArray(recipe.ingredients)
-            ? recipe.ingredients.map(ingredient =>
-                typeof ingredient === 'string'
-                    ? ingredient
-                    : ingredient.name || ingredient.ingredient_name || ''
-            ).join(' ')
-            : '';
+            const ingredientNames = Array.isArray(recipe.ingredients)
+                ? recipe.ingredients.map(ingredient =>
+                    typeof ingredient === 'string'
+                        ? ingredient
+                        : ingredient.name || ingredient.ingredient_name || ''
+                ).join(' ')
+                : '';
 
-        const dietaryTags = Array.isArray(recipe.dietaryTags)
-            ? recipe.dietaryTags
-            : [];
+            const dietaryTags = Array.isArray(recipe.dietaryTags)
+                ? recipe.dietaryTags
+                : [];
 
-        const searchableText = [
-            recipe.name,
-            recipe.category,
-            recipe.cuisine,
-            recipe.description,
-            ingredientNames,
-            recipe.author,
-            dietaryTags.join(' ')
-        ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
+            const searchableText = [
+                recipe.name,
+                recipe.category,
+                recipe.cuisine,
+                recipe.description,
+                ingredientNames,
+                recipe.author,
+                dietaryTags.join(' ')
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
 
-        const matchesSearch = searchableText.includes(search);
+            const matchesSearch = searchableText.includes(search);
 
-        const matchesCategory =
-            selectedCategory === 'All' ||
-            recipe.category === selectedCategory;
+            const matchesCategory =
+                selectedCategory === 'All' ||
+                recipe.category === selectedCategory;
 
-        const matchesCuisine =
-            selectedCuisine === 'All' ||
-            recipe.cuisine === selectedCuisine;
+            const matchesCuisine =
+                selectedCuisine === 'All' ||
+                recipe.cuisine === selectedCuisine;
 
-        const matchesDifficulty =
-            selectedDifficulty === 'All' ||
-            recipe.difficulty === selectedDifficulty;
+            const matchesDifficulty =
+                selectedDifficulty === 'All' ||
+                recipe.difficulty === selectedDifficulty;
 
-        const matchesDiet =
-            selectedDiet === 'All' ||
-            dietaryTags.some(
-                tag =>
-                    tag.toLowerCase() === selectedDiet.toLowerCase()
+            const matchesDiet =
+                selectedDiet === 'All' ||
+                dietaryTags.some(
+                    tag =>
+                        String(tag).toLowerCase() ===
+                        selectedDiet.toLowerCase()
+                );
+
+            const matchesServings =
+                selectedServings === 'All' ||
+                Number(recipe.servings) === Number(selectedServings);
+
+            const cookingTime = getMinutes(
+                recipe.time || recipe.cookingTime
             );
 
-        const matchesServings =
-            selectedServings === 'All' ||
-            Number(recipe.servings) === Number(selectedServings);
+            const matchesTime =
+                selectedTime === 'All' ||
+                (
+                    !Number.isNaN(cookingTime) &&
+                    cookingTime <= Number(selectedTime)
+                );
 
-        const cookingTime = getMinutes(
-            recipe.time || recipe.cookingTime
-        );
-
-        const matchesTime =
-            selectedTime === 'All' ||
-            (
-                !Number.isNaN(cookingTime) &&
-                cookingTime <= Number(selectedTime)
+            const preparationTime = getMinutes(
+                recipe.preparationTime
             );
 
-        const preparationTime = getMinutes(
-            recipe.preparationTime
-        );
+            const matchesPreparationTime =
+                selectedPreparationTime === 'All' ||
+                (
+                    !Number.isNaN(preparationTime) &&
+                    preparationTime <= Number(selectedPreparationTime)
+                );
 
-        const matchesPreparationTime =
-            selectedPreparationTime === 'All' ||
-            (
-                !Number.isNaN(preparationTime) &&
-                preparationTime <= Number(selectedPreparationTime)
+            return (
+                matchesSearch &&
+                matchesCategory &&
+                matchesCuisine &&
+                matchesDifficulty &&
+                matchesDiet &&
+                matchesServings &&
+                matchesTime &&
+                matchesPreparationTime
             );
+        });
+    }, [
+        allRecipes,
+        searchTerm,
+        selectedCategory,
+        selectedCuisine,
+        selectedDifficulty,
+        selectedDiet,
+        selectedServings,
+        selectedTime,
+        selectedPreparationTime
+    ]);
 
-        return (
-            matchesSearch &&
-            matchesCategory &&
-            matchesCuisine &&
-            matchesDifficulty &&
-            matchesDiet &&
-            matchesServings &&
-            matchesTime &&
-            matchesPreparationTime
-        );
-    });
-
+    // ==========================================
     // SORT RECIPES
+    // ==========================================
 
-    const sortedRecipes = [...filteredRecipes].sort((a, b) => {
-        const timeA = getMinutes(a.time || a.cookingTime);
-        const timeB = getMinutes(b.time || b.cookingTime);
+    const sortedRecipes = useMemo(() => {
+        return [...filteredRecipes].sort((a, b) => {
+            const timeA = getMinutes(a.time || a.cookingTime);
+            const timeB = getMinutes(b.time || b.cookingTime);
 
-        switch (sortOption) {
-            case 'name-asc':
-                return a.name.localeCompare(b.name);
+            switch (sortOption) {
+                case 'name-asc':
+                    return String(a.name).localeCompare(String(b.name));
 
-            case 'name-desc':
-                return b.name.localeCompare(a.name);
+                case 'name-desc':
+                    return String(b.name).localeCompare(String(a.name));
 
-            case 'time-asc':
-                return (
-                    (Number.isNaN(timeA) ? Infinity : timeA) -
-                    (Number.isNaN(timeB) ? Infinity : timeB)
-                );
+                case 'time-asc':
+                    return (
+                        (Number.isNaN(timeA) ? Infinity : timeA) -
+                        (Number.isNaN(timeB) ? Infinity : timeB)
+                    );
 
-            case 'time-desc':
-                return (
-                    (Number.isNaN(timeB) ? -Infinity : timeB) -
-                    (Number.isNaN(timeA) ? -Infinity : timeA)
-                );
+                case 'time-desc':
+                    return (
+                        (Number.isNaN(timeB) ? -Infinity : timeB) -
+                        (Number.isNaN(timeA) ? -Infinity : timeA)
+                    );
 
-            default:
-                return 0;
-        }
-    });
+                default:
+                    return 0;
+            }
+        });
+    }, [filteredRecipes, sortOption]);
 
+    // ==========================================
     // PAGINATION
+    // ==========================================
 
     const filterKey = JSON.stringify([
         searchTerm,
@@ -428,7 +516,9 @@ function ExploreRecipes() {
         });
     }
 
+    // ==========================================
     // CLEAR FILTERS
+    // ==========================================
 
     function clearFilters() {
         setSearchTerm('');
@@ -447,7 +537,9 @@ function ExploreRecipes() {
         });
     }
 
+    // ==========================================
     // UI
+    // ==========================================
 
     return (
         <main className="explore-page">
@@ -467,7 +559,6 @@ function ExploreRecipes() {
                     `
                 }}
             >
-
                 <div className="explore-hero-content">
 
                     <span className="explore-eyebrow">
@@ -502,9 +593,7 @@ function ExploreRecipes() {
                         </div>
 
                     </div>
-
                 </div>
-
             </section>
 
             {/* SEARCH */}
@@ -553,7 +642,6 @@ function ExploreRecipes() {
                     )}
 
                 </div>
-
             </section>
 
             {/* FILTERS */}
@@ -722,7 +810,6 @@ function ExploreRecipes() {
                     </label>
 
                 </div>
-
             </section>
 
             {/* RESULTS */}
@@ -748,8 +835,6 @@ function ExploreRecipes() {
                             {' '}of {sortedRecipes.length} matching recipes
                         </p>
                     </div>
-
-                    <span className="explore-results-icon">🍽️</span>
 
                 </div>
 

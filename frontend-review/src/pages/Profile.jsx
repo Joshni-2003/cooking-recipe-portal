@@ -1,3 +1,4 @@
+
 import './Profile.css';
 
 import { useState, useEffect } from 'react';
@@ -8,12 +9,12 @@ import {
     getMyProfile,
     updateMyProfile
 } from '../services/portalApi';
+
 import loginFoodImage from '../assets/LoginFood.jpg';
 import biryaniImage from '../assets/Biryani.png';
 import chocolateCakeImage from '../assets/ChocolateCake.jpg';
 import paneerImage from '../assets/PaneerButterMasala.jpg';
 import dosaImage from '../assets/MasalaDosa.jpg';
-
 
 const defaultProfile = {
     name: '',
@@ -23,8 +24,6 @@ const defaultProfile = {
     image: ''
 };
 
-
-// Food images used in the profile gallery
 const favoriteRecipes = [
     {
         id: 1,
@@ -33,31 +32,110 @@ const favoriteRecipes = [
         image: biryaniImage
     },
     {
-        id: 2,
+        id: 3,
         name: 'Chocolate Cake',
         rating: '4.9',
-         image: chocolateCakeImage
+        image: chocolateCakeImage
     },
     {
-        id: 3,
+        id: 8,
         name: 'Paneer Butter Masala',
         rating: '4.8',
         image: paneerImage
-
     },
     {
-        id: 4,
+        id: 10,
         name: 'Masala Dosa',
         rating: '4.7',
         image: dosaImage
     }
 ];
 
+// ==========================================
+// CUSTOM SVG ICONS
+// ==========================================
 
-const heroImage = loginFoodImage;
+function ProfileIcon({ name, size = 22 }) {
+    const commonProps = {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true
+    };
 
+    const paths = {
+        user: (
+            <>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+            </>
+        ),
+        mail: (
+            <>
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+            </>
+        ),
+        location: (
+            <>
+                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                <circle cx="12" cy="10" r="2.5" />
+            </>
+        ),
+        edit: (
+            <>
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+            </>
+        ),
+        cooking: (
+            <>
+                <path d="M4 11h16l-1 9H5l-1-9Z" />
+                <path d="M3 11h18" />
+                <path d="M8 7c-2-2 2-3 0-5" />
+                <path d="M12 7c-2-2 2-3 0-5" />
+                <path d="M16 7c-2-2 2-3 0-5" />
+            </>
+        ),
+        heart: (
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+        ),
+        chef: (
+            <>
+                <path d="M6 11a4 4 0 1 1 2-7 5 5 0 0 1 8 0 4 4 0 1 1 2 7v9H6Z" />
+                <path d="M6 15h12" />
+                <path d="M9 20v2h6v-2" />
+            </>
+        ),
+        star: (
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" />
+        ),
+        arrow: (
+            <>
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+            </>
+        ),
+        close: (
+            <>
+                <path d="m18 6-12 12" />
+                <path d="m6 6 12 12" />
+            </>
+        )
+    };
 
-// Load favorite count
+    return <svg {...commonProps}>{paths[name] || paths.user}</svg>;
+}
+
+// ==========================================
+// LOAD FAVORITE COUNT
+// ==========================================
+
 function loadFavoriteCount() {
     try {
         const savedFavorites = JSON.parse(
@@ -67,44 +145,37 @@ function loadFavoriteCount() {
         return Array.isArray(savedFavorites)
             ? savedFavorites.length
             : 0;
-
     } catch (error) {
         console.error('Unable to load favorites:', error);
         return 0;
     }
 }
 
+// ==========================================
+// PROFILE COMPONENT
+// ==========================================
 
 function Profile() {
-
     const [profile, setProfile] = useState(defaultProfile);
-
     const [formData, setFormData] = useState(defaultProfile);
 
     const [isEditing, setIsEditing] = useState(false);
-
     const [message, setMessage] = useState('');
-
     const [errors, setErrors] = useState({});
 
     const [imageError, setImageError] = useState(false);
-
     const [favoriteCount, setFavoriteCount] = useState(loadFavoriteCount);
 
     const [isLoading, setIsLoading] = useState(true);
-
     const [isSaving, setIsSaving] = useState(false);
 
+    // LOAD PROFILE
 
-    // Load profile from backend
     useEffect(() => {
-
         async function loadProfile() {
-
             setIsLoading(true);
 
             try {
-
                 const data = await getMyProfile();
 
                 const userProfile = {
@@ -117,49 +188,39 @@ function Profile() {
 
                 setProfile(userProfile);
                 setFormData(userProfile);
-
             } catch (error) {
-
                 console.error('Unable to load profile:', error);
 
                 setMessage(
                     error.message || 'Unable to load your profile.'
                 );
-
             } finally {
-
                 setIsLoading(false);
-
             }
         }
 
         loadProfile();
-
     }, []);
 
+    // REFRESH FAVORITE COUNT
 
-    // Refresh favorite count when favorites change
     useEffect(() => {
-
         const updateFavorites = () => {
             setFavoriteCount(loadFavoriteCount());
         };
 
         window.addEventListener('storage', updateFavorites);
-
         window.addEventListener('favorites-updated', updateFavorites);
 
         return () => {
             window.removeEventListener('storage', updateFavorites);
             window.removeEventListener('favorites-updated', updateFavorites);
         };
-
     }, []);
 
+    // HANDLE FORM CHANGES
 
-    // Handle form changes
     function handleChange(e) {
-
         const { name, value } = e.target;
 
         setFormData(prev => ({
@@ -179,10 +240,9 @@ function Profile() {
         }
     }
 
+    // SAVE PROFILE
 
-    // Save profile to backend
     async function handleSubmit(e) {
-
         e.preventDefault();
 
         const updatedProfile = {
@@ -210,9 +270,7 @@ function Profile() {
         }
 
         if (updatedProfile.image) {
-
             try {
-
                 const imageUrl = new URL(updatedProfile.image);
 
                 if (
@@ -221,7 +279,6 @@ function Profile() {
                 ) {
                     newErrors.image = 'Please enter a valid image URL.';
                 }
-
             } catch {
                 newErrors.image = 'Please enter a valid image URL.';
             }
@@ -237,19 +294,12 @@ function Profile() {
         setMessage('');
 
         try {
-
             const updatedData = await updateMyProfile({
-
                 display_name: updatedProfile.name,
-
                 email: updatedProfile.email,
-
                 bio: updatedProfile.bio || null,
-
                 location: updatedProfile.location || null,
-
                 avatar_url: updatedProfile.image || null
-
             });
 
             const savedProfile = {
@@ -261,76 +311,66 @@ function Profile() {
             };
 
             setProfile(savedProfile);
-
             setFormData(savedProfile);
 
             setIsEditing(false);
-
             setImageError(false);
 
             setMessage('Your profile has been updated successfully!');
-
         } catch (error) {
-
             console.error('Unable to update profile:', error);
 
             setMessage(
                 error.message || 'Unable to save your profile. Please try again.'
             );
-
         } finally {
-
             setIsSaving(false);
-
         }
     }
 
+    // CANCEL EDITING
 
-    // Cancel editing
     function handleCancel() {
-
         setFormData(profile);
-
         setIsEditing(false);
-
         setErrors({});
-
         setMessage('');
-
         setImageError(false);
     }
 
+    // PROFILE VALUES
 
     const availableRecipeCount = Array.isArray(recipes)
         ? recipes.length
         : 0;
 
     const profileInitial = profile.name?.charAt(0).toUpperCase() || 'U';
-
     const showProfileImage = profile.image && !imageError;
 
+    // LOADING SCREEN
 
     if (isLoading) {
         return (
             <div className="profile-page">
-                <section className="profile-main-card">
+                <div className="profile-loading">
+                    <div className="profile-loader"></div>
                     <p>Loading your profile...</p>
-                </section>
+                </div>
             </div>
         );
     }
 
+    // MAIN PROFILE PAGE
 
     return (
-
         <div className="profile-page">
 
-            {/* Food Hero Banner */}
-            <section className="profile-hero">
+            {/* HERO BANNER */}
 
+            <section className="profile-hero">
                 <img
-                    src={heroImage}
-                    alt="Delicious pasta on a dining table"
+                    src={loginFoodImage}
+                    alt="Delicious food"
                     className="profile-hero-image"
                 />
 
@@ -338,51 +378,48 @@ function Profile() {
 
                 <div className="profile-hero-content">
                     <span>Good Food</span>
-                    <span>Good Mood ♡</span>
-                    <div className="hero-underline"></div>
+                    <span>Good Mood</span>
+                    <div className="profile-hero-underline"></div>
                 </div>
-
             </section>
 
+            {/* PROFILE MAIN CARD */}
 
-            {/* Profile Information Card */}
             <section className="profile-main-card">
-
                 <div className="profile-avatar-wrapper">
-
                     {showProfileImage ? (
-
                         <img
                             src={profile.image}
                             alt="Profile"
                             className="profile-avatar"
                             onError={() => setImageError(true)}
                         />
-
                     ) : (
-
                         <div className="profile-avatar profile-avatar-placeholder">
                             {profileInitial}
                         </div>
-
                     )}
-
                 </div>
 
-
                 <div className="profile-main-info">
-
                     <h1>{profile.name || 'User'}</h1>
 
                     <div className="profile-contact-info">
-                        <span>✉ {profile.email}</span>
-                        <span>📍 {profile.location || 'Location not added'}</span>
+                        <span>
+                            <ProfileIcon name="mail" size={16} />
+                            {profile.email}
+                        </span>
+
+                        <span>
+                            <ProfileIcon name="location" size={16} />
+                            {profile.location || 'Location not added'}
+                        </span>
                     </div>
 
-                    <p>{profile.bio || 'Welcome to my cooking profile!'}</p>
-
+                    <p>
+                        {profile.bio || 'Welcome to my cooking profile!'}
+                    </p>
                 </div>
-
 
                 <button
                     className="profile-edit-button"
@@ -392,13 +429,13 @@ function Profile() {
                         setMessage('');
                     }}
                 >
-                    ✏ Edit Profile
+                    <ProfileIcon name="edit" size={17} />
+                    Edit Profile
                 </button>
-
             </section>
 
+            {/* SUCCESS / ERROR MESSAGE */}
 
-            {/* Success / Error Message */}
             {message && (
                 <div
                     className={
@@ -411,47 +448,61 @@ function Profile() {
                 </div>
             )}
 
+            {/* STATISTICS */}
 
-            {/* Statistics */}
             <section className="profile-stats">
-
                 <div className="profile-stat-card">
-                    <div className="profile-stat-icon">🍲</div>
+                    <div className="profile-stat-icon">
+                        <ProfileIcon name="cooking" size={32} />
+                    </div>
+
                     <h2>{availableRecipeCount}</h2>
                     <p>Available Recipes</p>
                 </div>
 
                 <div className="profile-stat-card">
-                    <div className="profile-stat-icon">❤️</div>
+                    <div className="profile-stat-icon profile-heart-icon">
+                        <ProfileIcon name="heart" size={34} />
+                    </div>
+
                     <h2>{favoriteCount}</h2>
                     <p>My Favorites</p>
                 </div>
 
                 <div className="profile-stat-card">
-                    <div className="profile-stat-icon">📍</div>
+                    <div className="profile-stat-icon">
+                        <ProfileIcon name="location" size={32} />
+                    </div>
+
                     <h2 className="profile-stat-location">
                         {profile.location || 'Add Location'}
                     </h2>
+
                     <p>My Location</p>
                 </div>
 
                 <div className="profile-stat-card">
-                    <div className="profile-stat-icon">👩‍🍳</div>
+                    <div className="profile-stat-icon">
+                        <ProfileIcon name="chef" size={32} />
+                    </div>
+
                     <h2>Food Lover</h2>
                     <p>My Cooking Journey</p>
                 </div>
-
             </section>
 
+            {/* MAIN CONTENT */}
 
-            {/* Main Content */}
             <section className="profile-content-grid">
 
-                {/* About Me */}
-                <div className="profile-about-card">
+                {/* ABOUT ME CARD */}
 
+                <div className="profile-about-card">
                     <div className="profile-section-heading">
-                        <span>👤</span>
+                        <span className="profile-heading-icon">
+                            <ProfileIcon name="user" size={28} />
+                        </span>
+
                         <h2>About Me</h2>
                     </div>
 
@@ -462,7 +513,10 @@ function Profile() {
                     <div className="profile-about-divider"></div>
 
                     <div className="profile-about-detail">
-                        <span className="about-detail-icon">📍</span>
+                        <span className="about-detail-icon">
+                            <ProfileIcon name="location" size={23} />
+                        </span>
+
                         <div>
                             <strong>Location</strong>
                             <p>{profile.location || 'Not provided'}</p>
@@ -470,7 +524,10 @@ function Profile() {
                     </div>
 
                     <div className="profile-about-detail">
-                        <span className="about-detail-icon">✉️</span>
+                        <span className="about-detail-icon">
+                            <ProfileIcon name="mail" size={23} />
+                        </span>
+
                         <div>
                             <strong>Email</strong>
                             <p>{profile.email || 'Not provided'}</p>
@@ -480,7 +537,10 @@ function Profile() {
                     <div className="profile-about-divider"></div>
 
                     <div className="profile-interests">
-                        <h3>👩‍🍳 Cooking Interests</h3>
+                        <h3>
+                            <ProfileIcon name="chef" size={21} />
+                            Cooking Interests
+                        </h3>
 
                         <div className="interest-tags">
                             <span>Indian Cuisine</span>
@@ -489,86 +549,97 @@ function Profile() {
                             <span>Quick Meals</span>
                         </div>
                     </div>
-
                 </div>
 
+                {/* FAVORITE RECIPES CARD */}
 
-                {/* Favorite Recipe Gallery */}
                 <div className="profile-favorites-card">
-
                     <div className="profile-favorites-heading">
-
                         <div className="profile-section-heading">
-                            <span>⭐</span>
+                            <span className="profile-heading-star">
+                                <ProfileIcon name="star" size={29} />
+                            </span>
+
                             <h2>My Favorite Recipes</h2>
                         </div>
 
-                        <Link to="/favorites" className="profile-view-all">
-                            View All →
+                        <Link
+                            to="/favorites"
+                            className="profile-view-all"
+                        >
+                            View All
+                            <ProfileIcon name="arrow" size={17} />
                         </Link>
-
                     </div>
 
-
                     <div className="profile-recipe-gallery">
-
                         {favoriteRecipes.map(recipe => (
-
                             <Link
-                                to="/recipes"
+                                to={`/recipes/${recipe.id}`}
                                 className="profile-recipe-card"
                                 key={recipe.id}
                             >
-
-                                <img
-                                    src={recipe.image}
-                                    alt={recipe.name}
-                                    loading="lazy"
-                                />
+                                <div className="profile-recipe-image-wrapper">
+                                    <img
+                                        src={recipe.image}
+                                        alt={recipe.name}
+                                        loading="lazy"
+                                    />
+                                </div>
 
                                 <div className="profile-recipe-info">
-
                                     <h3>{recipe.name}</h3>
 
                                     <div className="profile-recipe-rating">
-                                        <span>⭐</span>
-                                        {recipe.rating}
-                                        <span className="recipe-heart">♡</span>
+                                        <ProfileIcon name="star" size={15} />
+                                        <span>{recipe.rating}</span>
+                                        <ProfileIcon name="heart" size={19} />
                                     </div>
-
                                 </div>
-
                             </Link>
-
                         ))}
-
                     </div>
-
                 </div>
-
             </section>
 
+            {/* BOTTOM QUOTE */}
 
-            {/* Footer Quote */}
             <div className="profile-quote">
-                <span>♨</span>
+                <span className="profile-quote-icon">
+                    <ProfileIcon name="cooking" size={35} />
+                </span>
+
+                <div className="profile-quote-line"></div>
+
                 <p>“Cooking is love made visible.”</p>
-                <span>♡</span>
+
+                <div className="profile-quote-line"></div>
+
+                <span className="profile-quote-heart">
+                    <ProfileIcon name="heart" size={34} />
+                </span>
             </div>
 
+            {/* EDIT PROFILE MODAL */}
 
-            {/* Edit Profile Modal */}
             {isEditing && (
-
-                <div className="profile-modal-overlay">
-
+                <div
+                    className="profile-modal-overlay"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget && !isSaving) {
+                            handleCancel();
+                        }
+                    }}
+                >
                     <div className="profile-edit-modal">
-
                         <div className="profile-modal-heading">
-
                             <div>
-                                <span>✏️</span>
+                                <span className="profile-modal-icon">
+                                    <ProfileIcon name="edit" size={23} />
+                                </span>
+
                                 <h2>Edit Your Profile</h2>
+
                                 <p>Update your personal information</p>
                             </div>
 
@@ -576,19 +647,17 @@ function Profile() {
                                 type="button"
                                 className="profile-modal-close"
                                 onClick={handleCancel}
+                                disabled={isSaving}
                                 aria-label="Close edit form"
                             >
-                                ×
+                                <ProfileIcon name="close" size={21} />
                             </button>
-
                         </div>
-
 
                         <form
                             className="profile-form"
                             onSubmit={handleSubmit}
                         >
-
                             <label htmlFor="name">Full Name</label>
 
                             <input
@@ -605,7 +674,6 @@ function Profile() {
                                     {errors.name}
                                 </span>
                             )}
-
 
                             <label htmlFor="email">Email Address</label>
 
@@ -624,7 +692,6 @@ function Profile() {
                                 </span>
                             )}
 
-
                             <label htmlFor="location">Location</label>
 
                             <input
@@ -635,7 +702,6 @@ function Profile() {
                                 onChange={handleChange}
                                 placeholder="Enter your location"
                             />
-
 
                             <label htmlFor="bio">About Me</label>
 
@@ -648,8 +714,9 @@ function Profile() {
                                 rows="3"
                             />
 
-
-                            <label htmlFor="image">Profile Image URL</label>
+                            <label htmlFor="image">
+                                Profile Image URL
+                            </label>
 
                             <input
                                 type="url"
@@ -666,9 +733,7 @@ function Profile() {
                                 </span>
                             )}
 
-
                             <div className="profile-form-actions">
-
                                 <button
                                     type="submit"
                                     className="profile-save-button"
@@ -685,21 +750,13 @@ function Profile() {
                                 >
                                     Cancel
                                 </button>
-
                             </div>
-
                         </form>
-
                     </div>
-
                 </div>
-
             )}
-
         </div>
-
     );
 }
-
 
 export default Profile;

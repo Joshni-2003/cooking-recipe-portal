@@ -33,6 +33,13 @@ const allergenOptions = [
     'Wheat'
 ];
 
+const steps = [
+    { number: '01', title: 'Recipe Details', subtitle: 'Basic information', target: 'recipe-details' },
+    { number: '02', title: 'Ingredients', subtitle: 'What you need', target: 'recipe-ingredients' },
+    { number: '03', title: 'Instructions', subtitle: 'Cooking steps', target: 'recipe-instructions' },
+    { number: '04', title: 'Finish Up', subtitle: 'Image & preferences', target: 'recipe-finish' }
+];
+
 function CreateRecipe() {
     const [categories, setCategories] = useState([]);
     const [tags, setTags] = useState([]);
@@ -62,10 +69,18 @@ function CreateRecipe() {
     const [success, setSuccess] = useState('');
 
     const [submissionEnabled, setSubmissionEnabled] = useState(true);
+    const [activeStep, setActiveStep] = useState(1);
 
     useEffect(() => {
         loadFormData();
         loadSubmissionSettings();
+
+        return () => {
+            if (imagePreview?.startsWith('blob:')) {
+                URL.revokeObjectURL(imagePreview);
+            }
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     async function loadFormData() {
@@ -94,16 +109,11 @@ function CreateRecipe() {
 
     function loadSubmissionSettings() {
         try {
-            const savedSettings = localStorage.getItem(
-                'recipe-admin-settings'
-            );
+            const savedSettings = localStorage.getItem('recipe-admin-settings');
 
             if (savedSettings) {
                 const settings = JSON.parse(savedSettings);
-
-                setSubmissionEnabled(
-                    settings.recipeSubmissions !== false
-                );
+                setSubmissionEnabled(settings.recipeSubmissions !== false);
             }
         } catch (err) {
             console.error('Error reading recipe settings:', err);
@@ -142,11 +152,7 @@ function CreateRecipe() {
         setError('');
         setSuccess('');
 
-        const allowedTypes = [
-            'image/jpeg',
-            'image/png',
-            'image/webp'
-        ];
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
         if (!allowedTypes.includes(selectedFile.type)) {
             setError('Please select a JPG, PNG or WEBP image.');
@@ -160,7 +166,7 @@ function CreateRecipe() {
             return;
         }
 
-        if (imagePreview && imagePreview.startsWith('blob:')) {
+        if (imagePreview?.startsWith('blob:')) {
             URL.revokeObjectURL(imagePreview);
         }
 
@@ -169,7 +175,7 @@ function CreateRecipe() {
     }
 
     function removeImage() {
-        if (imagePreview && imagePreview.startsWith('blob:')) {
+        if (imagePreview?.startsWith('blob:')) {
             URL.revokeObjectURL(imagePreview);
         }
 
@@ -183,22 +189,28 @@ function CreateRecipe() {
         }
     }
 
-    function validateForm() {
-        if (!recipeName.trim()) {
-            return 'Please enter a recipe name.';
-        }
+    function goToStep(stepNumber) {
+        setActiveStep(stepNumber);
 
+        const target = document.getElementById(
+            steps[stepNumber - 1]?.target
+        );
+
+        if (target) {
+            target.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }
+    }
+
+    function validateForm() {
+        if (!recipeName.trim()) return 'Please enter a recipe name.';
         if (recipeName.trim().length < 3) {
             return 'Recipe name must contain at least 3 characters.';
         }
-
-        if (!description.trim()) {
-            return 'Please enter a recipe description.';
-        }
-
-        if (!category) {
-            return 'Please select a recipe category.';
-        }
+        if (!description.trim()) return 'Please enter a recipe description.';
+        if (!category) return 'Please select a recipe category.';
 
         if (prepTime === '' || Number(prepTime) < 0) {
             return 'Please enter a valid preparation time.';
@@ -231,11 +243,7 @@ function CreateRecipe() {
             return 'Please add at least one instruction.';
         }
 
-        const invalidInstruction = instructions.some(
-            item => !item.trim()
-        );
-
-        if (invalidInstruction) {
+        if (instructions.some(item => !item.trim())) {
             return 'Please complete every cooking instruction.';
         }
 
@@ -249,9 +257,7 @@ function CreateRecipe() {
         setSuccess('');
 
         if (!submissionEnabled) {
-            setError(
-                'Recipe submissions are disabled by the administrator.'
-            );
+            setError('Recipe submissions are disabled by the administrator.');
             return;
         }
 
@@ -268,7 +274,6 @@ function CreateRecipe() {
         try {
             let uploadedImage = null;
 
-            // Upload the image if the user selected one.
             if (image) {
                 const uploadResponse = await uploadRecipeImage(image);
 
@@ -283,24 +288,17 @@ function CreateRecipe() {
                 }
             }
 
-            // Convert frontend ingredient objects
-            // into the backend IngredientCreate format.
             const formattedIngredients = ingredients.map(item => ({
                 ingredient_name: item.name.trim(),
                 quantity: String(item.quantity),
                 unit: item.unit || null
             }));
 
-            // Convert frontend instruction strings
-            // into the backend StepCreate format.
-            const formattedSteps = instructions.map(
-                (instruction, index) => ({
-                    step_number: index + 1,
-                    instruction: instruction.trim()
-                })
-            );
+            const formattedSteps = instructions.map((instruction, index) => ({
+                step_number: index + 1,
+                instruction: instruction.trim()
+            }));
 
-            // Send only fields supported by RecipeCreate.
             const recipeData = {
                 title: recipeName.trim(),
                 description: description.trim(),
@@ -314,8 +312,6 @@ function CreateRecipe() {
                 steps: formattedSteps
             };
 
-            console.log('Recipe data being sent:', recipeData);
-
             const createdRecipe = await createBackendRecipe(recipeData);
 
             const recipeId =
@@ -323,7 +319,6 @@ function CreateRecipe() {
                 createdRecipe?.recipe_id ||
                 createdRecipe?.recipe?.id;
 
-            // Assign selected tags after recipe creation.
             if (recipeId && selectedTags.length > 0) {
                 await Promise.all(
                     selectedTags.map(tagId =>
@@ -332,9 +327,7 @@ function CreateRecipe() {
                 );
             }
 
-            setSuccess(
-                'Your recipe has been saved successfully as a draft.'
-            );
+            setSuccess('Your recipe has been saved successfully as a draft.');
 
             setRecipeName('');
             setDescription('');
@@ -351,9 +344,9 @@ function CreateRecipe() {
             setSelectedTags([]);
 
             removeImage();
+            setActiveStep(1);
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
-
         } catch (err) {
             console.error('Recipe creation error:', err);
 
@@ -382,7 +375,8 @@ function CreateRecipe() {
         return (
             <div className="cr-page">
                 <div className="cr-loading">
-                    <p>Loading recipe form...</p>
+                    <div className="cr-loader"></div>
+                    <p>Preparing your recipe studio...</p>
                 </div>
             </div>
         );
@@ -392,51 +386,124 @@ function CreateRecipe() {
         <main className="cr-page">
             <div className="cr-container">
 
-                {/* Hero */}
+                {/* HERO */}
                 <header className="cr-hero">
-                    <p className="cr-eyebrow">RECIPE PORTAL</p>
+                    <div className="cr-hero-content">
+                        <span className="cr-eyebrow">
+                            <span className="cr-eyebrow-dot"></span>
+                            YOUR KITCHEN, YOUR STORY
+                        </span>
 
-                    <h1>Create Your Recipe</h1>
+                        <h1>
+                            Share a dish
+                            <span> worth remembering</span>
+                        </h1>
 
-                    <p className="cr-hero-description">
-                        Share your favorite flavors, ingredients and cooking
-                        methods with the community.
-                    </p>
+                        <p className="cr-hero-description">
+                            Turn your cooking into something special.
+                            Add your recipe, share your passion and inspire others!
+                        </p>
+
+                        <div className="cr-hero-features">
+                            <span>♧ Easy to create</span>
+                            <span>♥ Share with community</span>
+                        </div>
+                    </div>
+
+                    <div className="cr-hero-visual">
+                        <img
+                            src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1200&auto=format&fit=crop&q=90"
+                            alt="Fresh colorful homemade food"
+                        />
+
+                        <div className="cr-hero-floating-card">
+                            <span>♡</span>
+                            <div>
+                                <strong>Made with love</strong>
+                                <small>Shared with everyone</small>
+                            </div>
+                        </div>
+                    </div>
                 </header>
 
-                {/* Intro */}
-                <section className="cr-intro">
-                    <div className="cr-intro-card">
-                        <div className="cr-intro-content">
-                            <span className="cr-intro-label">
-                                YOUR RECIPE STUDIO
+                {/* FOUR STEP PROGRESS */}
+                <section className="cr-progress-card">
+                    <div className="cr-progress-top">
+                        <div>
+                            <span className="cr-progress-label">
+                                LET'S GET COOKING
                             </span>
-
-                            <h2>Bring your recipe to life</h2>
-
-                            <p>
-                                Add the details, ingredients and instructions
-                                to make your recipe easy for everyone to follow.
-                            </p>
+                            <h2>Your recipe journey</h2>
                         </div>
 
-                        <div className="cr-intro-badge">
-                            <span>Recipe Creation</span>
-                            <strong>01</strong>
-                        </div>
+                        <span className="cr-progress-count">
+                            {activeStep} / 4
+                        </span>
+                    </div>
+
+                    <div className="cr-progress-track">
+                        <div
+                            className="cr-progress-fill"
+                            style={{ width: `${activeStep * 25}%` }}
+                        />
+                    </div>
+
+                    <div className="cr-progress-steps">
+                        {steps.map((step, index) => {
+                            const stepNumber = index + 1;
+
+                            return (
+                                <button
+                                    type="button"
+                                    key={step.number}
+                                    className={`cr-progress-step ${
+                                        activeStep === stepNumber
+                                            ? 'active'
+                                            : activeStep > stepNumber
+                                                ? 'completed'
+                                                : ''
+                                    }`}
+                                    onClick={() => goToStep(stepNumber)}
+                                >
+                                    <span className="cr-step-circle">
+                                        {activeStep > stepNumber
+                                            ? '✓'
+                                            : step.number}
+                                    </span>
+
+                                    <span className="cr-step-text">
+                                        <strong>{step.title}</strong>
+                                        <small>{step.subtitle}</small>
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </section>
 
-                {/* Alerts */}
+                {/* INTRO */}
+                <section className="cr-intro">
+                    <div>
+                        <span>YOUR RECIPE, YOUR STORY</span>
+                        <h2>Let's make something unforgettable.</h2>
+                        <p>
+                            Fill in the details below. Your delicious
+                            creation deserves to be shared.
+                        </p>
+                    </div>
+                    <div className="cr-intro-badge">Made with love <strong>♡</strong></div>
+                </section>
+
+                {/* ALERTS */}
                 {error && (
                     <div className="cr-alert cr-alert-error">
-                        {error}
+                        <span>⚠</span> {error}
                     </div>
                 )}
 
                 {success && (
                     <div className="cr-alert cr-alert-success">
-                        {success}
+                        <span>✓</span> {success}
                     </div>
                 )}
 
@@ -446,155 +513,241 @@ function CreateRecipe() {
                     </div>
                 )}
 
-                {/* Main form */}
-                <form
-                    className="cr-form"
-                    onSubmit={handleSubmit}
-                >
+                <form className="cr-form" onSubmit={handleSubmit}>
 
-                    {/* Basic information */}
-                    <section className="cr-section">
-                        <div className="cr-section-heading">
-                            <span className="cr-section-number">01</span>
+                    {/* DETAILS + IMAGE */}
+                    <div className="cr-first-layout">
 
-                            <div>
-                                <h2>Recipe Details</h2>
-                                <p>
-                                    Start with the basic information about your dish.
-                                </p>
+                        <section className="cr-section cr-details-section" id="recipe-details">
+                            <div className="cr-section-heading">
+                                <div className="cr-section-icon">♨</div>
+                                <div>
+                                    <span className="cr-section-kicker">THE FIRST IMPRESSION</span>
+                                    <h2>Start with the essentials</h2>
+                                    <p>Give your recipe a delicious title and some basic details.</p>
+                                </div>
                             </div>
-                        </div>
 
-                        <div className="cr-fields">
+                            <div className="cr-fields">
+                                <div className="cr-field">
+                                    <label htmlFor="cr-recipe-name">
+                                        Recipe name <span>*</span>
+                                    </label>
+                                    <input
+                                        id="cr-recipe-name"
+                                        type="text"
+                                        placeholder="e.g. Creamy Tomato Pasta"
+                                        value={recipeName}
+                                        onChange={e => setRecipeName(e.target.value)}
+                                        maxLength={200}
+                                    />
+                                </div>
 
-                            <div className="cr-field">
-                                <label htmlFor="cr-recipe-name">
-                                    Recipe Name
-                                </label>
+                                <div className="cr-field">
+                                    <label htmlFor="cr-category">
+                                        Category <span>*</span>
+                                    </label>
+                                    <select
+                                        id="cr-category"
+                                        value={category}
+                                        onChange={e => setCategory(e.target.value)}
+                                    >
+                                        <option value="">Select category</option>
+                                        {categories.map((item, index) => (
+                                            <option key={item.id ?? index} value={item.id}>
+                                                {item.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="cr-field">
+                                    <label htmlFor="cr-prep-time">
+                                        Prep time (min) <span>*</span>
+                                    </label>
+                                    <div className="cr-input-with-icon">
+                                        <span>◷</span>
+                                        <input
+                                            id="cr-prep-time"
+                                            type="number"
+                                            min="0"
+                                            placeholder="e.g. 15"
+                                            value={prepTime}
+                                            onChange={e => setPrepTime(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="cr-field">
+                                    <label htmlFor="cr-cook-time">
+                                        Cook time (min) <span>*</span>
+                                    </label>
+                                    <div className="cr-input-with-icon">
+                                        <span>◷</span>
+                                        <input
+                                            id="cr-cook-time"
+                                            type="number"
+                                            min="0"
+                                            placeholder="e.g. 30"
+                                            value={cookTime}
+                                            onChange={e => setCookTime(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="cr-field">
+                                    <label htmlFor="cr-servings">
+                                        Servings <span>*</span>
+                                    </label>
+                                    <div className="cr-input-with-icon">
+                                        <span>♧</span>
+                                        <input
+                                            id="cr-servings"
+                                            type="number"
+                                            min="1"
+                                            placeholder="e.g. 4"
+                                            value={servings}
+                                            onChange={e => setServings(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="cr-field">
+                                    <label htmlFor="cr-difficulty">Difficulty</label>
+                                    <select
+                                        id="cr-difficulty"
+                                        value={difficulty}
+                                        onChange={e => setDifficulty(e.target.value)}
+                                    >
+                                        <option value="Easy">Easy</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Hard">Hard</option>
+                                    </select>
+                                </div>
+
+                                <div className="cr-field cr-description-field">
+                                    <label htmlFor="cr-description">
+                                        Description <span>*</span>
+                                    </label>
+                                    <textarea
+                                        id="cr-description"
+                                        placeholder="Tell us about your recipe, its flavors and what makes it special..."
+                                        value={description}
+                                        onChange={e => setDescription(e.target.value)}
+                                        rows={3}
+                                        maxLength={2000}
+                                    />
+                                    <small className="cr-field-hint">
+                                        Share a little story behind your dish.
+                                    </small>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className="cr-section cr-image-section" id="recipe-image">
+                            <div className="cr-section-heading">
+                                <div className="cr-section-icon">▧</div>
+                                <div>
+                                    <h2>Recipe Image</h2>
+                                    <p>Add a beautiful photo of your dish.</p>
+                                </div>
+                            </div>
+
+                            <div className="cr-image-upload">
+                                {imagePreview ? (
+                                    <div className="cr-image-preview">
+                                        <img src={imagePreview} alt="Recipe preview" />
+                                        <div className="cr-image-actions">
+                                            <label className="cr-change-image" htmlFor="cr-image-input">
+                                                Change Image
+                                            </label>
+                                            <button
+                                                type="button"
+                                                className="cr-remove-image"
+                                                onClick={removeImage}
+                                            >
+                                                Remove
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <label className="cr-upload-box" htmlFor="cr-image-input">
+                                        <span className="cr-upload-mark">↑</span>
+                                        <strong>Drag & drop your image here</strong>
+                                        <span>or click to browse</span>
+                                        <small>JPG, JPEG, PNG or WEBP · Max size: 5 MB</small>
+                                    </label>
+                                )}
 
                                 <input
-                                    id="cr-recipe-name"
-                                    type="text"
-                                    placeholder="Enter your recipe name"
-                                    value={recipeName}
-                                    onChange={e => setRecipeName(e.target.value)}
-                                    maxLength={200}
+                                    id="cr-image-input"
+                                    className="cr-file-input"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={handleImageChange}
                                 />
                             </div>
 
-                            <div className="cr-field">
-                                <label htmlFor="cr-description">
-                                    Description
-                                </label>
-
-                                <textarea
-                                    id="cr-description"
-                                    placeholder="Describe your recipe, flavors and what makes it special..."
-                                    value={description}
-                                    onChange={e => setDescription(e.target.value)}
-                                    rows={4}
-                                    maxLength={2000}
+                            <div className="cr-image-preview-decoration">
+                                <img
+                                    src="https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=700&auto=format&fit=crop&q=85"
+                                    alt="Pasta food inspiration"
                                 />
                             </div>
 
-                            <div className="cr-field">
-                                <label htmlFor="cr-category">
-                                    Category
-                                </label>
-
-                                <select
-                                    id="cr-category"
-                                    value={category}
-                                    onChange={e => setCategory(e.target.value)}
-                                >
-                                    <option value="">
-                                        Select a category
-                                    </option>
-
-                                    {categories.map((item, index) => (
-                                        <option
-                                            key={item.id ?? index}
-                                            value={item.id}
-                                        >
-                                            {item.name}
-                                        </option>
-                                    ))}
-                                </select>
+                            <div className="cr-image-tips">
+                                <strong>✦ A little photo tip</strong>
+                                <p>Use natural light and a clean background to make your dish look irresistible.</p>
                             </div>
+                        </section>
+                    </div>
 
-                        </div>
-                    </section>
-
-                    {/* Recipe time */}
-                    <section className="cr-section">
+                    {/* COOKING INFORMATION */}
+                    <section className="cr-section" id="recipe-cooking">
                         <div className="cr-section-heading">
-                            <span className="cr-section-number">02</span>
-
+                            <div className="cr-section-icon">◷</div>
                             <div>
+                                <span className="cr-section-kicker">PLAN YOUR COOKING</span>
                                 <h2>Cooking Information</h2>
-                                <p>
-                                    Let readers know how much time they need.
-                                </p>
+                                <p>Give readers an idea of the time and effort involved.</p>
                             </div>
+                            <span className="cr-section-number">02</span>
                         </div>
 
                         <div className="cr-fields cr-fields-four">
-
                             <div className="cr-field">
-                                <label htmlFor="cr-prep-time">
-                                    Preparation Time
-                                </label>
-
+                                <label>Preparation Time <span>*</span></label>
                                 <input
-                                    id="cr-prep-time"
                                     type="number"
                                     min="0"
-                                    step="1"
                                     placeholder="Minutes"
                                     value={prepTime}
                                     onChange={e => setPrepTime(e.target.value)}
                                 />
                             </div>
-
                             <div className="cr-field">
-                                <label htmlFor="cr-cook-time">
-                                    Cooking Time
-                                </label>
-
+                                <label>Cooking Time <span>*</span></label>
                                 <input
-                                    id="cr-cook-time"
                                     type="number"
                                     min="0"
-                                    step="1"
                                     placeholder="Minutes"
                                     value={cookTime}
                                     onChange={e => setCookTime(e.target.value)}
                                 />
                             </div>
-
                             <div className="cr-field">
-                                <label htmlFor="cr-servings">
-                                    Servings
-                                </label>
-
+                                <label>Servings <span>*</span></label>
                                 <input
-                                    id="cr-servings"
                                     type="number"
                                     min="1"
-                                    step="1"
                                     placeholder="People"
                                     value={servings}
                                     onChange={e => setServings(e.target.value)}
                                 />
                             </div>
-
                             <div className="cr-field">
-                                <label htmlFor="cr-difficulty">
-                                    Difficulty
-                                </label>
-
+                                <label>Difficulty</label>
                                 <select
-                                    id="cr-difficulty"
                                     value={difficulty}
                                     onChange={e => setDifficulty(e.target.value)}
                                 >
@@ -603,88 +756,19 @@ function CreateRecipe() {
                                     <option value="Hard">Hard</option>
                                 </select>
                             </div>
-
                         </div>
                     </section>
 
-                    {/* Recipe Image */}
-                    <section className="cr-section">
+                    {/* INGREDIENTS */}
+                    <section className="cr-section" id="recipe-ingredients">
                         <div className="cr-section-heading">
+                            <div className="cr-section-icon">♧</div>
+                            <div>
+                                <span className="cr-section-kicker">GATHER YOUR INGREDIENTS</span>
+                                <h2>What's Going Into Your Dish?</h2>
+                                <p>Add every ingredient with its quantity and measurement.</p>
+                            </div>
                             <span className="cr-section-number">03</span>
-
-                            <div>
-                                <h2>Recipe Photograph</h2>
-                                <p>
-                                    Add a photograph to make your recipe stand out.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="cr-image-upload">
-                            {imagePreview ? (
-                                <div className="cr-image-preview">
-                                    <img
-                                        src={imagePreview}
-                                        alt="Recipe preview"
-                                    />
-
-                                    <div className="cr-image-actions">
-                                        <label
-                                            className="cr-change-image"
-                                            htmlFor="cr-image-input"
-                                        >
-                                            Change Image
-                                        </label>
-
-                                        <button
-                                            type="button"
-                                            className="cr-remove-image"
-                                            onClick={removeImage}
-                                        >
-                                            Remove Image
-                                        </button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <label
-                                    className="cr-upload-box"
-                                    htmlFor="cr-image-input"
-                                >
-                                    <span className="cr-upload-mark">+</span>
-
-                                    <strong>Upload Recipe Image</strong>
-
-                                    <span>
-                                        JPG, PNG or WEBP · Maximum 5 MB
-                                    </span>
-
-                                    <span className="cr-upload-button">
-                                        Choose Image
-                                    </span>
-                                </label>
-                            )}
-
-                            <input
-                                id="cr-image-input"
-                                className="cr-file-input"
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                onChange={handleImageChange}
-                            />
-                        </div>
-                    </section>
-
-                    {/* Ingredients */}
-                    <section className="cr-section">
-                        <div className="cr-section-heading">
-                            <span className="cr-section-number">04</span>
-
-                            <div>
-                                <h2>Ingredients</h2>
-                                <p>
-                                    Add the ingredients and quantities needed.
-                                </p>
-                            </div>
                         </div>
 
                         <div className="cr-editor-wrapper">
@@ -695,17 +779,16 @@ function CreateRecipe() {
                         </div>
                     </section>
 
-                    {/* Instructions */}
-                    <section className="cr-section">
+                    {/* INSTRUCTIONS */}
+                    <section className="cr-section" id="recipe-instructions">
                         <div className="cr-section-heading">
-                            <span className="cr-section-number">05</span>
-
+                            <div className="cr-section-icon">☷</div>
                             <div>
+                                <span className="cr-section-kicker">THE MAGIC HAPPENS HERE</span>
                                 <h2>Cooking Instructions</h2>
-                                <p>
-                                    Explain the cooking process step by step.
-                                </p>
+                                <p>Walk everyone through your recipe one step at a time.</p>
                             </div>
+                            <span className="cr-section-number">04</span>
                         </div>
 
                         <div className="cr-editor-wrapper">
@@ -716,38 +799,31 @@ function CreateRecipe() {
                         </div>
                     </section>
 
-                    {/* Dietary */}
-                    <section className="cr-section">
+                    {/* FINISH UP */}
+                    <section className="cr-section" id="recipe-finish">
                         <div className="cr-section-heading">
-                            <span className="cr-section-number">06</span>
-
+                            <div className="cr-section-icon">♡</div>
                             <div>
+                                <span className="cr-section-kicker">MAKE YOUR RECIPE DISCOVERABLE</span>
                                 <h2>Dietary Information</h2>
-                                <p>
-                                    Select the dietary preferences that apply.
-                                </p>
+                                <p>Help readers understand your recipe at a glance.</p>
                             </div>
+                            <span className="cr-section-number">05</span>
                         </div>
 
                         <div className="cr-choice-group">
                             <h3>Dietary Preferences</h3>
-
                             <div className="cr-choice-list">
                                 {dietaryOptions.map(item => (
                                     <label
                                         key={item}
-                                        className={`cr-choice ${
-                                            dietary.includes(item)
-                                                ? 'cr-choice-active'
-                                                : ''
-                                        }`}
+                                        className={`cr-choice ${dietary.includes(item) ? 'cr-choice-active' : ''}`}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={dietary.includes(item)}
                                             onChange={() => handleDietaryChange(item)}
                                         />
-
                                         <span>{item}</span>
                                     </label>
                                 ))}
@@ -756,104 +832,69 @@ function CreateRecipe() {
 
                         <div className="cr-choice-group">
                             <h3>Allergens</h3>
-
                             <div className="cr-choice-list">
                                 {allergenOptions.map(item => (
                                     <label
                                         key={item}
-                                        className={`cr-choice ${
-                                            allergens.includes(item)
-                                                ? 'cr-choice-active'
-                                                : ''
-                                        }`}
+                                        className={`cr-choice ${allergens.includes(item) ? 'cr-choice-active' : ''}`}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={allergens.includes(item)}
                                             onChange={() => handleAllergenChange(item)}
                                         />
-
                                         <span>{item}</span>
                                     </label>
                                 ))}
                             </div>
                         </div>
-                    </section>
-
-                    {/* Tags */}
-                    <section className="cr-section">
-                        <div className="cr-section-heading">
-                            <span className="cr-section-number">07</span>
-
-                            <div>
-                                <h2>Recipe Tags</h2>
-                                <p>
-                                    Add tags to help people discover your recipe.
-                                </p>
-                            </div>
-                        </div>
 
                         <div className="cr-choice-group">
-                            <h3>Available Tags</h3>
-
+                            <h3>Recipe Tags</h3>
                             {tags.length > 0 ? (
                                 <div className="cr-choice-list">
                                     {tags.map((tag, index) => {
-                                        const tagId = Number(
-                                            tag.id ?? tag.tag_id
-                                        );
+                                        const tagId = Number(tag.id ?? tag.tag_id);
 
                                         return (
                                             <label
                                                 key={tagId || index}
-                                                className={`cr-choice ${
-                                                    selectedTags.includes(tagId)
-                                                        ? 'cr-choice-active'
-                                                        : ''
-                                                }`}
+                                                className={`cr-choice ${selectedTags.includes(tagId) ? 'cr-choice-active' : ''}`}
                                             >
                                                 <input
                                                     type="checkbox"
                                                     checked={selectedTags.includes(tagId)}
                                                     onChange={() => handleTagChange(tagId)}
                                                 />
-
-                                                <span>
-                                                    {tag.name || tag.tag_name}
-                                                </span>
+                                                <span>{tag.name || tag.tag_name}</span>
                                             </label>
                                         );
                                     })}
                                 </div>
                             ) : (
-                                <p className="cr-empty-tags">
-                                    No tags are currently available.
-                                </p>
+                                <p className="cr-empty-tags">No tags are currently available.</p>
                             )}
                         </div>
                     </section>
 
-                    {/* Submit */}
-                    <div className="cr-submit-area">
-                        <p>
-                            Review your details before saving your recipe.
-                        </p>
+                    {/* SUBMIT */}
+                    <section className="cr-submit-area">
+                        <span className="cr-submit-kicker">ALMOST READY!</span>
+                        <h2>Ready to share your delicious creation?</h2>
+                        <p>Give everything one final check before saving your recipe.</p>
 
                         <button
                             type="submit"
                             className="cr-submit-button"
                             disabled={loading || !submissionEnabled}
                         >
-                            {loading
-                                ? 'Saving Recipe...'
-                                : 'Save Recipe as Draft'}
+                            {loading ? 'Saving Your Recipe...' : '♡  Save Recipe as Draft →'}
                         </button>
 
                         <span className="cr-submit-note">
                             Your recipe will be saved as a draft.
                         </span>
-                    </div>
-
+                    </section>
                 </form>
             </div>
         </main>

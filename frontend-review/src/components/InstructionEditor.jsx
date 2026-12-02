@@ -19,13 +19,14 @@ function InstructionEditor({ instructions, setInstructions }) {
     return (
         <section className="instruction-editor">
             <div className="instruction-editor-heading">
-                <div>
+                <div className="instruction-heading-content">
+                    <span className="instruction-section-label">COOKING GUIDE</span>
                     <h3>Cooking Instructions</h3>
                     <p>Describe each step clearly to guide others through your recipe.</p>
                 </div>
 
                 <span className="instruction-count">
-                    {instructions.length} {instructions.length === 1 ? 'step' : 'steps'}
+                    {instructions.length} {instructions.length === 1 ? 'Step' : 'Steps'}
                 </span>
             </div>
 
@@ -33,20 +34,27 @@ function InstructionEditor({ instructions, setInstructions }) {
                 {instructions.map((instruction, index) => (
                     <div className="instruction-row" key={index}>
                         <div className="instruction-step-number">
-                            <span>{String(index + 1).padStart(2, '0')}</span>
+                            {String(index + 1).padStart(2, '0')}
                         </div>
 
                         <div className="instruction-step-content">
-                            <label htmlFor={`instruction-${index}`}>
-                                Step {index + 1}
-                            </label>
+                            <div className="instruction-step-heading">
+                                <label htmlFor={`instruction-${index}`}>
+                                    Step {index + 1}
+                                </label>
+                                <span className="instruction-step-caption">
+                                    Cooking process
+                                </span>
+                            </div>
 
                             <textarea
                                 id={`instruction-${index}`}
                                 placeholder={`Describe what to do in step ${index + 1}...`}
                                 rows={3}
                                 value={instruction}
-                                onChange={e => handleInstructionChange(index, e.target.value)}
+                                onChange={e =>
+                                    handleInstructionChange(index, e.target.value)
+                                }
                             />
 
                             <div className="instruction-row-footer">
@@ -59,9 +67,10 @@ function InstructionEditor({ instructions, setInstructions }) {
                                     className="remove-instruction-btn"
                                     onClick={() => deleteInstruction(index)}
                                     aria-label={`Remove step ${index + 1}`}
+                                    title="Remove this step"
                                 >
-                                    <span aria-hidden="true">×</span>
-                                    Remove step
+                                    <span aria-hidden="true">−</span>
+                                    Remove Step
                                 </button>
                             </div>
                         </div>
@@ -69,14 +78,18 @@ function InstructionEditor({ instructions, setInstructions }) {
                 ))}
             </div>
 
-            <button
-                type="button"
-                className="add-instruction-btn"
-                onClick={addInstruction}
-            >
-                <span aria-hidden="true">+</span>
-        Add Another Step
-            </button>
+            <div className="instruction-footer">
+                <p>Write your instructions in the order they should be followed.</p>
+
+                <button
+                    type="button"
+                    className="add-instruction-btn"
+                    onClick={addInstruction}
+                >
+                    <span aria-hidden="true">+</span>
+                    Add Another Step
+                </button>
+            </div>
         </section>
     );
 }

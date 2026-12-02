@@ -4,10 +4,10 @@ import { useMemo } from 'react';
 import { recipes } from '../data/recipes';
 import { useFavorites } from '../context/FavoritesContext';
 import RecipeCard from '../components/RecipeCard';
-import favoritesHeroImage from '../assets/favorites-hero.png';
+import favoritesHeroImage from '../assets/favorites-hero.jpg';
 import './Favorites.css';
 
-// Load approved user-submitted recipes safely.
+// Load approved user-submitted recipes.
 function loadApprovedRecipes() {
     try {
         const savedRecipes = JSON.parse(
@@ -18,9 +18,8 @@ function loadApprovedRecipes() {
 
         return savedRecipes.filter(recipe =>
             recipe &&
-            (
-                String(recipe.status || '').toLowerCase() === 'approved' ||
-                String(recipe.status || '').toLowerCase() === 'published'
+            ['approved', 'published'].includes(
+                String(recipe.status || '').toLowerCase()
             )
         );
     } catch (error) {
@@ -29,7 +28,7 @@ function loadApprovedRecipes() {
     }
 }
 
-// Normalize database recipes for the existing RecipeCard.
+// Normalize database recipes.
 function normalizeDatabaseRecipe(recipe) {
     const apiBaseUrl = (
         import.meta.env.VITE_API_BASE_URL ||
@@ -49,44 +48,32 @@ function normalizeDatabaseRecipe(recipe) {
 
     return {
         ...recipe,
-
         id: recipe.id,
-
-        // Keep database IDs separate from static recipe IDs.
         routeId: `db-${recipe.id}`,
-
         name: recipe.title || recipe.name || 'Untitled Recipe',
-
         image,
-
         category:
             recipe.category?.name ||
             recipe.category_name ||
             recipe.category ||
             'Other',
-
         time:
             recipe.cook_time_minutes ??
             recipe.time ??
             '',
-
         cookingTime:
             recipe.cook_time_minutes ??
             recipe.cookingTime ??
             '',
-
         preparationTime:
             recipe.prep_time_minutes ??
             recipe.preparationTime ??
             '',
-
         prepTime:
             recipe.prep_time_minutes ??
             recipe.prepTime ??
             '',
-
         description: recipe.description || '',
-
         isDatabaseRecipe: true
     };
 }
@@ -97,7 +84,7 @@ function Favorites() {
         favoritesLoading
     } = useFavorites();
 
-    // Combine static recipes and approved locally submitted recipes.
+    // Combine static and approved local recipes.
     const allRecipes = useMemo(() => {
         const approvedRecipes = loadApprovedRecipes();
 
@@ -116,11 +103,10 @@ function Favorites() {
         );
     }, []);
 
-    // Convert favorite identities into actual recipe cards.
+    // Get favorite recipe details.
     const favoriteRecipes = useMemo(() => {
         if (!Array.isArray(favorites)) return [];
 
-        // Static favorites are stored as IDs.
         const staticFavoriteIds = favorites
             .filter(favorite =>
                 favorite === null ||
@@ -128,7 +114,6 @@ function Favorites() {
             )
             .map(String);
 
-        // Database favorites are complete recipe objects.
         const databaseFavoriteRecipes = favorites.filter(
             favorite =>
                 favorite &&
@@ -137,7 +122,6 @@ function Favorites() {
                 favorite.id !== null
         );
 
-        // Find static and locally approved favorite recipes.
         const staticResults = allRecipes
             .filter(recipe =>
                 staticFavoriteIds.includes(String(recipe.id))
@@ -147,7 +131,6 @@ function Favorites() {
                 routeId: recipe.routeId || recipe.id
             }));
 
-        // Convert backend favorite objects.
         const databaseResults = databaseFavoriteRecipes.map(
             normalizeDatabaseRecipe
         );
@@ -157,8 +140,6 @@ function Favorites() {
             ...databaseResults
         ];
 
-        // Prevent duplicates while keeping static ID 2
-        // and database ID 2 as separate recipes.
         return combined.filter(
             (recipe, index, self) =>
                 self.findIndex(
@@ -170,9 +151,9 @@ function Favorites() {
     }, [favorites, allRecipes]);
 
     return (
-        <div className="favorites-page">
+        <main className="favorites-page">
 
-            {/* Favorites Hero Section */}
+            {/* HERO SECTION */}
             <section className="favorites-hero">
 
                 <div className="favorites-hero-content">
@@ -188,32 +169,33 @@ function Favorites() {
 
                     <p>
                         All the delicious recipes you love, gathered
-                        together in one place. Your next favourite meal
-                        is just a click away.
+                        together in one place. Your next favourite
+                        meal is just a click away.
                     </p>
 
                     <div className="favorites-hero-stats">
 
-                        <div>
+                        <div className="favorites-stat">
                             <strong>{favoriteRecipes.length}</strong>
                             <span>Saved Recipes</span>
                         </div>
 
                         <div className="favorites-stat-divider"></div>
 
-                        <div>
-                            <strong>♥</strong>
+                        <div className="favorites-stat">
+                            <strong className="favorites-heart">♥</strong>
                             <span>Made with Love</span>
                         </div>
 
                     </div>
+
                 </div>
 
                 <div className="favorites-hero-image">
 
                     <img
                         src={favoritesHeroImage}
-                        alt="Delicious food"
+                        alt="Fresh and delicious kitchen favourites"
                     />
 
                     <div className="favorites-image-note">
@@ -225,12 +207,14 @@ function Favorites() {
 
             </section>
 
-            {/* Favorites Content Section */}
+
+            {/* FAVORITES COLLECTION */}
             <section className="favorites-content">
 
                 <div className="favorites-heading">
 
-                    <div>
+                    <div className="favorites-heading-text">
+
                         <span className="favorites-section-label">
                             YOUR COLLECTION
                         </span>
@@ -240,6 +224,7 @@ function Favorites() {
                         <p>
                             The dishes you love, all in one place.
                         </p>
+
                     </div>
 
                     <Link
@@ -252,14 +237,17 @@ function Favorites() {
 
                 </div>
 
-                {/* Loading State */}
+
+                {/* LOADING */}
                 {favoritesLoading ? (
 
-                    <div className="empty-favorites">
+                    <div className="favorites-message">
 
-                        <div className="empty-favorites-icon">♡</div>
+                        <div className="favorites-message-icon">
+                            ...
+                        </div>
 
-                        <h2>Loading your favorites...</h2>
+                        <h2>Loading your favorites</h2>
 
                         <p>
                             Please wait while your saved recipes load.
@@ -269,10 +257,12 @@ function Favorites() {
 
                 ) : favoriteRecipes.length === 0 ? (
 
-                    /* Empty Favorites State */
+                    /* EMPTY FAVORITES */
                     <div className="empty-favorites">
 
-                        <div className="empty-favorites-icon">♡</div>
+                        <div className="empty-favorites-icon">
+                            ♡
+                        </div>
 
                         <span className="favorites-section-label">
                             YOUR COLLECTION IS WAITING
@@ -287,7 +277,7 @@ function Favorites() {
 
                         <Link
                             to="/recipes"
-                            className="explore-btn"
+                            className="favorites-empty-btn"
                         >
                             Explore Recipes
                             <span>→</span>
@@ -297,10 +287,12 @@ function Favorites() {
 
                 ) : (
 
-                    /* Favorite Recipe Cards */
+                    /* SAVED RECIPES */
                     <>
+
                         <div className="favorites-result-count">
-                            Showing <strong>{favoriteRecipes.length}</strong>
+                            Showing{' '}
+                            <strong>{favoriteRecipes.length}</strong>
                             {' '}saved {
                                 favoriteRecipes.length === 1
                                     ? 'recipe'
@@ -318,13 +310,14 @@ function Favorites() {
                             ))}
 
                         </div>
+
                     </>
 
                 )}
 
             </section>
 
-        </div>
+        </main>
     );
 }
 

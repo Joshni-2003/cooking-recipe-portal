@@ -1,12 +1,18 @@
 
 import './ReviewReports.css';
 import { useEffect, useMemo, useState } from 'react';
+
 import { recipes as recipeImageLibrary } from '../data/recipes';
+
 import {
     getReviewReports,
     updateReportStatus,
     setReviewVisibility
 } from '../services/portalApi';
+
+/* =====================================
+   HELPER FUNCTIONS
+===================================== */
 
 function normalizeName(name) {
     return String(name || '')
@@ -34,12 +40,8 @@ function getRecipe(report) {
     });
 }
 
-function getRecipeImage(report) {
-    return getRecipe(report)?.image || '';
-}
-
 function formatReportStatus(status) {
-    const normalized = (status || 'pending').toLowerCase();
+    const normalized = String(status || 'pending').toLowerCase();
 
     if (normalized === 'resolved' || normalized === 'reviewed') {
         return 'Reviewed';
@@ -61,16 +63,27 @@ function formatReportDate(date) {
         return 'Date unavailable';
     }
 
-    return parsedDate.toLocaleDateString();
+    return parsedDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric'
+    });
 }
 
+/* =====================================
+   MAIN COMPONENT
+===================================== */
+
 function ReviewReports() {
+
     const [reports, setReports] = useState([]);
     const [filterStatus, setFilterStatus] = useState('All');
     const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [updatingId, setUpdatingId] = useState(null);
+
+    /* LOAD REPORTS */
 
     useEffect(() => {
         loadReports();
@@ -105,15 +118,20 @@ function ReviewReports() {
             }));
 
             setReports(formattedReports);
+
         } catch (err) {
             console.error('Unable to load review reports:', err);
+
             setError(
                 err.message || 'Unable to load reports. Please try again.'
             );
+
         } finally {
             setLoading(false);
         }
     }
+
+    /* UPDATE REPORT STATUS */
 
     async function updateReportStatusHandler(reportId, status) {
         try {
@@ -130,13 +148,17 @@ function ReviewReports() {
             );
 
             alert(`Report marked as ${status} successfully!`);
+
         } catch (err) {
             console.error('Unable to update report status:', err);
             alert(err.message || 'Unable to update report status.');
+
         } finally {
             setUpdatingId(null);
         }
     }
+
+    /* HIDE OR RESTORE REVIEW */
 
     async function updateReviewVisibility(report, shouldHide) {
         try {
@@ -157,13 +179,17 @@ function ReviewReports() {
                     ? 'Review hidden successfully!'
                     : 'Review restored successfully!'
             );
+
         } catch (err) {
             console.error('Unable to update review visibility:', err);
             alert(err.message || 'Unable to update review visibility.');
+
         } finally {
             setUpdatingId(null);
         }
     }
+
+    /* STATISTICS */
 
     const pendingCount = reports.filter(
         report => report.status === 'Pending'
@@ -176,6 +202,8 @@ function ReviewReports() {
     const dismissedCount = reports.filter(
         report => report.status === 'Dismissed'
     ).length;
+
+    /* FILTER AND SEARCH */
 
     const filteredReports = useMemo(() => {
         const search = searchTerm.trim().toLowerCase();
@@ -202,7 +230,10 @@ function ReviewReports() {
 
             return matchesStatus && searchableText.includes(search);
         });
+
     }, [reports, filterStatus, searchTerm]);
+
+    /* HERO IMAGE */
 
     const heroRecipe = recipeImageLibrary.find(
         recipe => recipe?.image
@@ -215,34 +246,34 @@ function ReviewReports() {
         'Dismissed'
     ];
 
+    /* =====================================
+       PAGE DESIGN
+    ===================================== */
+
     return (
         <main className="review-reports-page">
 
-            {/* HERO SECTION */}
+            {/* HERO BANNER */}
+
             <section className="reports-hero">
 
-                <div className="reports-hero-image">
-                    {heroRecipe?.image && (
-                        <img
-                            src={heroRecipe.image}
-                            alt={heroRecipe.name || 'Featured food'}
-                        />
-                    )}
-                </div>
+                {heroRecipe?.image && (
+                    <img
+                        className="reports-hero-image"
+                        src={heroRecipe.image}
+                        alt={heroRecipe.name || 'Featured food'}
+                    />
+                )}
 
                 <div className="reports-hero-overlay"></div>
 
-                <div className="hero-decoration hero-circle-one"></div>
-                <div className="hero-decoration hero-circle-two"></div>
-
                 <div className="reports-hero-content">
+
                     <span className="hero-label">
                         ADMIN ANALYTICS
                     </span>
 
-                    <h1>
-                        Reports &amp; Analytics
-                    </h1>
+                    <h1>Reports &amp; Analytics</h1>
 
                     <p>
                         Track reported reviews, monitor community activity
@@ -250,68 +281,86 @@ function ReviewReports() {
                     </p>
 
                     <span className="hero-line"></span>
+
                 </div>
 
             </section>
 
             {/* OVERVIEW */}
+
             <section className="reports-overview">
 
                 <div className="overview-heading">
-                    <span className="section-label">OVERVIEW</span>
+
+                    <span className="section-label">
+                        OVERVIEW
+                    </span>
+
                     <h2>Portal Performance</h2>
+
                     <p>
                         A complete overview of your reported reviews
                         and moderation statistics.
                     </p>
+
                 </div>
+
+                {/* STATISTIC CARDS */}
 
                 <div className="report-statistics">
 
-                    <div className="report-stat-card total-stat">
-                        <div className="stat-icon">▤</div>
-                        <div className="stat-information">
-                            <span>Total Reports</span>
-                            <h3>{reports.length}</h3>
-                            <p>All reported reviews</p>
-                        </div>
-                    </div>
+                    <article className="report-stat-card total-stat">
 
-                    <div className="report-stat-card pending-stat">
-                        <div className="stat-icon">◷</div>
-                        <div className="stat-information">
-                            <span>Pending</span>
-                            <h3>{pendingCount}</h3>
-                            <p>Awaiting review</p>
-                        </div>
-                    </div>
+                        <span>Total Reports</span>
 
-                    <div className="report-stat-card reviewed-stat">
-                        <div className="stat-icon">✓</div>
-                        <div className="stat-information">
-                            <span>Reviewed</span>
-                            <h3>{reviewedCount}</h3>
-                            <p>Successfully addressed</p>
-                        </div>
-                    </div>
+                        <h3>{reports.length}</h3>
 
-                    <div className="report-stat-card dismissed-stat">
-                        <div className="stat-icon">×</div>
-                        <div className="stat-information">
-                            <span>Dismissed</span>
-                            <h3>{dismissedCount}</h3>
-                            <p>No action required</p>
-                        </div>
-                    </div>
+                        <p>All reported reviews</p>
+
+                    </article>
+
+                    <article className="report-stat-card pending-stat">
+
+                        <span>Pending</span>
+
+                        <h3>{pendingCount}</h3>
+
+                        <p>Awaiting review</p>
+
+                    </article>
+
+                    <article className="report-stat-card reviewed-stat">
+
+                        <span>Reviewed</span>
+
+                        <h3>{reviewedCount}</h3>
+
+                        <p>Successfully addressed</p>
+
+                    </article>
+
+                    <article className="report-stat-card dismissed-stat">
+
+                        <span>Dismissed</span>
+
+                        <h3>{dismissedCount}</h3>
+
+                        <p>No action required</p>
+
+                    </article>
 
                 </div>
+
             </section>
 
             {/* MODERATION CENTER */}
+
             <section className="reports-moderation">
 
                 <div className="moderation-heading">
+
                     <div>
+
                         <span className="section-label">
                             MODERATION CENTER
                         </span>
@@ -322,18 +371,23 @@ function ReviewReports() {
                             Review and manage reported reviews submitted
                             by your community.
                         </p>
+
                     </div>
 
-                    <span className="reports-count">
-                        {filteredReports.length} Reports
-                    </span>
+                    <div className="reports-count">
+                        {reports.length} Reports
+                    </div>
+
                 </div>
 
-                {/* FILTER AND SEARCH */}
+                {/* FILTERS AND SEARCH */}
+
                 <div className="report-toolbar">
 
                     <div className="report-filter-tabs">
+
                         {filterOptions.map(option => (
+
                             <button
                                 type="button"
                                 key={option}
@@ -346,11 +400,15 @@ function ReviewReports() {
                             >
                                 {option}
                             </button>
+
                         ))}
+
                     </div>
 
                     <div className="report-search">
-                        <span>⌕</span>
+
+                        <span className="search-symbol"></span>
+
                         <input
                             type="search"
                             placeholder="Search reports..."
@@ -359,10 +417,13 @@ function ReviewReports() {
                                 setSearchTerm(event.target.value)
                             }
                         />
+
                     </div>
+
                 </div>
 
-                {/* REPORTED REVIEWS */}
+                {/* REPORT CARDS */}
+
                 <div className="reports-list">
 
                     {loading ? (
@@ -375,7 +436,9 @@ function ReviewReports() {
                     ) : error ? (
 
                         <div className="no-reports">
+
                             <h3>Unable to load reports</h3>
+
                             <p>{error}</p>
 
                             <button
@@ -384,23 +447,27 @@ function ReviewReports() {
                             >
                                 Try Again
                             </button>
+
                         </div>
 
                     ) : filteredReports.length === 0 ? (
 
                         <div className="no-reports">
-                            <div className="empty-icon">▤</div>
+
                             <h3>No reports found</h3>
+
                             <p>
                                 {searchTerm
                                     ? 'Try changing your search or filter.'
                                     : 'There are no reports in this category.'}
                             </p>
+
                         </div>
 
                     ) : (
 
                         filteredReports.map(report => {
+
                             const recipe = getRecipe(report);
 
                             const recipeName =
@@ -408,24 +475,37 @@ function ReviewReports() {
                                 recipe?.name ||
                                 `Recipe #${report.recipeId}`;
 
+                            const recipeImage = recipe?.image || '';
+
                             return (
+
                                 <article
                                     className="reported-review-card"
                                     key={report.id}
                                 >
 
+                                    {/* RECIPE IMAGE */}
+
                                     <div className="report-recipe-image">
-                                        {getRecipeImage(report) ? (
+
+                                        {recipeImage ? (
+
                                             <img
-                                                src={getRecipeImage(report)}
+                                                src={recipeImage}
                                                 alt={recipeName}
                                             />
+
                                         ) : (
+
                                             <div className="image-placeholder">
                                                 No Image
                                             </div>
+
                                         )}
+
                                     </div>
+
+                                    {/* REVIEW INFORMATION */}
 
                                     <div className="report-details">
 
@@ -438,7 +518,7 @@ function ReviewReports() {
                                         <p className="review-author">
                                             Reviewed by:{' '}
                                             <strong>
-                                                {report.reviewName || 'Unknown'}
+                                                {report.reviewName}
                                             </strong>
                                         </p>
 
@@ -448,63 +528,88 @@ function ReviewReports() {
                                         </blockquote>
 
                                         <div className="report-meta">
+
                                             <span>
-                                                ★ Rating: {report.reviewRating ?? '—'} / 5
+                                                Rating: {report.reviewRating} / 5
                                             </span>
 
                                             <span>
-                                                Reported by: {report.reportedBy || 'Unknown'}
+                                                Reported by: {report.reportedBy}
                                             </span>
 
                                             <span>
-                                                ▣ {report.date || 'Date unavailable'}
+                                                {report.date}
                                             </span>
+
                                         </div>
 
                                     </div>
 
+                                    {/* STATUS */}
+
                                     <div className="report-status-area">
-                                        <span className={`report-status ${report.status.toLowerCase()}`}>
+
+                                        <span
+                                            className={`report-status ${report.status.toLowerCase()}`}
+                                        >
                                             {report.status}
                                         </span>
+
                                     </div>
+
+                                    {/* REPORT REASON */}
 
                                     <div className="report-extra">
 
-                                        <div>
+                                        <div className="report-extra-item">
+
                                             <span>REPORT REASON</span>
+
                                             <strong>
-                                                {report.reason || 'Not specified'}
+                                                {report.reason}
                                             </strong>
+
                                         </div>
 
-                                        <div>
+                                        <div className="report-extra-item">
+
                                             <span>ADDITIONAL DETAILS</span>
+
                                             <strong>
                                                 {report.details ||
                                                     'No additional details provided.'}
                                             </strong>
+
                                         </div>
 
-                                        <div>
+                                        <div className="report-extra-item">
+
                                             <span>REVIEW VISIBILITY</span>
-                                            <strong className={
-                                                report.reviewHidden
-                                                    ? 'hidden-text'
-                                                    : 'visible-text'
-                                            }>
+
+                                            <strong
+                                                className={
+                                                    report.reviewHidden
+                                                        ? 'hidden-text'
+                                                        : 'visible-text'
+                                                }
+                                            >
                                                 {report.reviewHidden
                                                     ? 'Hidden'
                                                     : 'Visible'}
                                             </strong>
+
                                         </div>
 
                                     </div>
 
+                                    {/* ACTION BUTTONS */}
+
                                     <div className="report-actions">
 
                                         {report.status === 'Pending' && (
+
                                             <>
+
                                                 <button
                                                     type="button"
                                                     className="mark-reviewed-btn"
@@ -516,7 +621,7 @@ function ReviewReports() {
                                                         )
                                                     }
                                                 >
-                                                    ✓ Review
+                                                    Review
                                                 </button>
 
                                                 <button
@@ -530,39 +635,39 @@ function ReviewReports() {
                                                         )
                                                     }
                                                 >
-                                                    × Dismiss
+                                                    Dismiss
                                                 </button>
+
                                             </>
+
                                         )}
 
-                                        {!report.reviewHidden ? (
-                                            <button
-                                                type="button"
-                                                className="hide-review-btn"
-                                                disabled={updatingId === report.id}
-                                                onClick={() =>
-                                                    updateReviewVisibility(report, true)
-                                                }
-                                            >
-                                                ⊘ Hide Review
-                                            </button>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                className="restore-review-btn"
-                                                disabled={updatingId === report.id}
-                                                onClick={() =>
-                                                    updateReviewVisibility(report, false)
-                                                }
-                                            >
-                                                ↶ Restore Review
-                                            </button>
-                                        )}
+                                        <button
+                                            type="button"
+                                            className={
+                                                report.reviewHidden
+                                                    ? 'restore-review-btn'
+                                                    : 'hide-review-btn'
+                                            }
+                                            disabled={updatingId === report.id}
+                                            onClick={() =>
+                                                updateReviewVisibility(
+                                                    report,
+                                                    !report.reviewHidden
+                                                )
+                                            }
+                                        >
+                                            {report.reviewHidden
+                                                ? 'Restore Review'
+                                                : 'Hide Review'}
+                                        </button>
 
                                     </div>
 
                                 </article>
+
                             );
+
                         })
 
                     )}
@@ -570,6 +675,20 @@ function ReviewReports() {
                 </div>
 
             </section>
+
+            {/* FOOTER */}
+
+            <footer className="reports-footer">
+
+                <span></span>
+
+                <p>
+                    Keeping your recipe community safe and enjoyable
+                </p>
+
+                <span></span>
+
+            </footer>
 
         </main>
     );

@@ -1,319 +1,284 @@
-
-/* =========================================
-   ADMIN SETTINGS - PREMIUM ADMIN DESIGN
-   MATCHING REPORTS & ANALYTICS
-========================================= */
+/* ==========================================
+   ADMIN SETTINGS - UNIFIED PORTAL DESIGN
+========================================== */
 
 .admin-settings-page {
+    width: 100%;
     min-height: 100vh;
-    padding: 30px 4%;
-    background: #fff8f0;
-    color: #39251b;
-    font-family: inherit;
+    margin: 0;
+    padding: 28px clamp(16px, 3.5%, 55px);
     box-sizing: border-box;
-    overflow: hidden;
+    background: #fff9f2;
+    color: #492b1d;
+    font-family: 'Poppins', Arial, sans-serif;
 }
 
-.admin-settings-page * {
+.admin-settings-page *,
+.admin-settings-page *::before,
+.admin-settings-page *::after {
     box-sizing: border-box;
 }
 
-/* =========================================
-   HERO BANNER
-========================================= */
+/* ==========================================
+   HERO
+========================================== */
 
 .settings-hero {
-    min-height: 280px;
+    position: relative;
+    min-height: 235px;
     display: flex;
     align-items: center;
-    position: relative;
     overflow: hidden;
-    isolation: isolate;
-    border-radius: 28px;
-    background: linear-gradient(
-        110deg,
-        #ad3d08 0%,
-        #e85a09 52%,
-        #ff913a 100%
-    );
-    margin-bottom: 45px;
-    box-shadow: 0 15px 35px rgba(175, 76, 22, 0.13);
+    margin-bottom: 30px;
+    border-radius: 16px;
+    background: #492b1d;
 }
 
-/* =========================================
-   HERO CONTENT
-========================================= */
-
-.settings-hero-content {
-    position: relative;
-    z-index: 3;
-    width: 62%;
-    padding: 42px 5%;
-}
-
-.settings-hero-label {
-    display: inline-block;
-    padding: 9px 20px;
-    border: 1px solid rgba(255,255,255,0.4);
-    background: rgba(255,255,255,0.14);
-    color: #ffffff;
-    border-radius: 30px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    margin-bottom: 22px;
-}
-
-.settings-hero h1 {
-    font-family: Georgia, serif;
-    font-size: clamp(32px, 4vw, 52px);
-    line-height: 1.15;
-    color: #ffffff;
-    margin: 0 0 15px;
-    font-weight: 700;
-}
-
-.settings-hero-content p {
-    color: #fff0df;
-    font-size: 16px;
-    line-height: 1.8;
-    max-width: 550px;
-    margin: 0;
-}
-
-.settings-hero-line {
-    width: 65px;
-    height: 5px;
-    border-radius: 10px;
-    background: #ffffff;
-    margin-top: 25px;
-}
-
-/* =========================================
-   HERO FOOD IMAGE
-========================================= */
-
-.settings-hero-image {
+.settings-hero-background {
     position: absolute;
-    top: 0;
-    right: 0;
-    width: 42%;
-    height: 100%;
-    overflow: hidden;
-    clip-path: ellipse(90% 100% at 100% 50%);
-    opacity: 0.95;
-}
-
-.settings-hero-image img {
-    display: block;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center;
 }
 
-.settings-hero-image::before {
+.settings-hero::before {
     content: "";
     position: absolute;
-    z-index: 1;
     inset: 0;
+    z-index: 1;
     background: linear-gradient(
         90deg,
-        rgba(232, 90, 9, 0.35),
-        rgba(232, 90, 9, 0.05)
+        rgba(55, 30, 18, 0.94) 0%,
+        rgba(73, 43, 29, 0.83) 48%,
+        rgba(73, 43, 29, 0.28) 100%
     );
-    pointer-events: none;
 }
 
-/* =========================================
-   REMOVE FLOATING SETTINGS ICON
-========================================= */
-
-.settings-hero-icon {
-    display: none !important;
+.settings-hero-content {
+    position: relative;
+    z-index: 2;
+    width: 70%;
+    padding: 32px 40px;
+    color: #ffffff;
 }
 
-/* =========================================
-   SETTINGS CONTENT SECTION
-========================================= */
+.settings-hero-label {
+    display: inline-block;
+    padding: 7px 14px;
+    margin-bottom: 13px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 30px;
+    background: rgba(233, 108, 44, 0.95);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
 
-.settings-content {
+.settings-hero-content h1 {
+    margin: 0 0 9px;
+    color: #ffffff;
+    font-family: Georgia, serif;
+    font-size: 39px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.settings-hero-content p {
+    max-width: 500px;
+    margin: 0;
+    color: #f8e9dd;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.settings-hero-line {
+    width: 55px;
+    height: 4px;
+    margin-top: 17px;
+    border-radius: 5px;
+    background: #e96c2c;
+}
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.settings-main {
     width: 100%;
-    max-width: none;
-    padding: 30px;
-    margin: 0 auto 30px;
-    background: #ffffff;
-    border: 1px solid #f0dfd1;
-    border-radius: 21px;
-    box-shadow: 0 7px 24px rgba(74, 45, 24, 0.055);
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 0 2px;
 }
 
-/* =========================================
-   SECTION HEADING
-========================================= */
+/* ==========================================
+   PAGE HEADING
+========================================== */
 
 .settings-heading {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 20px;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .settings-section-label {
     display: block;
+    margin-bottom: 5px;
     color: #e96c2c;
     font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    margin-bottom: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
 }
 
 .settings-heading h2 {
+    margin: 0 0 6px;
+    color: #492b1d;
     font-family: Georgia, serif;
-    font-size: 27px;
-    color: #472819;
-    margin: 0 0 9px;
+    font-size: 28px;
+    line-height: 1.3;
 }
 
 .settings-heading p {
-    color: #927e6e;
-    font-size: 14px;
-    line-height: 1.7;
     margin: 0;
+    color: #8b796c;
+    font-size: 13px;
+    line-height: 1.6;
 }
 
 .settings-count {
-    min-width: 135px;
-    padding: 13px 20px;
-    background: #fff4e9;
-    border: 1px solid #f4ddc9;
-    border-radius: 13px;
-    text-align: center;
-    color: #d95412;
+    flex-shrink: 0;
+    padding: 11px 18px;
+    border: 1px solid #f1d7c5;
+    border-radius: 30px;
+    background: #fff1e6;
+    color: #cf541b;
     font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    white-space: nowrap;
+    font-weight: 700;
+    letter-spacing: 0.5px;
 }
 
-/* =========================================
-   OVERVIEW STATISTICS
-========================================= */
+/* ==========================================
+   OVERVIEW
+========================================== */
 
 .settings-overview {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-    width: 55%;
-    max-width: 600px;
-    margin-bottom: 25px;
+    gap: 15px;
+    max-width: 760px;
+    margin-bottom: 24px;
 }
 
 .settings-overview-item {
+    min-height: 88px;
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-width: 0;
-    padding: 13px 17px;
-    background: #fff4e9;
-    border: 1px solid #f4e2d3;
-    border-radius: 16px;
-    transition: all 0.3s ease;
+    gap: 16px;
+    padding: 15px 19px;
+    border: 1px solid #efdfd2;
+    border-radius: 13px;
+    background: #ffffff;
+    transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
 .settings-overview-item:hover {
-    transform: translateY(-4px);
-    background: #fff0e2;
-    border-color: #efc5a5;
-    box-shadow: 0 8px 20px rgba(153, 75, 32, 0.08);
+    transform: translateY(-2px);
+    border-color: #e9b998;
 }
 
 .overview-icon {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 53px;
-    height: 53px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: #ffead6;
-    font-size: 24px;
+    border-radius: 12px;
+    background: #fff1e6;
+    color: #e96c2c;
 }
 
-.settings-overview-item div:last-child {
+.overview-icon svg {
+    width: 31px;
+    height: 31px;
+}
+
+.overview-text {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
-.settings-overview-item strong {
+.overview-text strong {
+    color: #492b1d;
     font-family: Georgia, serif;
-    font-size: 24px;
-    color: #39291f;
+    font-size: 25px;
+    line-height: 1.2;
 }
 
-.settings-overview-item span {
-    color: #89786d;
-    font-size: 13px;
+.overview-text span {
+    color: #8b796c;
+    font-size: 12px;
 }
 
-/* =========================================
+/* ==========================================
    SETTINGS LIST
-========================================= */
+========================================== */
 
 .settings-list {
-    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .setting-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
     width: 100%;
-    min-height: 105px;
-    margin-bottom: 12px;
-    padding: 15px 18px;
+    min-height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 17px 21px;
+    border: 1px solid #efdfd2;
+    border-radius: 13px;
     background: #ffffff;
-    border: 1px solid #f1dfd0;
-    border-radius: 18px;
-    box-shadow: 0 4px 14px rgba(77, 43, 20, 0.025);
-    transition:
-        background 0.25s ease,
-        border-color 0.25s ease,
-        transform 0.25s ease,
-        box-shadow 0.25s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .setting-item:hover {
-    transform: translateY(-3px);
-    background: #fff9f3;
-    border-color: #efb78e;
-    box-shadow: 0 9px 22px rgba(153, 75, 32, 0.09);
+    border-color: #e9b998;
+    box-shadow: 0 5px 16px rgba(73, 43, 29, 0.05);
 }
 
-/* =========================================
-   SETTING LEFT SIDE
-========================================= */
+/* LEFT SIDE */
 
 .setting-item-left {
+    min-width: 0;
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 17px;
-    min-width: 0;
 }
 
 .setting-icon {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 67px;
-    height: 67px;
-    flex-shrink: 0;
-    border-radius: 17px;
-    background: #fff1e5;
-    font-size: 29px;
+    border-radius: 12px;
+    background: #fff1e6;
+    color: #e96c2c;
+}
+
+.setting-icon svg {
+    width: 34px;
+    height: 34px;
 }
 
 .setting-text {
@@ -322,96 +287,98 @@
 
 .setting-number {
     display: block;
-    color: #e96c2c;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
+    color: #cf541b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
 }
 
 .setting-text h3 {
+    margin: 0 0 5px;
+    color: #492b1d;
     font-family: Georgia, serif;
     font-size: 19px;
     font-weight: 700;
-    color: #472819;
-    margin: 0 0 6px;
+    line-height: 1.3;
 }
 
 .setting-text p {
-    color: #927e6e;
-    font-size: 13px;
-    line-height: 1.6;
     margin: 0;
+    color: #8b796c;
+    font-size: 12px;
+    line-height: 1.6;
 }
 
-/* =========================================
-   SETTING RIGHT SIDE
-========================================= */
+/* RIGHT SIDE */
 
 .setting-item-right {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 17px;
-    flex-shrink: 0;
+    gap: 19px;
 }
 
-/* =========================================
-   STATUS LABELS
-========================================= */
+/* ==========================================
+   STATUS
+========================================== */
 
 .setting-status {
-    display: flex;
+    min-width: 105px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-width: 100px;
-    padding: 9px 13px;
+    padding: 8px 12px;
+    border: 1px solid #efdfd2;
     border-radius: 30px;
-    font-size: 12px;
-    font-weight: 800;
+    background: #fff9f2;
+    color: #8b796c;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .setting-status.is-enabled {
-    background: #e6f5ec;
-    color: #218151;
+    border-color: #f0c9ae;
+    background: #fff1e6;
+    color: #cf541b;
 }
 
 .setting-status.is-disabled {
-    background: #f3eee9;
-    color: #887e77;
+    border-color: #e9dfd8;
+    background: #f8f4f0;
+    color: #8b796c;
 }
 
-.status-dot {
-    display: flex;
+.status-symbol {
+    width: 17px;
+    height: 17px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 19px;
-    height: 19px;
     border-radius: 50%;
+    background: #e96c2c;
+    color: #ffffff;
     font-size: 11px;
+    font-weight: 700;
 }
 
-.setting-status.is-enabled .status-dot {
-    color: #218151;
-    background: #ccebd5;
+.setting-status.is-disabled .status-symbol {
+    background: #b8a99e;
 }
 
-.setting-status.is-disabled .status-dot {
-    color: #887e77;
-    background: #ded8d3;
-}
-
-/* =========================================
+/* ==========================================
    TOGGLE SWITCH
-========================================= */
+========================================== */
 
 .setting-switch {
     position: relative;
-    display: inline-block;
-    width: 57px;
-    height: 32px;
+    width: 49px;
+    height: 27px;
     flex-shrink: 0;
+    display: inline-block;
     cursor: pointer;
 }
 
@@ -426,29 +393,29 @@
     position: absolute;
     inset: 0;
     border-radius: 30px;
-    background: #cfc5bd;
-    transition: 0.3s ease;
+    background: #cbbdb2;
+    transition: background 0.25s ease;
 }
 
 .setting-slider::before {
     content: "";
     position: absolute;
-    left: 4px;
-    bottom: 4px;
-    width: 24px;
-    height: 24px;
+    top: 3px;
+    left: 3px;
+    width: 21px;
+    height: 21px;
     border-radius: 50%;
     background: #ffffff;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.14);
-    transition: 0.3s ease;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.16);
+    transition: transform 0.25s ease;
 }
 
 .setting-switch input:checked + .setting-slider {
-    background: #16a05a;
+    background: #e96c2c;
 }
 
 .setting-switch input:checked + .setting-slider::before {
-    transform: translateX(25px);
+    transform: translateX(22px);
 }
 
 .setting-switch input:focus-visible + .setting-slider {
@@ -456,147 +423,230 @@
     outline-offset: 3px;
 }
 
-/* =========================================
-   BOTTOM ACTION SECTION
-========================================= */
+.setting-switch input:disabled + .setting-slider {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ==========================================
+   BOTTOM PREFERENCES SECTION
+========================================== */
 
 .settings-bottom {
+    min-height: 90px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    margin-top: 25px;
-    padding: 20px;
-    background: #fff8f1;
-    border: 1px solid #f2dfd0;
-    border-radius: 16px;
+    gap: 18px;
+    padding: 16px 19px;
+    margin-top: 20px;
+    border: 1px solid #efdfd2;
+    border-radius: 13px;
+    background: #fff3e8;
 }
 
 .settings-bottom-left {
+    min-width: 0;
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 14px;
 }
 
 .settings-bottom-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: #ffffff;
     color: #e96c2c;
-    font-size: 35px;
-    font-weight: bold;
+    font-size: 29px;
+    font-weight: 600;
 }
 
 .settings-bottom-text h3 {
+    margin: 0 0 5px;
+    color: #492b1d;
     font-family: Georgia, serif;
-    font-size: 18px;
-    color: #472819;
-    margin: 0 0 6px;
+    font-size: 17px;
 }
 
 .settings-bottom-text p {
-    color: #927e6e;
-    font-size: 13px;
     margin: 0;
+    color: #8b796c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* ==========================================
+   RESET BUTTON
+========================================== */
+
+.reset-settings-btn {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 17px;
+    border: 1px solid #e96c2c;
+    border-radius: 8px;
+    background: #e96c2c;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.reset-settings-btn span {
+    font-size: 17px;
+}
+
+.reset-settings-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #cf541b;
+    background: #cf541b;
+}
+
+.reset-settings-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ==========================================
+   MESSAGES
+========================================== */
+
+.settings-message {
+    padding: 11px 15px;
+    margin: 13px 0;
+    border: 1px solid #efdfd2;
+    border-radius: 9px;
+    font-size: 12px;
     line-height: 1.6;
 }
 
-/* =========================================
-   RESET BUTTON
-========================================= */
-
-.reset-settings-btn {
-    padding: 13px 21px;
-    border: none;
-    border-radius: 11px;
-    background: linear-gradient(
-        110deg,
-        #ad3d08,
-        #e85a09
-    );
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.3s ease;
+.loading-message {
+    background: #fff1e6;
+    color: #9b542d;
 }
-
-.reset-settings-btn:hover {
-    background: #c3420b;
-    transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(175, 76, 22, 0.18);
-}
-
-/* =========================================
-   SUCCESS MESSAGE
-========================================= */
 
 .settings-success {
-    padding: 13px 17px;
-    margin: 15px 0 0;
-    background: #e6f5ec;
-    border: 1px solid #d2eadb;
-    border-radius: 12px;
-    color: #218151;
-    font-size: 13px;
-    font-weight: 650;
+    border-color: #f0c9ae;
+    background: #fff1e6;
+    color: #a94e20;
 }
 
-/* =========================================
+.settings-error {
+    border-color: #e6bdb1;
+    background: #fff3f0;
+    color: #a84432;
+}
+
+/* ==========================================
    INFORMATION NOTE
-========================================= */
+========================================== */
 
 .settings-note {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 17px;
-    margin-top: 15px;
-    background: #fff4e9;
-    border: 1px solid #f4e2d3;
-    border-radius: 13px;
+    padding: 13px 16px;
+    margin-top: 13px;
+    border: 1px solid #efdfd2;
+    border-radius: 11px;
+    background: #ffffff;
+    color: #765f50;
 }
 
 .note-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 25px;
-    height: 25px;
-    flex-shrink: 0;
-    background: #ad7045;
-    color: #ffffff;
     border-radius: 50%;
-    font-size: 14px;
-    font-weight: bold;
+    background: #fff1e6;
+    color: #cf541b;
+    font-size: 13px;
+    font-weight: 700;
 }
 
 .settings-note p {
-    color: #927e6e;
-    font-size: 12px;
-    line-height: 1.7;
     margin: 0;
+    color: #806e61;
+    font-size: 11px;
+    line-height: 1.7;
 }
 
-/* =========================================
-   TABLET RESPONSIVE
-========================================= */
+/* ==========================================
+   FOOTER
+========================================== */
 
-@media (max-width: 1100px) {
+.settings-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    padding: 20px 10px 5px;
+    color: #9a8272;
+    text-align: center;
+}
+
+.settings-footer span {
+    width: 35px;
+    height: 1px;
+    background: #e9cbb8;
+}
+
+.settings-footer p {
+    margin: 0;
+    font-size: 11px;
+}
+
+/* ==========================================
+   TABLET
+========================================== */
+
+@media (max-width: 900px) {
+    .admin-settings-page {
+        padding: 22px 22px;
+    }
+
+    .settings-hero {
+        min-height: 215px;
+    }
 
     .settings-hero-content {
-        width: 70%;
+        width: 80%;
+        padding: 28px;
     }
 
-    .settings-hero-image {
-        width: 38%;
+    .setting-item {
+        padding: 16px;
     }
 
-    .settings-overview {
-        width: 75%;
+    .setting-item-left {
+        gap: 13px;
+    }
+
+    .setting-item-right {
+        gap: 11px;
     }
 
     .setting-icon {
-        width: 58px;
-        height: 58px;
+        width: 55px;
+        height: 55px;
+    }
+
+    .setting-icon svg {
+        width: 30px;
+        height: 30px;
     }
 
     .setting-text h3 {
@@ -604,115 +654,110 @@
     }
 }
 
-/* =========================================
-   MOBILE RESPONSIVE
-========================================= */
+/* ==========================================
+   MOBILE
+========================================== */
 
-@media (max-width: 700px) {
-
+@media (max-width: 650px) {
     .admin-settings-page {
-        padding: 22px 15px;
+        padding: 15px;
     }
 
     .settings-hero {
-        min-height: 300px;
-        border-radius: 19px;
-        margin-bottom: 30px;
+        min-height: 205px;
+        margin-bottom: 23px;
+        border-radius: 13px;
+    }
+
+    .settings-hero::before {
+        background: linear-gradient(
+            90deg,
+            rgba(55, 30, 18, 0.94),
+            rgba(73, 43, 29, 0.72)
+        );
     }
 
     .settings-hero-content {
         width: 100%;
-        padding: 30px 24px;
+        padding: 22px;
     }
 
-    .settings-hero h1 {
-        font-size: 32px;
+    .settings-hero-content h1 {
+        font-size: 31px;
     }
 
     .settings-hero-content p {
-        font-size: 13px;
-        max-width: 90%;
-    }
-
-    .settings-hero-image {
-        width: 100%;
-        opacity: 0.16;
-        clip-path: none;
+        font-size: 12px;
     }
 
     .settings-hero-label {
-        padding: 9px 15px;
         font-size: 10px;
-        margin-bottom: 17px;
-    }
-
-    .settings-content {
-        padding: 21px 17px;
-        border-radius: 16px;
     }
 
     .settings-heading {
         align-items: flex-start;
         flex-direction: column;
-        gap: 15px;
+        gap: 11px;
     }
 
     .settings-heading h2 {
-        font-size: 23px;
+        font-size: 24px;
     }
 
     .settings-heading p {
-        font-size: 13px;
+        font-size: 12px;
     }
 
     .settings-count {
-        min-width: auto;
-        padding: 10px 16px;
-        text-align: center;
+        padding: 9px 14px;
+        font-size: 11px;
     }
 
     .settings-overview {
-        width: 100%;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr;
         gap: 10px;
+        margin-bottom: 18px;
     }
 
     .settings-overview-item {
-        padding: 11px 10px;
-        gap: 9px;
+        min-height: 76px;
+        padding: 12px 15px;
     }
 
     .overview-icon {
-        width: 40px;
-        height: 40px;
-        font-size: 19px;
+        width: 46px;
+        height: 46px;
     }
 
-    .settings-overview-item strong {
-        font-size: 19px;
+    .overview-icon svg {
+        width: 27px;
+        height: 27px;
     }
 
-    .settings-overview-item span {
-        font-size: 10px;
+    .overview-text strong {
+        font-size: 22px;
     }
 
     .setting-item {
-        min-height: 85px;
-        padding: 11px 9px;
-        gap: 8px;
-        border-radius: 14px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+        padding: 15px;
     }
 
     .setting-item-left {
-        gap: 9px;
-        flex: 1;
+        width: 100%;
+        gap: 12px;
     }
 
     .setting-icon {
-        width: 43px;
-        height: 43px;
-        border-radius: 11px;
-        font-size: 20px;
+        width: 49px;
+        height: 49px;
+    }
+
+    .setting-icon svg {
+        width: 27px;
+        height: 27px;
     }
 
     .setting-number {
@@ -720,60 +765,39 @@
     }
 
     .setting-text h3 {
-        font-size: 13px;
+        font-size: 16px;
     }
 
     .setting-text p {
-        font-size: 10px;
-        line-height: 1.4;
+        font-size: 11px;
     }
 
     .setting-item-right {
-        flex-direction: column-reverse;
-        align-items: flex-end;
-        gap: 7px;
+        width: 100%;
+        justify-content: space-between;
+        padding-left: 61px;
     }
 
     .setting-status {
-        min-width: auto;
-        padding: 5px 8px;
-        font-size: 9px;
-        gap: 4px;
-    }
-
-    .status-dot {
-        width: 15px;
-        height: 15px;
-        font-size: 9px;
-    }
-
-    .setting-switch {
-        width: 43px;
-        height: 25px;
-    }
-
-    .setting-slider::before {
-        width: 17px;
-        height: 17px;
-    }
-
-    .setting-switch input:checked + .setting-slider::before {
-        transform: translateX(18px);
+        min-width: 96px;
+        padding: 7px 10px;
+        font-size: 10px;
     }
 
     .settings-bottom {
         align-items: flex-start;
         flex-direction: column;
-        gap: 15px;
-        padding: 17px;
+        padding: 15px;
     }
 
     .settings-bottom-icon {
-        font-size: 28px;
+        width: 42px;
+        height: 42px;
+        font-size: 25px;
     }
 
     .settings-bottom-text h3 {
-        font-size: 16px;
+        font-size: 15px;
     }
 
     .settings-bottom-text p {
@@ -782,8 +806,6 @@
 
     .reset-settings-btn {
         width: 100%;
-        padding: 13px;
-        font-size: 12px;
     }
 
     .settings-note {
@@ -794,50 +816,59 @@
     .settings-note p {
         font-size: 10px;
     }
-}
 
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
-@media (max-width: 380px) {
-
-    .settings-hero h1 {
-        font-size: 27px;
-    }
-
-    .settings-content {
-        padding: 17px 11px;
-    }
-
-    .settings-overview {
-        grid-template-columns: 1fr;
-    }
-
-    .setting-item {
-        gap: 5px;
-        padding: 10px 6px;
-    }
-
-    .setting-item-left {
+    .settings-footer {
         gap: 7px;
     }
 
-    .setting-icon {
-        width: 36px;
-        height: 36px;
-        font-size: 17px;
+    .settings-footer span {
+        width: 18px;
+    }
+
+    .settings-footer p {
+        font-size: 10px;
+    }
+}
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media (max-width: 380px) {
+    .admin-settings-page {
+        padding: 11px;
+    }
+
+    .settings-hero-content {
+        padding: 18px;
+    }
+
+    .settings-hero-content h1 {
+        font-size: 27px;
+    }
+
+    .setting-item-right {
+        padding-left: 0;
     }
 
     .setting-text h3 {
-        font-size: 12px;
+        font-size: 15px;
     }
 
-    .setting-text p {
-        font-size: 9px;
+    .settings-bottom-left {
+        align-items: flex-start;
     }
+}
 
-    .setting-status {
-        display: none;
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-settings-page *,
+    .admin-settings-page *::before,
+    .admin-settings-page *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 }

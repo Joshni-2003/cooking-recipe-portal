@@ -1,6 +1,7 @@
 
 import './FeaturedRecipes.css';
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
 import {
     getAdminFeaturedRecipes,
@@ -8,7 +9,6 @@ import {
     setRecipeFeatured
 } from '../services/portalApi';
 
-// Local images
 import featuredHero from '../assets/featured-hero.jpg';
 import vegetableBiryani from '../assets/vegetable-biryani.jpg';
 import masalaDosa from '../assets/masala-dosa.jpg';
@@ -18,7 +18,7 @@ import fruitSalad from '../assets/fruit-salad.jpg';
 
 function FeaturedRecipes() {
 
-    // STATIC RECIPES
+    // DEFAULT STATIC RECIPES
     const defaultStaticRecipes = [
         {
             id: 1,
@@ -67,7 +67,7 @@ function FeaturedRecipes() {
         }
     ];
 
-    // STATES
+    // STATIC RECIPE STATE
     const [staticRecipes, setStaticRecipes] = useState(() => {
         try {
             const savedRecipes = localStorage.getItem(
@@ -82,28 +82,32 @@ function FeaturedRecipes() {
                 }
             }
         } catch (error) {
-            console.error(
-                'Unable to load saved featured recipes:',
-                error
-            );
+            console.error('Unable to load saved recipes:', error);
         }
 
         return defaultStaticRecipes;
     });
 
+    // PAGE STATES
     const [backendRecipes, setBackendRecipes] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filter, setFilter] = useState('All');
     const [message, setMessage] = useState('');
+    const [showInfo, setShowInfo] = useState(true);
     const [isLoading, setIsLoading] = useState(true);
     const [updatingRecipe, setUpdatingRecipe] = useState(null);
 
-    // SAVE STATIC RECIPE STATUS
+    // SAVE STATIC RECIPES
     useEffect(() => {
-        localStorage.setItem(
-            'featuredStaticRecipes',
-            JSON.stringify(staticRecipes)
-        );
+        try {
+            localStorage.setItem(
+                'featuredStaticRecipes',
+                JSON.stringify(staticRecipes)
+            );
+        } catch (error) {
+            console.error('Unable to save featured recipes:', error);
+        }
     }, [staticRecipes]);
 
     // LOAD BACKEND RECIPES
@@ -129,6 +133,8 @@ function FeaturedRecipes() {
                 ? categoryResponse
                 : categoryResponse?.items || [];
 
+            setCategories(categoryData);
+
             const formattedRecipes = recipeData.map((recipe) => {
                 const category = categoryData.find(
                     (item) =>
@@ -151,8 +157,10 @@ function FeaturedRecipes() {
         } catch (error) {
             setMessage(
                 error.message ||
-                'Unable to load backend recipes. Please check your admin login.'
+                'Unable to load recipes. Please check your admin login.'
             );
+            setShowInfo(true);
+
         } finally {
             setIsLoading(false);
         }
@@ -164,28 +172,39 @@ function FeaturedRecipes() {
         ...backendRecipes
     ];
 
-    // FEATURED RECIPE COUNT
+    // STATISTICS
     const featuredCount = recipes.filter(
         (recipe) => recipe.featured
     ).length;
 
-    // SEARCH AND FILTER
+    const totalCount = recipes.length;
+
+    // CATEGORY OPTIONS
+    const categoryOptions = [
+        ...new Set([
+            ...staticRecipes.map((recipe) => recipe.category),
+            ...categories.map((category) => category.name)
+        ])
+    ].filter(Boolean);
+
+    // SEARCH AND CATEGORY FILTER
     const filteredRecipes = recipes.filter((recipe) => {
-        const matchesSearch = recipe.name
+        const matchesSearch = (recipe.name || '')
             .toLowerCase()
             .includes(searchTerm.toLowerCase());
 
-        const matchesFilter =
-            filter === 'All' ||
-            (filter === 'Featured' && recipe.featured) ||
-            (filter === 'Not Featured' && !recipe.featured);
+        const matchesCategory =
+            filter === 'All' || recipe.category === filter;
 
-        return matchesSearch && matchesFilter;
+        return matchesSearch && matchesCategory;
     });
 
     // TOGGLE FEATURED STATUS
     async function toggleFeatured(recipe) {
         const newFeaturedStatus = !recipe.featured;
+
+        setMessage('');
+        setShowInfo(true);
 
         // STATIC RECIPE
         if (recipe.source === 'static') {
@@ -202,8 +221,8 @@ function FeaturedRecipes() {
 
             setMessage(
                 newFeaturedStatus
-                    ? 'Static recipe added to featured list!'
-                    : 'Static recipe removed from featured list.'
+                    ? 'Recipe added to featured collection successfully.'
+                    : 'Recipe removed from featured collection.'
             );
 
             return;
@@ -212,7 +231,6 @@ function FeaturedRecipes() {
         // BACKEND RECIPE
         try {
             setUpdatingRecipe(recipe.id);
-            setMessage('');
 
             const response = await setRecipeFeatured(
                 recipe.id,
@@ -259,8 +277,8 @@ function FeaturedRecipes() {
 
             setMessage(
                 updatedRecipe.is_featured === true
-                    ? 'Database recipe added to Featured successfully!'
-                    : 'Database recipe removed from Featured successfully!'
+                    ? 'Recipe added to Featured successfully.'
+                    : 'Recipe removed from Featured successfully.'
             );
 
         } catch (error) {
@@ -276,17 +294,19 @@ function FeaturedRecipes() {
         }
     }
 
-    // UI
     return (
         <div className="featured-recipes-page">
 
-            {/* HERO HEADER */}
+            {/* =================================
+                HERO BANNER
+            ================================= */}
+
             <section className="featured-hero">
 
                 <div className="featured-hero-image">
                     <img
                         src={featuredHero}
-                        alt="Delicious fresh food"
+                        alt="Delicious featured recipes"
                     />
                 </div>
 
@@ -295,15 +315,13 @@ function FeaturedRecipes() {
                 <div className="featured-hero-content">
 
                     <span className="featured-eyebrow">
-                        RECIPE COLLECTION / ADMINISTRATION
+                        FEATURED RECIPES
                     </span>
 
-                    <h1>Featured Recipes</h1>
+                    <h1>Discover Our Best Recipes</h1>
 
                     <p>
-                        Highlight delicious recipes and showcase
-                        your community's favourite dishes on the
-                        home page.
+                        Handpicked recipes that everyone will love.
                     </p>
 
                     <div className="featured-hero-line"></div>
@@ -312,53 +330,85 @@ function FeaturedRecipes() {
 
             </section>
 
-            {/* STATISTICS */}
+            {/* =================================
+                STATISTICS
+            ================================= */}
+
             <section className="featured-stats">
 
-                <div className="featured-count-card">
+                {/* FEATURED COUNT */}
 
-                    <div className="featured-count-icon">
-                        <img
-                            src={featuredHero}
-                            alt="Food"
-                        />
+                <article className="featured-stat-card">
+
+                    <div className="featured-stat-icon">
+                        <svg viewBox="0 0 64 64" aria-hidden="true">
+                            <path d="M32 5 L40.3 21.8 L59 24.5 L45.5 37.6 L48.7 56.2 L32 47.4 L15.3 56.2 L18.5 37.6 L5 24.5 L23.7 21.8 Z" />
+                        </svg>
                     </div>
 
-                    <div>
+                    <div className="featured-stat-information">
+
                         <h2>{featuredCount}</h2>
 
-                        <p>Total Featured Recipes</p>
+                        <p>Featured Recipes</p>
 
-                        <span>
-                            Recipes highlighted on home page
-                        </span>
+                        <span>Currently featured</span>
+
                     </div>
 
-                </div>
+                </article>
 
-                <div className="featured-total-card">
+                {/* TOTAL COUNT */}
 
-                    <h2>{recipes.length}</h2>
+                <article className="featured-stat-card">
 
-                    <p>Total Recipes</p>
+                    <div className="featured-stat-icon">
+                        <svg viewBox="0 0 64 64" aria-hidden="true">
+                            <path d="M13 5 V22 M21 5 V22 M29 5 V22 M13 15 H29 M21 22 V59" />
+                            <path d="M45 5 C37 5 33 15 33 27 C33 36 37 41 42 42 V59 H49 V42 C54 41 58 36 58 27 C58 15 53 5 45 5 Z" />
+                        </svg>
+                    </div>
 
-                    <span>
-                        Static and database recipes
-                    </span>
+                    <div className="featured-stat-information">
 
-                </div>
+                        <h2>{totalCount}</h2>
+
+                        <p>Total Recipes</p>
+
+                        <span>In our collection</span>
+
+                    </div>
+
+                </article>
 
             </section>
 
-            {/* NOTIFICATION */}
-            {message && (
+            {/* =================================
+                INFORMATION MESSAGE
+            ================================= */}
+
+            {showInfo && (
                 <div className="featured-message">
 
-                    <span>{message}</span>
+                    <div className="featured-message-content">
+
+                        <span className="featured-info-icon">
+                            i
+                        </span>
+
+                        <span>
+                            {message ||
+                                'Mark your favourite recipes as featured for better visibility.'}
+                        </span>
+
+                    </div>
 
                     <button
                         type="button"
-                        onClick={() => setMessage('')}
+                        onClick={() => {
+                            setShowInfo(false);
+                            setMessage('');
+                        }}
                         aria-label="Close notification"
                     >
                         ×
@@ -367,67 +417,111 @@ function FeaturedRecipes() {
                 </div>
             )}
 
-            {/* SEARCH AND FILTER */}
+            {/* =================================
+                SEARCH AND FILTER
+            ================================= */}
+
             <section className="featured-toolbar">
 
                 <div className="featured-search">
 
-                    <span>⌕</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="10.8" cy="10.8" r="7" />
+                        <path d="M16 16 L21 21" />
+                    </svg>
 
                     <input
                         type="text"
-                        placeholder="Search delicious recipes..."
+                        placeholder="Search recipes..."
                         value={searchTerm}
-                        onChange={(e) =>
-                            setSearchTerm(e.target.value)
+                        onChange={(event) =>
+                            setSearchTerm(event.target.value)
                         }
                     />
 
                 </div>
 
-                <select
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                >
-                    <option value="All">All Recipes</option>
-                    <option value="Featured">Featured</option>
-                    <option value="Not Featured">Not Featured</option>
-                </select>
+                <div className="featured-select-wrapper">
+
+                    <select
+                        value={filter}
+                        onChange={(event) =>
+                            setFilter(event.target.value)
+                        }
+                        aria-label="Filter recipes by category"
+                    >
+
+                        <option value="All">All Categories</option>
+
+                        {categoryOptions.map((category) => (
+                            <option
+                                key={category}
+                                value={category}
+                            >
+                                {category}
+                            </option>
+                        ))}
+
+                    </select>
+
+                </div>
 
             </section>
 
-            {/* SECTION HEADING */}
-            <div className="featured-section-heading">
+            {/* =================================
+                COLLECTION HEADING
+            ================================= */}
+
+            <section className="featured-section-heading">
 
                 <div>
-                    <h2>Explore Recipes</h2>
+
+                    <span className="featured-section-label">
+                        FEATURED RECIPES
+                    </span>
+
+                    <h2>Our Featured Collection</h2>
 
                     <p>
-                        Choose the recipes you want to highlight.
+                        Explore our handpicked recipe selection.
                     </p>
+
                 </div>
 
-                <span>
-                    {filteredRecipes.length} Recipes Found
+                <span className="featured-result-count">
+                    Total Featured: <strong>{featuredCount}</strong>
                 </span>
 
-            </div>
+            </section>
 
-            {/* RECIPE CARDS */}
+            {/* =================================
+                RECIPE COLLECTION
+            ================================= */}
+
             <section className="featured-recipes-list">
 
                 {isLoading ? (
 
                     <div className="no-featured-recipes">
+
                         <h2>Loading Recipes...</h2>
-                        <p>Fetching recipes from the database.</p>
+
+                        <p>
+                            Fetching recipes from the database.
+                        </p>
+
                     </div>
 
                 ) : filteredRecipes.length === 0 ? (
 
                     <div className="no-featured-recipes">
+
                         <h2>No Recipes Found</h2>
-                        <p>Try another search or filter.</p>
+
+                        <p>
+                            Try another search or choose a different category.
+                        </p>
+
                     </div>
 
                 ) : (
@@ -439,26 +533,32 @@ function FeaturedRecipes() {
                             key={`${recipe.source}-${recipe.id}`}
                         >
 
+                            {/* RECIPE IMAGE */}
+
                             <div className="featured-card-image">
 
                                 {recipe.image ? (
+
                                     <img
                                         src={recipe.image}
                                         alt={recipe.name}
                                         loading="lazy"
                                     />
+
                                 ) : (
+
                                     <div className="featured-image-placeholder">
                                         No image available
                                     </div>
+
                                 )}
 
                                 <span
-                                    className={
+                                    className={`featured-image-badge ${
                                         recipe.featured
-                                            ? 'featured-image-badge active'
-                                            : 'featured-image-badge inactive'
-                                    }
+                                            ? 'active'
+                                            : 'inactive'
+                                    }`}
                                 >
                                     {recipe.featured
                                         ? 'Featured'
@@ -466,6 +566,8 @@ function FeaturedRecipes() {
                                 </span>
 
                             </div>
+
+                            {/* RECIPE INFORMATION */}
 
                             <div className="featured-recipe-info">
 
@@ -475,7 +577,12 @@ function FeaturedRecipes() {
 
                                 <h2>{recipe.name}</h2>
 
-                                <p>{recipe.description}</p>
+                                <p>
+                                    {recipe.description ||
+                                        'Discover this delicious recipe from our collection.'}
+                                </p>
+
+                                {/* CARD BUTTONS */}
 
                                 <div className="featured-card-footer">
 
@@ -493,12 +600,21 @@ function FeaturedRecipes() {
                                             updatingRecipe === recipe.id
                                         }
                                     >
+
                                         {updatingRecipe === recipe.id
                                             ? 'Updating...'
                                             : recipe.featured
-                                                ? 'Remove from Featured'
+                                                ? 'Remove Featured'
                                                 : 'Make Featured'}
+
                                     </button>
+
+                                    <Link
+                                        to={`/recipes/${recipe.id}`}
+                                        className="featured-details-btn"
+                                    >
+                                        View Details
+                                    </Link>
 
                                 </div>
 
@@ -512,12 +628,21 @@ function FeaturedRecipes() {
 
             </section>
 
-            {/* BOTTOM DECORATION */}
-            <div className="featured-bottom">
-                <span>
-                    Made with passion for food lovers
-                </span>
-            </div>
+            {/* =================================
+                BOTTOM FOOTER
+            ================================= */}
+
+            <footer className="featured-bottom">
+
+                <span className="featured-bottom-line"></span>
+
+                <p>Premium recipes. Better living.</p>
+
+                <span className="featured-bottom-line"></span>
+
+                <strong>RECIPE PORTAL / 2026</strong>
+
+            </footer>
 
         </div>
     );
