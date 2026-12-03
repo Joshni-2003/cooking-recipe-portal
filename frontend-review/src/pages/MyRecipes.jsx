@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../api';
+import { submitRecipe } from '../services/portalApi';
 import MyRecipesHero from '../assets/MyRecipesHero.png';
 import './MyRecipes.css';
 
@@ -50,25 +51,21 @@ function getRecipeImage(recipe) {
 }
 
 function getIngredients(value) {
-    if (Array.isArray(value)) {
-        return value.map((item) => {
-            if (typeof item === 'string') return item;
-            return item?.name || item?.ingredient || '';
-        }).filter(Boolean);
-    }
+    if (!Array.isArray(value)) return [];
 
-    return [];
+    return value.map((item) => {
+        if (typeof item === 'string') return item;
+        return item?.name || item?.ingredient || '';
+    }).filter(Boolean);
 }
 
 function getInstructions(value) {
-    if (Array.isArray(value)) {
-        return value.map((item) => {
-            if (typeof item === 'string') return item;
-            return item?.instruction || item?.step || item?.description || '';
-        }).filter(Boolean);
-    }
+    if (!Array.isArray(value)) return [];
 
-    return [];
+    return value.map((item) => {
+        if (typeof item === 'string') return item;
+        return item?.instruction || item?.step || item?.description || '';
+    }).filter(Boolean);
 }
 
 function Icon({ name, size = 20 }) {
@@ -85,25 +82,54 @@ function Icon({ name, size = 20 }) {
     };
 
     const paths = {
-        chef: <><path d="M6 13a5 5 0 0 1 0-10 5.5 5.5 0 0 1 10.5 1.5A4.5 4.5 0 0 1 18 13" /><path d="M5 13h14l-1 8H6l-1-8Z" /><path d="M8 17h8" /></>,
+        chef: <>
+            <path d="M6 13a5 5 0 0 1 0-10 5.5 5.5 0 0 1 10.5 1.5A4.5 4.5 0 0 1 18 13" />
+            <path d="M5 13h14l-1 8H6l-1-8Z" />
+            <path d="M8 17h8" />
+        </>,
         heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />,
         star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" />,
-        thumb: <><path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Z" /><path d="M7 10 12 3a3 3 0 0 1 2 3v4h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7" /></>,
-        edit: <><path d="m15 5 4 4" /><path d="M4 20 5 15 16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1Z" /></>,
-        eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
-        trash: <><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 14H6L5 6" /><path d="M10 11v5M14 11v5" /></>,
+        thumb: <>
+            <path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Z" />
+            <path d="M7 10 12 3a3 3 0 0 1 2 3v4h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7" />
+        </>,
+        edit: <>
+            <path d="m15 5 4 4" />
+            <path d="M4 20 5 15 16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1Z" />
+        </>,
+        eye: <>
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+            <circle cx="12" cy="12" r="3" />
+        </>,
+        trash: <>
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="m19 6-1 14H6L5 6" />
+            <path d="M10 11v5M14 11v5" />
+        </>,
         plus: <><path d="M12 5v14M5 12h14" /></>,
-        arrow: <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>,
-        clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+        arrow: <>
+            <path d="M5 12h14" />
+            <path d="m13 6 6 6-6 6" />
+        </>,
+        clock: <>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+        </>,
         close: <><path d="m18 6-12 12M6 6l12 12" /></>,
-        upload: <><path d="M12 16V4m-4 4 4-4 4 4" /><path d="M4 16v4h16v-4" /></>,
-        grip: <><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" /></>
+        upload: <>
+            <path d="M12 16V4m-4 4 4-4 4 4" />
+            <path d="M4 16v4h16v-4" />
+        </>,
+        grip: <>
+            <path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" />
+        </>
     };
 
     return <svg {...common}>{paths[name] || null}</svg>;
 }
 
-function formatRecipe(recipe, index, categories) {
+function formatRecipe(recipe, categories) {
     const category = categories.find(
         (item) => Number(item.id) === Number(recipe.category_id)
     );
@@ -123,6 +149,38 @@ function formatRecipe(recipe, index, categories) {
     };
 }
 
+// Handles different error formats returned by the API.
+function getDuplicateDetails(error) {
+    const possibleDetails = [
+        error?.detail,
+        error?.response?.data?.detail,
+        error?.data?.detail,
+        error?.message
+    ];
+
+    for (const value of possibleDetails) {
+        if (!value) continue;
+
+        if (typeof value === 'object' && value.code === 'DUPLICATE_RECIPE') {
+            return value;
+        }
+
+        if (typeof value === 'string') {
+            try {
+                const parsed = JSON.parse(value);
+
+                if (parsed?.code === 'DUPLICATE_RECIPE') {
+                    return parsed;
+                }
+            } catch {
+                // Continue checking other error properties.
+            }
+        }
+    }
+
+    return null;
+}
+
 export default function MyRecipes() {
     const [recipes, setRecipes] = useState([]);
     const [categories, setCategories] = useState([]);
@@ -137,6 +195,10 @@ export default function MyRecipes() {
     const [deletingId, setDeletingId] = useState(null);
     const [imagePreview, setImagePreview] = useState('');
     const [imageFile, setImageFile] = useState(null);
+
+    // Duplicate detection states
+    const [duplicateModal, setDuplicateModal] = useState(null);
+    const [submittingId, setSubmittingId] = useState(null);
 
     const loadRecipes = async () => {
         setLoading(true);
@@ -158,8 +220,8 @@ export default function MyRecipes() {
 
             setCategories(categoryList);
 
-            const formatted = recipeList.map((recipe, index) =>
-                formatRecipe(recipe, index, categoryList)
+            const formatted = recipeList.map((recipe) =>
+                formatRecipe(recipe, categoryList)
             );
 
             setRecipes(formatted);
@@ -268,6 +330,7 @@ export default function MyRecipes() {
     const toggleArrayValue = (field, value) => {
         setEditingRecipe((current) => {
             const values = current[field] || [];
+
             return {
                 ...current,
                 [field]: values.includes(value)
@@ -376,6 +439,60 @@ export default function MyRecipes() {
             setError(err.message || 'Unable to update this recipe.');
         } finally {
             setSaving(false);
+        }
+    };
+
+    // First submission attempt: backend checks for duplicate titles.
+    const handleSubmitRecipe = async (recipe) => {
+        setError('');
+        setMessage('');
+        setSubmittingId(recipe.id);
+
+        try {
+            await submitRecipe(recipe.id, false);
+
+            setMessage('Your recipe has been submitted successfully.');
+            await loadRecipes();
+        } catch (err) {
+            const duplicate = getDuplicateDetails(err);
+
+            if (duplicate) {
+                setDuplicateModal({
+                    recipe,
+                    matches: duplicate.matches || [],
+                    message: duplicate.message ||
+                        'A recipe with this name already exists. Please review it before submitting.'
+                });
+            } else {
+                setError(
+                    err.message || 'Unable to submit your recipe. Please try again.'
+                );
+            }
+        } finally {
+            setSubmittingId(null);
+        }
+    };
+
+    // User confirms that they want to submit despite the duplicate warning.
+    const continueWithDuplicate = async () => {
+        if (!duplicateModal?.recipe) return;
+
+        const recipe = duplicateModal.recipe;
+
+        setSubmittingId(recipe.id);
+        setDuplicateModal(null);
+        setError('');
+        setMessage('');
+
+        try {
+            await submitRecipe(recipe.id, true);
+
+            setMessage('Your recipe has been submitted successfully.');
+            await loadRecipes();
+        } catch (err) {
+            setError(err.message || 'Unable to submit your recipe.');
+        } finally {
+            setSubmittingId(null);
         }
     };
 
@@ -663,6 +780,22 @@ export default function MyRecipes() {
                                     )}
 
                                     <div className="my-recipe-actions">
+                                        {['Draft', 'Rejected'].includes(recipe.status) && (
+                                            <button
+                                                type="button"
+                                                className="recipe-action-submit"
+                                                onClick={() => handleSubmitRecipe(recipe)}
+                                                disabled={
+                                                    submittingId === recipe.id ||
+                                                    deletingId === recipe.id
+                                                }
+                                            >
+                                                {submittingId === recipe.id
+                                                    ? 'Submitting...'
+                                                    : 'Submit for Review'}
+                                            </button>
+                                        )}
+
                                         <button
                                             type="button"
                                             className="recipe-action-edit"
@@ -684,7 +817,10 @@ export default function MyRecipes() {
                                             type="button"
                                             className="recipe-action-delete"
                                             onClick={() => deleteRecipe(recipe)}
-                                            disabled={deletingId === recipe.id}
+                                            disabled={
+                                                deletingId === recipe.id ||
+                                                submittingId === recipe.id
+                                            }
                                         >
                                             <Icon name="trash" size={15} />
                                             {deletingId === recipe.id ? 'Deleting' : 'Delete'}
@@ -714,6 +850,7 @@ export default function MyRecipes() {
                 <span className="my-recipes-leaf-decoration">✦</span>
             </section>
 
+            {/* Edit Recipe Modal */}
             {editingRecipe && (
                 <div className="my-recipes-modal-backdrop" role="presentation">
                     <section
@@ -992,12 +1129,92 @@ export default function MyRecipes() {
                                     className="my-recipes-save-btn"
                                     disabled={saving || uploading}
                                 >
-                                    {saving || uploading
-                                        ? 'Saving...'
-                                        : 'Save Changes'}
+                                    {saving || uploading ? 'Saving...' : 'Save Changes'}
                                 </button>
                             </div>
                         </form>
+                    </section>
+                </div>
+            )}
+
+            {/* Duplicate Recipe Warning Modal */}
+            {duplicateModal && (
+                <div className="my-recipes-modal-backdrop">
+                    <section
+                        className="duplicate-recipe-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="duplicate-recipe-title"
+                    >
+                        <div className="duplicate-recipe-header">
+                            <div>
+                                <span className="my-recipes-eyebrow">
+                                    Submission Check
+                                </span>
+                                <h2 id="duplicate-recipe-title">
+                                    Possible Duplicate Recipe
+                                </h2>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setDuplicateModal(null)}
+                                aria-label="Close duplicate warning"
+                            >
+                                <Icon name="close" size={20} />
+                            </button>
+                        </div>
+
+                        <p className="duplicate-recipe-message">
+                            {duplicateModal.message}
+                        </p>
+
+                        <h3>Existing matching recipes</h3>
+
+                        {duplicateModal.matches.length > 0 ? (
+                            <div className="duplicate-recipe-list">
+                                {duplicateModal.matches.map((match) => (
+                                    <div
+                                        className="duplicate-recipe-item"
+                                        key={match.id}
+                                    >
+                                        <div>
+                                            <strong>{match.title}</strong>
+                                            <span>
+                                                Status: {getStatus(match.status)}
+                                            </span>
+                                        </div>
+
+                                        <Link
+                                            to={`/recipes/${match.id}`}
+                                            onClick={() => setDuplicateModal(null)}
+                                        >
+                                            View Recipe
+                                        </Link>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p>No matching recipe details are available.</p>
+                        )}
+
+                        <div className="duplicate-recipe-actions">
+                            <button
+                                type="button"
+                                className="duplicate-cancel-btn"
+                                onClick={() => setDuplicateModal(null)}
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                className="duplicate-continue-btn"
+                                onClick={continueWithDuplicate}
+                            >
+                                Continue Anyway
+                            </button>
+                        </div>
                     </section>
                 </div>
             )}

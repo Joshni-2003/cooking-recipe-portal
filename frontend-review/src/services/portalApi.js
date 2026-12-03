@@ -75,8 +75,41 @@ export const updateRecipe = (id, data) =>
 export const deleteRecipe = (id) =>
     apiRequest(`/recipes/${id}`, { method: "DELETE" });
 
-export const submitRecipe = (id) =>
-    apiRequest(`/recipes/${id}/submit`, { method: "POST" });
+
+// ==========================================
+// DUPLICATE RECIPE DETECTION
+// ==========================================
+
+// Check whether a recipe title already exists.
+// excludeRecipeId is useful while editing an existing recipe.
+
+export const checkDuplicateRecipe = (title, excludeRecipeId = null) => {
+    const params = {
+        title: title.trim()
+    };
+
+    if (excludeRecipeId !== null) {
+        params.exclude_recipe_id = excludeRecipeId;
+    }
+
+    return apiRequest(
+        `/recipes/check-duplicate${toQueryString(params)}`
+    );
+};
+
+
+// Submit a recipe.
+// allowDuplicate = false: backend checks for duplicates.
+// allowDuplicate = true: user has chosen to continue anyway.
+
+export const submitRecipe = (id, allowDuplicate = false) =>
+    apiRequest(
+        `/recipes/${id}/submit${toQueryString({
+            allow_duplicate: allowDuplicate
+        })}`,
+        { method: "POST" }
+    );
+
 
 export const getFeaturedRecipes = () =>
     apiRequest("/recipes/featured");

@@ -1,6 +1,6 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.notification import Notification
@@ -32,12 +32,47 @@ from app.services.audit_services import create_audit_log
 router = APIRouter(prefix="/recipes", tags=["Recipes"])
 
 
+# --------------------------------------------------
+# CHECK RECIPE ACCESS
+# --------------------------------------------------
+
 def check_recipe_access(recipe, user):
     if recipe.author_id != user.id and user.role != "admin":
         raise HTTPException(
             status_code=403,
             detail="You cannot modify this recipe"
         )
+
+
+# --------------------------------------------------
+# DUPLICATE RECIPE DETECTION HELPER
+# --------------------------------------------------
+
+def find_duplicate_recipes(
+    db: Session,
+    title: str,
+    user_id: int,
+    exclude_recipe_id: int | None = None
+):
+    normalized_title = title.strip().lower()
+
+    query = db.query(Recipe).filter(
+        func.lower(func.trim(Recipe.title)) == normalized_title,
+        Recipe.status != "archived",
+        or_(
+            Recipe.status == "published",
+            Recipe.author_id == user_id
+        )
+    )
+
+    if exclude_recipe_id is not None:
+        query = query.filter(
+            Recipe.id != exclude_recipe_id
+        )
+
+    return query.order_by(
+        Recipe.created_at.desc()
+    ).all()
 
 
 # --------------------------------------------------
@@ -199,12 +234,15 @@ def update_featured_recipe(
     ).first()
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     if recipe.status != "published":
         raise HTTPException(
-            400,
-            "Only published recipes can be featured"
+            status_code=400,
+            detail="Only published recipes can be featured"
         )
 
     recipe.is_featured = data.is_featured
@@ -371,10 +409,16 @@ def list_recipes(
     }
 
     if sort_by not in sort_options:
-        raise HTTPException(400, "Invalid sort field")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid sort field"
+        )
 
     if order not in ["asc", "desc"]:
-        raise HTTPException(400, "Order must be asc or desc")
+        raise HTTPException(
+            status_code=400,
+            detail="Order must be asc or desc"
+        )
 
     sort_column = sort_options[sort_by]
 
@@ -443,7 +487,43 @@ def list_my_recipes(
 
 
 # --------------------------------------------------
-# 4. GET RECIPE DETAILS
+# 4. CHECK DUPLICATE RECIPE TITLE
+# --------------------------------------------------
+
+@router.get("/check-duplicate")
+def check_duplicate_recipe_title(
+    title: str = Query(..., min_length=3, max_length=200),
+    exclude_recipe_id: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    duplicates = find_duplicate_recipes(
+        db=db,
+        title=title,
+        user_id=user.id,
+        exclude_recipe_id=exclude_recipe_id
+    )
+
+    return {
+        "is_duplicate": len(duplicates) > 0,
+        "message": (
+            "A recipe with this name already exists."
+            if duplicates
+            else "No duplicate recipe found."
+        ),
+        "matches": [
+            {
+                "id": recipe.id,
+                "title": recipe.title,
+                "status": recipe.status
+            }
+            for recipe in duplicates
+        ]
+    }
+
+
+# --------------------------------------------------
+# 5. GET RECIPE DETAILS
 # --------------------------------------------------
 
 @router.get(
@@ -463,7 +543,10 @@ def get_recipe(
     ).first()
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     if recipe.status != "published":
         check_recipe_access(recipe, user)
@@ -472,7 +555,7 @@ def get_recipe(
 
 
 # --------------------------------------------------
-# 5. GET TAGS ASSIGNED TO A RECIPE
+# 6. GET TAGS ASSIGNED TO A RECIPE
 # --------------------------------------------------
 
 @router.get(
@@ -487,7 +570,10 @@ def get_recipe_tags(
     recipe = db.get(Recipe, recipe_id)
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     if recipe.status != "published":
         check_recipe_access(recipe, user)
@@ -505,7 +591,7 @@ def get_recipe_tags(
 
 
 # --------------------------------------------------
-# 6. ASSIGN A TAG TO A RECIPE
+# 7. ASSIGN A TAG TO A RECIPE
 # --------------------------------------------------
 
 @router.post("/{recipe_id}/tags")
@@ -518,20 +604,26 @@ def assign_recipe_tag(
     recipe = db.get(Recipe, recipe_id)
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     check_recipe_access(recipe, user)
 
     if recipe.status not in ["draft", "rejected"]:
         raise HTTPException(
-            400,
-            "Tags can only be assigned to draft or rejected recipes"
+            status_code=400,
+            detail="Tags can only be assigned to draft or rejected recipes"
         )
 
     tag = db.get(DietaryTag, data.tag_id)
 
     if not tag:
-        raise HTTPException(404, "Tag not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Tag not found"
+        )
 
     existing = db.query(RecipeTag).filter(
         RecipeTag.recipe_id == recipe_id,
@@ -540,8 +632,8 @@ def assign_recipe_tag(
 
     if existing:
         raise HTTPException(
-            409,
-            "Tag already assigned to this recipe"
+            status_code=409,
+            detail="Tag already assigned to this recipe"
         )
 
     recipe_tag = RecipeTag(
@@ -560,7 +652,7 @@ def assign_recipe_tag(
 
 
 # --------------------------------------------------
-# 7. REMOVE A TAG FROM A RECIPE
+# 8. REMOVE A TAG FROM A RECIPE
 # --------------------------------------------------
 
 @router.delete("/{recipe_id}/tags/{tag_id}")
@@ -573,14 +665,17 @@ def remove_recipe_tag(
     recipe = db.get(Recipe, recipe_id)
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     check_recipe_access(recipe, user)
 
     if recipe.status not in ["draft", "rejected"]:
         raise HTTPException(
-            400,
-            "Tags can only be removed from draft or rejected recipes"
+            status_code=400,
+            detail="Tags can only be removed from draft or rejected recipes"
         )
 
     recipe_tag = db.query(RecipeTag).filter(
@@ -590,18 +685,20 @@ def remove_recipe_tag(
 
     if not recipe_tag:
         raise HTTPException(
-            404,
-            "Tag assignment not found"
+            status_code=404,
+            detail="Tag assignment not found"
         )
 
     db.delete(recipe_tag)
     db.commit()
 
-    return {"message": "Recipe tag removed successfully"}
+    return {
+        "message": "Recipe tag removed successfully"
+    }
 
 
 # --------------------------------------------------
-# 8. UPDATE A DRAFT OR REJECTED RECIPE
+# 9. UPDATE A DRAFT OR REJECTED RECIPE
 # --------------------------------------------------
 
 @router.put(
@@ -617,14 +714,17 @@ def update_recipe(
     recipe = db.get(Recipe, recipe_id)
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     check_recipe_access(recipe, user)
 
     if recipe.status not in ["draft", "rejected"]:
         raise HTTPException(
-            400,
-            "Only draft or rejected recipes can be edited"
+            status_code=400,
+            detail="Only draft or rejected recipes can be edited"
         )
 
     updates = data.model_dump(exclude_unset=True)
@@ -637,8 +737,8 @@ def update_recipe(
 
         if not category or category.status != "active":
             raise HTTPException(
-                404,
-                "Category not found"
+                status_code=404,
+                detail="Category not found"
             )
 
     for key, value in updates.items():
@@ -676,7 +776,7 @@ def update_recipe(
 
 
 # --------------------------------------------------
-# 9. ARCHIVE A RECIPE
+# 10. ARCHIVE A RECIPE
 # --------------------------------------------------
 
 @router.delete("/{recipe_id}")
@@ -688,7 +788,10 @@ def delete_recipe(
     recipe = db.get(Recipe, recipe_id)
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     check_recipe_access(recipe, user)
 
@@ -704,37 +807,78 @@ def delete_recipe(
         details="Recipe archived successfully"
     )
 
-    return {"message": "Recipe archived successfully"}
+    return {
+        "message": "Recipe archived successfully"
+    }
 
 
 # --------------------------------------------------
-# 10. SUBMIT RECIPE FOR ADMIN APPROVAL
+# 11. SUBMIT RECIPE FOR ADMIN APPROVAL
 # --------------------------------------------------
 
 @router.post("/{recipe_id}/submit")
 def submit_recipe(
     recipe_id: int,
+    allow_duplicate: bool = Query(default=False),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user)
 ):
     recipe = db.get(Recipe, recipe_id)
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     check_recipe_access(recipe, user)
 
     if recipe.status not in ["draft", "rejected"]:
         raise HTTPException(
-            400,
-            "Recipe cannot be submitted"
+            status_code=400,
+            detail="Recipe cannot be submitted"
         )
 
     if not recipe.ingredients or not recipe.steps:
         raise HTTPException(
-            400,
-            "Add ingredients and steps first"
+            status_code=400,
+            detail="Add ingredients and steps first"
         )
+
+    # ----------------------------------------------
+    # DUPLICATE RECIPE VALIDATION
+    # ----------------------------------------------
+
+    duplicates = find_duplicate_recipes(
+        db=db,
+        title=recipe.title,
+        user_id=user.id,
+        exclude_recipe_id=recipe.id
+    )
+
+    if duplicates and not allow_duplicate:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "DUPLICATE_RECIPE",
+                "message": (
+                    "A recipe with this name already exists. "
+                    "Please review it before submitting."
+                ),
+                "matches": [
+                    {
+                        "id": item.id,
+                        "title": item.title,
+                        "status": item.status
+                    }
+                    for item in duplicates
+                ]
+            }
+        )
+
+    # ----------------------------------------------
+    # ADMIN SETTINGS VALIDATION
+    # ----------------------------------------------
 
     settings = db.query(AdminSetting).filter(
         AdminSetting.id == 1
@@ -745,6 +889,10 @@ def submit_recipe(
             status_code=403,
             detail="Recipe submissions are currently disabled"
         )
+
+    # ----------------------------------------------
+    # AUTOMATIC APPROVAL
+    # ----------------------------------------------
 
     if settings and settings.automatic_approval:
 
@@ -776,7 +924,13 @@ def submit_recipe(
 
         message = "Recipe submitted and automatically approved"
         audit_action = "AUTO_APPROVE"
-        audit_details = "Recipe automatically approved by admin settings"
+        audit_details = (
+            "Recipe automatically approved by admin settings"
+        )
+
+    # ----------------------------------------------
+    # NORMAL MODERATION
+    # ----------------------------------------------
 
     else:
 
@@ -807,6 +961,10 @@ def submit_recipe(
         audit_action = "SUBMIT"
         audit_details = "Recipe submitted for moderation"
 
+    # ----------------------------------------------
+    # SAVE AND AUDIT
+    # ----------------------------------------------
+
     db.commit()
     db.refresh(recipe)
 
@@ -819,4 +977,8 @@ def submit_recipe(
         details=audit_details
     )
 
-    return {"message": message}
+    return {
+        "message": message,
+        "recipe_id": recipe.id,
+        "status": recipe.status
+    }
