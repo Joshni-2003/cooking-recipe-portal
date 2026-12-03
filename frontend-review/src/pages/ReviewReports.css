@@ -872,3 +872,40 @@
         flex-direction: column;
     }
 }
+
+/* =========================================
+   ROLE-BASED REVIEW REPORTS RESPONSIVENESS
+========================================= */
+
+.reports-hero-content h1 {
+    max-width: 750px;
+    overflow-wrap: anywhere;
+}
+
+.overview-heading h2,
+.moderation-heading h2 {
+    overflow-wrap: anywhere;
+}
+
+.filter-tab:focus-visible,
+.report-actions button:focus-visible,
+.no-reports button:focus-visible {
+    outline: 3px solid rgba(233, 108, 44, 0.3);
+    outline-offset: 3px;
+}
+
+/* ADMIN AND MODERATOR MOBILE HEADINGS */
+
+@media (max-width: 600px) {
+    .reports-hero-content {
+        max-width: 100%;
+    }
+
+    .reports-hero h1 {
+        font-size: clamp(25px, 7vw, 29px);
+    }
+
+    .moderation-heading {
+        flex-wrap: wrap;
+    }
+}

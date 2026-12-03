@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
 import { recipes as recipeImageLibrary } from '../data/recipes';
 
+import DashboardInspiration from '../assets/recipe-hero.jpg';
+
 function normalizeName(name) {
     return String(name || '')
         .trim()
@@ -359,6 +361,13 @@ function ModeratorDashboard() {
             <div className="moderator-container">
 
                 <section className="moderator-hero">
+
+                    <img
+                        src={DashboardInspiration}
+                        alt="Delicious recipes"
+                        className="moderator-hero-image"
+                    />
+
                     <div className="moderator-hero-overlay"></div>
 
                     <div className="hero-content">

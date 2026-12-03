@@ -1,6 +1,7 @@
 
 import './ReviewReports.css';
 import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 
 import { recipes as recipeImageLibrary } from '../data/recipes';
 
@@ -75,6 +76,44 @@ function formatReportDate(date) {
 ===================================== */
 
 function ReviewReports() {
+    const { user } = useAuth();
+
+    const userRole = String(user?.role || '').toLowerCase();
+    const isAdmin = userRole === 'admin';
+
+    /* ROLE-BASED PAGE CONTENT */
+
+    const pageContent = isAdmin
+        ? {
+            heroLabel: 'ADMIN REPORT MANAGEMENT',
+            heroTitle: 'Review Reports Management',
+            heroDescription:
+                'Monitor reported reviews, manage community feedback and maintain quality standards across your recipe portal.',
+            overviewLabel: 'REPORT OVERVIEW',
+            overviewTitle: 'Review Reports Overview',
+            overviewDescription:
+                'Monitor reported reviews and track their resolution status across your recipe community.',
+            moderationLabel: 'REPORT MANAGEMENT',
+            moderationDescription:
+                'Manage reported reviews, update report statuses and control review visibility.',
+            footerText:
+                'Maintaining quality and trust across your recipe portal'
+        }
+        : {
+            heroLabel: 'MODERATION CENTER',
+            heroTitle: 'Review Moderation',
+            heroDescription:
+                'Investigate reported reviews, address community concerns and help keep your recipe portal safe and respectful.',
+            overviewLabel: 'MODERATION OVERVIEW',
+            overviewTitle: 'Moderation Statistics',
+            overviewDescription:
+                'Track pending reports, completed reviews and dismissed reports.',
+            moderationLabel: 'REVIEW MODERATION',
+            moderationDescription:
+                'Examine reported reviews and take appropriate moderation actions.',
+            footerText:
+                'Helping keep your recipe community safe and enjoyable'
+        };
 
     const [reports, setReports] = useState([]);
     const [filterStatus, setFilterStatus] = useState('All');
@@ -83,7 +122,9 @@ function ReviewReports() {
     const [error, setError] = useState('');
     const [updatingId, setUpdatingId] = useState(null);
 
-    /* LOAD REPORTS */
+    /* =====================================
+       LOAD REPORTS
+    ===================================== */
 
     useEffect(() => {
         loadReports();
@@ -131,7 +172,9 @@ function ReviewReports() {
         }
     }
 
-    /* UPDATE REPORT STATUS */
+    /* =====================================
+       UPDATE REPORT STATUS
+    ===================================== */
 
     async function updateReportStatusHandler(reportId, status) {
         try {
@@ -158,7 +201,9 @@ function ReviewReports() {
         }
     }
 
-    /* HIDE OR RESTORE REVIEW */
+    /* =====================================
+       HIDE OR RESTORE REVIEW
+    ===================================== */
 
     async function updateReviewVisibility(report, shouldHide) {
         try {
@@ -189,7 +234,9 @@ function ReviewReports() {
         }
     }
 
-    /* STATISTICS */
+    /* =====================================
+       STATISTICS
+    ===================================== */
 
     const pendingCount = reports.filter(
         report => report.status === 'Pending'
@@ -203,7 +250,9 @@ function ReviewReports() {
         report => report.status === 'Dismissed'
     ).length;
 
-    /* FILTER AND SEARCH */
+    /* =====================================
+       FILTER AND SEARCH
+    ===================================== */
 
     const filteredReports = useMemo(() => {
         const search = searchTerm.trim().toLowerCase();
@@ -233,7 +282,9 @@ function ReviewReports() {
 
     }, [reports, filterStatus, searchTerm]);
 
-    /* HERO IMAGE */
+    /* =====================================
+       HERO IMAGE AND FILTER OPTIONS
+    ===================================== */
 
     const heroRecipe = recipeImageLibrary.find(
         recipe => recipe?.image
@@ -270,14 +321,13 @@ function ReviewReports() {
                 <div className="reports-hero-content">
 
                     <span className="hero-label">
-                        ADMIN ANALYTICS
+                        {pageContent.heroLabel}
                     </span>
 
-                    <h1>Reports &amp; Analytics</h1>
+                    <h1>{pageContent.heroTitle}</h1>
 
                     <p>
-                        Track reported reviews, monitor community activity
-                        and maintain quality content across your recipe portal.
+                        {pageContent.heroDescription}
                     </p>
 
                     <span className="hero-line"></span>
@@ -293,14 +343,13 @@ function ReviewReports() {
                 <div className="overview-heading">
 
                     <span className="section-label">
-                        OVERVIEW
+                        {pageContent.overviewLabel}
                     </span>
 
-                    <h2>Portal Performance</h2>
+                    <h2>{pageContent.overviewTitle}</h2>
 
                     <p>
-                        A complete overview of your reported reviews
-                        and moderation statistics.
+                        {pageContent.overviewDescription}
                     </p>
 
                 </div>
@@ -310,50 +359,34 @@ function ReviewReports() {
                 <div className="report-statistics">
 
                     <article className="report-stat-card total-stat">
-
                         <span>Total Reports</span>
-
                         <h3>{reports.length}</h3>
-
                         <p>All reported reviews</p>
-
                     </article>
 
                     <article className="report-stat-card pending-stat">
-
                         <span>Pending</span>
-
                         <h3>{pendingCount}</h3>
-
                         <p>Awaiting review</p>
-
                     </article>
 
                     <article className="report-stat-card reviewed-stat">
-
                         <span>Reviewed</span>
-
                         <h3>{reviewedCount}</h3>
-
                         <p>Successfully addressed</p>
-
                     </article>
 
                     <article className="report-stat-card dismissed-stat">
-
                         <span>Dismissed</span>
-
                         <h3>{dismissedCount}</h3>
-
                         <p>No action required</p>
-
                     </article>
 
                 </div>
 
             </section>
 
-            {/* MODERATION CENTER */}
+            {/* REPORT MANAGEMENT */}
 
             <section className="reports-moderation">
 
@@ -362,14 +395,13 @@ function ReviewReports() {
                     <div>
 
                         <span className="section-label">
-                            MODERATION CENTER
+                            {pageContent.moderationLabel}
                         </span>
 
                         <h2>Reported Reviews</h2>
 
                         <p>
-                            Review and manage reported reviews submitted
-                            by your community.
+                            {pageContent.moderationDescription}
                         </p>
 
                     </div>
@@ -683,7 +715,7 @@ function ReviewReports() {
                 <span></span>
 
                 <p>
-                    Keeping your recipe community safe and enjoyable
+                    {pageContent.footerText}
                 </p>
 
                 <span></span>
