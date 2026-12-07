@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -246,5 +245,5 @@ def get_moderation_history(
             "comments": moderation.comments,
             "reviewed_at": moderation.reviewed_at
         }
-        for moderation, recipe, moderator_user in history
+        for moderation,     recipe, moderator_user in history
     ]

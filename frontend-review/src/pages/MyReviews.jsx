@@ -1,9 +1,11 @@
+
 import './MyReviews.css';
 import { useState, useEffect } from 'react';
 import { recipes } from '../data/recipes';
 
 import {
     getMyReviews,
+    getRecipe,
     updateReview as updateBackendReview,
     deleteReview as deleteBackendReview,
     updateRating,
@@ -15,6 +17,7 @@ import {
 import reviewsHeroImage from '../assets/MyReviewsFood.jpg';
 
 const STORAGE_KEY = 'my-reviews-data';
+const API_BASE_URL = 'http://127.0.0.1:8000';
 
 const defaultReviews = [
     {
@@ -67,6 +70,49 @@ function findStaticRecipe(recipeId) {
     );
 }
 
+// Convert backend upload paths into complete image URLs.
+function normalizeImageUrl(image) {
+    if (!image || typeof image !== 'string') return '';
+
+    const trimmedImage = image.trim();
+
+    if (!trimmedImage) return '';
+
+    if (
+        trimmedImage.startsWith('http://') ||
+        trimmedImage.startsWith('https://') ||
+        trimmedImage.startsWith('data:')
+    ) {
+        return trimmedImage;
+    }
+
+    if (trimmedImage.startsWith('/')) {
+        return `${API_BASE_URL}${trimmedImage}`;
+    }
+
+    return trimmedImage;
+}
+
+// Get the image from the recipe API response.
+function getRecipeImageFromResponse(response) {
+    if (!response) return '';
+
+    const recipe = response.recipe || response.data || response;
+
+    return normalizeImageUrl(
+        recipe.image_url ||
+        recipe.image ||
+        recipe.imageUrl ||
+        recipe.photo_url ||
+        recipe.photo ||
+        recipe.thumbnail_url ||
+        recipe.thumbnail ||
+        response.image_url ||
+        response.image ||
+        ''
+    );
+}
+
 function normalizeBackendReview(review) {
     const isDatabaseRecipe =
         review.recipe_id !== null && review.recipe_id !== undefined;
@@ -88,16 +134,76 @@ function normalizeBackendReview(review) {
         staticRecipeId: review.static_recipe_id,
         recipeName:
             review.recipeName ||
+            review.recipe_name ||
+            review.recipe?.title ||
+            review.recipe?.name ||
             matchedRecipe?.name ||
             matchedRecipe?.title ||
             'Untitled Recipe',
-        recipeImage: matchedRecipe?.image || '',
+        recipeImage:
+            normalizeImageUrl(
+                review.recipe_image ||
+                review.recipe_image_url ||
+                review.image_url ||
+                review.recipe?.image_url ||
+                review.recipe?.image ||
+                ''
+            ) ||
+            matchedRecipe?.image ||
+            '',
         rating: Number(review.rating) || 0,
         comment: review.comment || '',
         status: review.status,
         createdAt: review.created_at,
         reviewDate: review.created_at
     };
+}
+
+// Load the uploaded images for database recipes.
+async function enrichBackendReviews(response) {
+    const backendReviews = response
+        .filter(r => r.status !== 'deleted')
+        .map(normalizeBackendReview);
+
+    const recipeIds = [
+        ...new Set(
+            backendReviews
+                .filter(review =>
+                    review.isDatabaseRecipe &&
+                    review.recipeId != null &&
+                    !review.recipeImage
+                )
+                .map(review => String(review.recipeId))
+        )
+    ];
+
+    const imageResults = await Promise.all(
+        recipeIds.map(async id => {
+            try {
+                const recipe = await getRecipe(id);
+
+                return {
+                    id,
+                    image: getRecipeImageFromResponse(recipe)
+                };
+            } catch (error) {
+                console.error(`Unable to load image for recipe ${id}:`, error);
+                return { id, image: '' };
+            }
+        })
+    );
+
+    const imageMap = new Map(
+        imageResults.map(item => [item.id, item.image])
+    );
+
+    return backendReviews.map(review => ({
+        ...review,
+        recipeImage:
+            review.recipeImage ||
+            imageMap.get(String(review.recipeId)) ||
+            ''
+    }));
 }
 
 function getReviewImage(review) {
@@ -110,11 +216,11 @@ function getReviewImage(review) {
 
     return (
         review.recipeImage ||
-        review.image ||
-        review.imageUrl ||
-        review.recipeImageUrl ||
-        review.recipe?.image ||
-        review.recipe?.imageUrl ||
+        normalizeImageUrl(review.image) ||
+        normalizeImageUrl(review.imageUrl) ||
+        normalizeImageUrl(review.recipeImageUrl) ||
+        normalizeImageUrl(review.recipe?.image) ||
+        normalizeImageUrl(review.recipe?.image_url) ||
         matchedRecipe?.image ||
         ''
     );
@@ -180,9 +286,9 @@ function MyReviews() {
 
                 if (!active || !Array.isArray(response)) return;
 
-                const backendReviews = response
-                    .filter(r => r.status !== 'deleted')
-                    .map(normalizeBackendReview);
+                const backendReviews = await enrichBackendReviews(response);
+
+                if (!active) return;
 
                 const localReviews = loadReviews()
                     .filter(r => !r.isBackendReview);
@@ -195,31 +301,15 @@ function MyReviews() {
 
         loadBackendReviews();
 
-        return () => {
-            active = false;
-        };
-    }, []);
-
-    useEffect(() => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
-        } catch (error) {
-            console.error('Unable to save reviews:', error);
-        }
-    }, [reviews]);
-
-    useEffect(() => {
-        let active = true;
-
         async function refreshReviews() {
             try {
                 const response = await getMyReviews();
 
                 if (!active || !Array.isArray(response)) return;
 
-                const backendReviews = response
-                    .filter(r => r.status !== 'deleted')
-                    .map(normalizeBackendReview);
+                const backendReviews = await enrichBackendReviews(response);
+
+                if (!active) return;
 
                 const localReviews = loadReviews()
                     .filter(r => !r.isBackendReview);
@@ -239,6 +329,14 @@ function MyReviews() {
             window.removeEventListener('storage', refreshReviews);
         };
     }, []);
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
+        } catch (error) {
+            console.error('Unable to save reviews:', error);
+        }
+    }, [reviews]);
 
     const filteredReviews = reviews.filter(review =>
         filter === 'All' || Number(review.rating) === Number(filter)
@@ -713,6 +811,10 @@ function MyReviews() {
                                                 src={image}
                                                 alt={review.recipeName || 'Recipe'}
                                                 onError={event => {
+                                                    console.error(
+                                                        'Review image failed to load:',
+                                                        image
+                                                    );
                                                     event.currentTarget.style.display = 'none';
                                                 }}
                                             />

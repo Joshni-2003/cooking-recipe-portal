@@ -1,3 +1,4 @@
+
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -42,7 +43,6 @@ class StepResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-
 class RecipeUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
@@ -54,8 +54,6 @@ class RecipeUpdate(BaseModel):
     difficulty: str | None = None
     ingredients: list[IngredientCreate] | None = None
     steps: list[StepCreate] | None = None
-
-
 
 
 class RecipeResponse(BaseModel):
@@ -75,7 +73,11 @@ class RecipeResponse(BaseModel):
     rejection_reason: str | None = None
     is_featured: bool
 
+    average_rating: float = 0.0
+    review_count: int = 0
+
     model_config = ConfigDict(from_attributes=True)
+
 
 class PaginatedRecipeResponse(BaseModel):
     items: list[RecipeResponse]
@@ -83,6 +85,7 @@ class PaginatedRecipeResponse(BaseModel):
     page: int
     page_size: int
     total_pages: int
+
 
 class FeaturedRecipeUpdate(BaseModel):
     is_featured: bool

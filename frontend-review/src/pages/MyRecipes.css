@@ -873,6 +873,10 @@
     padding: 22px 25px 25px;
 }
 
+.my-recipes-modal-alert {
+    margin: 0 0 16px;
+}
+
 .my-recipes-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -944,7 +948,9 @@
 }
 
 .my-recipes-image-editor > img,
+.my-recipes-preview-img,
 .my-recipes-image-placeholder {
+    display: block;
     width: 150px;
     height: 105px;
     flex: 0 0 auto;

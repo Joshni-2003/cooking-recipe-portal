@@ -333,12 +333,28 @@ def delete_review(
             detail="Review is already deleted"
         )
 
+    # Delete the matching rating belonging to this reviewer
+    if review.recipe_id is not None:
+        rating = db.query(Rating).filter(
+            Rating.user_id == review.user_id,
+            Rating.recipe_id == review.recipe_id
+        ).first()
+    else:
+        rating = db.query(Rating).filter(
+            Rating.user_id == review.user_id,
+            Rating.static_recipe_id == review.static_recipe_id
+        ).first()
+
+    if rating:
+        db.delete(rating)
+
+    # Soft-delete the review
     review.status = "deleted"
 
     db.commit()
 
     return {
-        "message": "Review deleted successfully"
+        "message": "Review and its rating deleted successfully"
     }
 
 
@@ -428,8 +444,6 @@ def update_review_visibility(
             detail="Review not found"
         )
 
-    # Moderators and admins can now hide or restore
-    # reviews, including reviews previously marked deleted.
     if is_hidden:
         review.status = "hidden"
     else:

@@ -3,7 +3,7 @@ import fastapi
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from app.db.database import engine, Base, SessionLocal
 
 from app.models.category import Category
@@ -136,9 +136,23 @@ def seed_recipe_options():
     print("Default recipe categories and tags are ready.")
 
 
+def ensure_user_location_column():
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+
+    column_names = {col["name"] for col in inspector.get_columns("users")}
+    if "location" not in column_names:
+        with engine.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE users ADD COLUMN location VARCHAR(150) NULL")
+            )
+
+
 # Run seeding when FastAPI starts
 @app.on_event("startup")
 def startup_event():
+    ensure_user_location_column()
     seed_recipe_options()
 
 

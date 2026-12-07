@@ -816,6 +816,7 @@ function ReviewSection({
         setComment('');
     }
 
+    // FIXED: Delete review and refresh the rating summary.
     async function handleDeleteReview(reviewId) {
         const confirmDelete = window.confirm(
             'Are you sure you want to delete this review?'
@@ -829,9 +830,22 @@ function ReviewSection({
 
         try {
             if (review?.isBackendReview) {
+                // Delete the review and its matching rating in the backend.
                 await deleteReview(review.backendId);
+
+                // Fetch the latest rating summary from the backend.
+                const summary = isDatabaseRecipe
+                    ? await getRatingSummary(recipeId)
+                    : await getStaticRatingSummary(recipeId);
+
+                setBackendRatingSummary(summary || null);
+
+                // Clear the deleted user's rating from the component state.
+                setMyBackendRating(null);
+                setRating(0);
             }
 
+            // Remove the deleted review from the displayed list.
             setReviews(previous =>
                 previous.filter(
                     item => String(item.id) !== String(reviewId)
@@ -842,7 +856,11 @@ function ReviewSection({
                 cancelEdit();
             }
 
-            alert('Review deleted successfully!');
+            alert(
+                review?.isBackendReview
+                    ? 'Review and rating deleted successfully!'
+                    : 'Review deleted successfully!'
+            );
         } catch (error) {
             console.error('Unable to delete review:', error);
 
@@ -852,7 +870,7 @@ function ReviewSection({
         }
     }
 
-    // Submit review report to backend
+    // Submit review report to backend.
     async function handleReportReview(review) {
         console.log('REPORT FUNCTION STARTED', review);
 
