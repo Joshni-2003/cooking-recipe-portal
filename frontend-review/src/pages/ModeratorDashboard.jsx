@@ -1,44 +1,79 @@
 
 import './ModeratorDashboard.css';
-
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
-import { recipes as recipeImageLibrary } from '../data/recipes';
+import heroImage from '../assets/recipe-hero.jpg';
 
-import DashboardInspiration from '../assets/recipe-hero.jpg';
+const getItems = data => {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.data)) return data.data;
+    return [];
+};
 
-function normalizeName(name) {
-    return String(name || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '');
-}
+const getId = recipe => recipe?.id ?? recipe?.recipe_id;
 
-function getRecipeImage(recipe) {
-    return (
-        recipe?.image_url ||
-        recipe?.image ||
-        ''
-    );
-}
+const getTitle = recipe =>
+    recipe?.title || recipe?.name || 'Untitled Recipe';
+
+const getAuthor = recipe =>
+    recipe?.author?.display_name ||
+    recipe?.author?.username ||
+    recipe?.author_name ||
+    recipe?.submitted_by ||
+    'Community Member';
+
+const getImage = recipe =>
+    recipe?.image_url ||
+    recipe?.image ||
+    recipe?.imageUrl ||
+    '';
+
+const getRelativeTime = value => {
+    if (!value) return 'Recently';
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return 'Recently';
+
+    const difference = Math.max(0, Date.now() - date.getTime());
+    const hours = Math.floor(difference / 3600000);
+
+    if (hours < 1) return 'Just now';
+    if (hours < 24) return `${hours}h ago`;
+
+    const days = Math.floor(hours / 24);
+
+    return days === 1 ? '1 day ago' : `${days} days ago`;
+};
 
 function ModeratorDashboard() {
     const { user } = useAuth();
 
-    const [submittedRecipes, setSubmittedRecipes] = useState([]);
-    const [historyRecords, setHistoryRecords] = useState([]);
-    const [filter, setFilter] = useState('All');
-    const [searchTerm, setSearchTerm] = useState('');
+    const [recipes, setRecipes] = useState([]);
+    const [history, setHistory] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
     const [selectedRecipe, setSelectedRecipe] = useState(null);
     const [rejectionReason, setRejectionReason] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [dashboardError, setDashboardError] = useState('');
-    const [showNotice, setShowNotice] = useState(true);
 
-    async function loadRecipes() {
+    const [showAllRecipes, setShowAllRecipes] = useState(false);
+    const [showAllHistory, setShowAllHistory] = useState(false);
+
+    const moderatorName =
+        user?.name ||
+        user?.username ||
+        'Moderator';
+
+    // ==========================================
+    // LOAD DASHBOARD DATA
+    // ==========================================
+
+    const loadDashboard = useCallback(async () => {
         setLoading(true);
-        setDashboardError('');
+        setError('');
 
         try {
             const [publishedData, pendingData, historyData] =
@@ -48,199 +83,198 @@ function ModeratorDashboard() {
                     apiRequest('/moderation/history')
                 ]);
 
-            const publishedRecipes = Array.isArray(publishedData?.items)
-                ? publishedData.items
-                : Array.isArray(publishedData)
-                    ? publishedData
-                    : [];
-
-            const pendingRecipes = Array.isArray(pendingData)
-                ? pendingData
-                : Array.isArray(pendingData?.items)
-                    ? pendingData.items
-                    : [];
-
-            const moderationHistory = Array.isArray(historyData)
-                ? historyData
-                : Array.isArray(historyData?.items)
-                    ? historyData.items
-                    : [];
-
-            setHistoryRecords(moderationHistory);
+            const published = getItems(publishedData);
+            const pending = getItems(pendingData);
+            const historyItems = getItems(historyData);
 
             const recipeMap = new Map();
 
-            recipeImageLibrary.forEach((recipe, index) => {
-                const staticRecipe = {
+            // Add recipes returned by the recipes endpoint.
+            published.forEach(recipe => {
+                const id = getId(recipe);
+
+                if (id == null) return;
+
+                recipeMap.set(String(id), {
                     ...recipe,
-                    id: `static-${recipe.id ?? index}`,
-                    name: recipe.name || 'Untitled Recipe',
-                    category: recipe.category || 'Recipe',
-                    status: 'Approved',
-                    submittedAt: recipe.created_at || null,
-                    submittedBy: recipe.createdBy || 'Recipe Library',
-                    createdBy: recipe.createdBy || 'Recipe Library',
-                    image: recipe.image || '',
-                    isStatic: true
-                };
-
-                const key = normalizeName(staticRecipe.name);
-
-                if (key) recipeMap.set(`name:${key}`, staticRecipe);
+                    id,
+                    title: getTitle(recipe),
+                    authorName: getAuthor(recipe),
+                    imageUrl: getImage(recipe),
+                    status: recipe.status || 'Approved'
+                });
             });
 
-            publishedRecipes.forEach(recipe => {
-                const backendRecipe = {
+            // Add pending recipes.
+            pending.forEach(recipe => {
+                const id = getId(recipe);
+
+                if (id == null) return;
+
+                recipeMap.set(String(id), {
                     ...recipe,
-                    id: recipe.id,
-                    name: recipe.title || 'Untitled Recipe',
-                    category:
-                        recipe.category?.name ||
-                        recipe.category_name ||
-                        'Recipe',
-                    status: 'Approved',
-                    submittedAt: recipe.created_at,
-                    submittedBy:
-                        recipe.author?.display_name ||
-                        recipe.author?.username ||
-                        'User',
-                    createdBy:
-                        recipe.author?.display_name ||
-                        recipe.author?.username ||
-                        'User',
-                    image: recipe.image_url || recipe.image || '',
-                    reviewedAt: recipe.reviewed_at || recipe.updated_at,
-                    reviewedBy: recipe.moderator_name || 'Moderator',
-                    isStatic: false
-                };
-
-                const key = normalizeName(backendRecipe.name);
-
-                if (key) recipeMap.set(`name:${key}`, backendRecipe);
+                    id,
+                    title: getTitle(recipe),
+                    authorName: getAuthor(recipe),
+                    imageUrl: getImage(recipe),
+                    status: 'Pending'
+                });
             });
 
-            pendingRecipes.forEach(recipe => {
-                const backendRecipe = {
-                    ...recipe,
-                    id: recipe.id,
-                    name: recipe.title || 'Untitled Recipe',
-                    category:
-                        recipe.category?.name ||
-                        recipe.category_name ||
-                        'Recipe',
-                    status: 'Pending',
-                    submittedAt: recipe.created_at,
-                    submittedBy:
-                        recipe.author?.display_name ||
-                        recipe.author?.username ||
-                        'User',
-                    createdBy:
-                        recipe.author?.display_name ||
-                        recipe.author?.username ||
-                        'User',
-                    image: recipe.image_url || recipe.image || '',
-                    isStatic: false
-                };
+            // Apply the latest moderation history to matching recipes.
+            historyItems.forEach(record => {
+                const id =
+                    record.recipe_id ??
+                    record.recipe?.id;
 
-                const key = normalizeName(backendRecipe.name);
+                if (id == null) return;
 
-                if (key) recipeMap.set(`name:${key}`, backendRecipe);
-            });
+                const key = String(id);
+                const existing = recipeMap.get(key) || {};
 
-            moderationHistory.forEach(record => {
-                const recipeId = String(record.recipe_id);
+                const rawStatus = String(
+                    record.status || ''
+                ).toLowerCase();
 
-                const existingRecipe = Array.from(recipeMap.values()).find(
-                    recipe =>
-                        !recipe.isStatic &&
-                        String(recipe.id) === recipeId
-                );
-
-                const rawStatus = String(record.status || '').toLowerCase();
-
-                const status = rawStatus === 'approved'
-                    ? 'Approved'
-                    : rawStatus === 'rejected'
+                const status =
+                    rawStatus.includes('reject')
                         ? 'Rejected'
-                        : record.status || 'Reviewed';
+                        : rawStatus.includes('approv')
+                            ? 'Approved'
+                            : existing.status || 'Approved';
 
-                const historyRecipe = {
-                    ...(existingRecipe || {}),
-                    id: record.recipe_id,
-                    name:
-                        existingRecipe?.name ||
+                recipeMap.set(key, {
+                    ...existing,
+                    ...record.recipe,
+                    id,
+                    title:
+                        existing.title ||
                         record.recipe_title ||
+                        record.recipe?.title ||
                         'Untitled Recipe',
+                    authorName:
+                        existing.authorName ||
+                        record.author_name ||
+                        getAuthor(record.recipe || {}),
+                    imageUrl:
+                        existing.imageUrl ||
+                        getImage(record.recipe || {}),
                     status,
-                    reason: record.comments || '',
-                    reviewedAt: record.reviewed_at,
-                    reviewedBy: record.moderator_name || 'Moderator',
-                    submittedBy:
-                        existingRecipe?.submittedBy ||
-                        `User ${record.author_id}`,
-                    createdBy:
-                        existingRecipe?.createdBy ||
-                        `User ${record.author_id}`,
-                    isStatic: false
-                };
-
-                const key = normalizeName(historyRecipe.name);
-
-                if (key) recipeMap.set(`name:${key}`, historyRecipe);
+                    reviewedAt:
+                        record.reviewed_at ||
+                        record.created_at,
+                    moderatorName:
+                        record.moderator_name ||
+                        moderatorName,
+                    rejectionReason:
+                        record.comments || ''
+                });
             });
 
-            setSubmittedRecipes(Array.from(recipeMap.values()));
-        } catch (error) {
-            setDashboardError(
-                error.message || 'Unable to load recipes from the backend.'
+            setRecipes(Array.from(recipeMap.values()));
+            setHistory(historyItems);
+
+        } catch (err) {
+            setError(
+                err.message ||
+                'Unable to load dashboard information.'
             );
         } finally {
             setLoading(false);
         }
-    }
+    }, [moderatorName]);
 
     useEffect(() => {
-        loadRecipes();
-    }, []);
+        loadDashboard();
+    }, [loadDashboard]);
 
-    const pendingCount = submittedRecipes.filter(
-        recipe => recipe.status === 'Pending'
-    ).length;
+    // ==========================================
+    // DASHBOARD COUNTS
+    // ==========================================
 
-    const approvedCount = submittedRecipes.filter(
+    const pendingRecipes = useMemo(
+        () => recipes.filter(recipe => recipe.status === 'Pending'),
+        [recipes]
+    );
+
+    const approvedCount = recipes.filter(
         recipe => recipe.status === 'Approved'
     ).length;
 
-    const rejectedCount = submittedRecipes.filter(
+    const rejectedCount = recipes.filter(
         recipe => recipe.status === 'Rejected'
     ).length;
 
-    const totalCount = submittedRecipes.length;
-    const readCount = approvedCount + rejectedCount;
+    const totalCount = recipes.length;
+    const pendingCount = pendingRecipes.length;
+    const reviewedCount = approvedCount + rejectedCount;
 
-    const completionPercentage = totalCount
-        ? Math.round((readCount / totalCount) * 100)
+    const progress = totalCount
+        ? Math.round((reviewedCount / totalCount) * 100)
         : 0;
 
-    const moderatorName = user?.name || user?.username || 'Moderator';
+    // ==========================================
+    // DISPLAYED RECIPES
+    // Show ALL recipe statuses in Manage Recipes.
+    // ==========================================
 
-    function formatDate(value) {
-        if (!value) return 'Not available';
+    const displayedRecipes = showAllRecipes
+        ? recipes
+        : recipes.slice(0, 3);
 
-        const date = new Date(value);
+    const recentActivity = useMemo(() => {
+        return [...history]
+            .sort((a, b) =>
+                new Date(b.reviewed_at || b.created_at || 0) -
+                new Date(a.reviewed_at || a.created_at || 0)
+            )
+            .slice(0, 3);
+    }, [history]);
 
-        if (Number.isNaN(date.getTime())) {
-            return 'Not available';
+    const displayedHistory = showAllHistory
+        ? history
+        : history.slice(0, 3);
+
+    // ==========================================
+    // STATISTICS
+    // ==========================================
+
+    const stats = [
+        {
+            title: 'Total Recipes',
+            count: totalCount,
+            icon: '🍴',
+            type: 'total',
+            note: 'Recipes in the portal'
+        },
+        {
+            title: 'Pending Reviews',
+            count: pendingCount,
+            icon: '⌛',
+            type: 'pending',
+            note: 'Waiting for your review'
+        },
+        {
+            title: 'Approved Recipes',
+            count: approvedCount,
+            icon: '✓',
+            type: 'approved',
+            note: 'Successfully approved'
+        },
+        {
+            title: 'Rejected Recipes',
+            count: rejectedCount,
+            icon: '×',
+            type: 'rejected',
+            note: 'Not approved submissions'
         }
+    ];
 
-        return date.toLocaleDateString(undefined, {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric'
-        });
-    }
+    // ==========================================
+    // APPROVE RECIPE
+    // ==========================================
 
-    async function approveRecipe(id) {
+    async function handleApprove(id) {
         const confirmed = window.confirm(
             'Are you sure you want to approve this recipe?'
         );
@@ -253,572 +287,596 @@ function ModeratorDashboard() {
                 { method: 'POST' }
             );
 
-            alert(response.message || 'Recipe approved successfully.');
-            await loadRecipes();
-        } catch (error) {
-            alert(error.message || 'Unable to approve recipe.');
+            window.alert(
+                response?.message ||
+                'Recipe approved successfully!'
+            );
+
+            await loadDashboard();
+
+        } catch (err) {
+            window.alert(
+                err.message ||
+                'Unable to approve recipe.'
+            );
         }
     }
 
-    function openRejectForm(id) {
-        setSelectedRecipe(id);
+    // ==========================================
+    // REJECT RECIPE
+    // ==========================================
+
+    function openRejectModal(recipe) {
+        setSelectedRecipe(recipe);
         setRejectionReason('');
     }
 
-    async function rejectRecipe() {
+    async function handleReject() {
         if (!rejectionReason.trim()) {
-            alert('Please enter a rejection reason.');
+            window.alert('Please enter a rejection reason.');
             return;
         }
 
-        const confirmed = window.confirm(
-            'Are you sure you want to reject this recipe?'
-        );
-
-        if (!confirmed) return;
-
         try {
-            const comments = encodeURIComponent(rejectionReason.trim());
+            const comments = encodeURIComponent(
+                rejectionReason.trim()
+            );
 
             const response = await apiRequest(
-                `/moderation/${selectedRecipe}/reject?comments=${comments}`,
+                `/moderation/${selectedRecipe.id}/reject?comments=${comments}`,
                 { method: 'POST' }
             );
 
-            alert(response.message || 'Recipe rejected successfully.');
+            window.alert(
+                response?.message ||
+                'Recipe rejected successfully!'
+            );
 
             setSelectedRecipe(null);
             setRejectionReason('');
 
-            await loadRecipes();
-        } catch (error) {
-            alert(error.message || 'Unable to reject recipe.');
+            await loadDashboard();
+
+        } catch (err) {
+            window.alert(
+                err.message ||
+                'Unable to reject recipe.'
+            );
         }
     }
 
-    function cancelRejection() {
-        setSelectedRecipe(null);
-        setRejectionReason('');
-    }
+    // ==========================================
+    // SCROLL TO MANAGE RECIPES
+    // ==========================================
 
-    const filteredRecipes = submittedRecipes.filter(recipe => {
-        const matchesFilter =
-            filter === 'All' || recipe.status === filter;
-
-        const search = searchTerm.trim().toLowerCase();
-
-        const matchesSearch =
-            (recipe.name || '').toLowerCase().includes(search) ||
-            (recipe.category || '').toLowerCase().includes(search) ||
-            (
-                recipe.submittedBy ||
-                recipe.createdBy ||
-                ''
-            ).toLowerCase().includes(search);
-
-        return matchesFilter && matchesSearch;
-    });
-
-    const moderationHistory = historyRecords
-        .map(record => {
-            const rawStatus = String(record.status || '').toLowerCase();
-
-            return {
-                ...record,
-                name: record.recipe_title || 'Untitled Recipe',
-                displayStatus: rawStatus === 'approved'
-                    ? 'Approved'
-                    : rawStatus === 'rejected'
-                        ? 'Rejected'
-                        : record.status || 'Reviewed',
-                createdBy: `User ${record.author_id}`,
-                reviewedAt: record.reviewed_at
-            };
-        })
-        .sort((a, b) =>
-            String(b.reviewedAt || '').localeCompare(
-                String(a.reviewedAt || '')
-            )
-        );
-
-    const filterOptions = [
-        { label: 'All Recipes', value: 'All', count: totalCount },
-        { label: 'Pending', value: 'Pending', count: pendingCount },
-        { label: 'Approved', value: 'Approved', count: approvedCount },
-        { label: 'Rejected', value: 'Rejected', count: rejectedCount }
-    ];
-
-    function showPendingRecipes() {
-        setFilter('Pending');
-
+    function scrollToRecipes() {
         document
-            .getElementById('recipe-management')
+            .getElementById('manage-recipes')
             ?.scrollIntoView({ behavior: 'smooth' });
     }
 
+    // ==========================================
+    // RECIPE IMAGE
+    // ==========================================
+
+    function renderRecipeImage(recipe, className = '') {
+        return (
+            <div className={`moderator-food-image ${className}`}>
+                {recipe.imageUrl ? (
+                    <img
+                        src={recipe.imageUrl}
+                        alt={recipe.title}
+                        loading="lazy"
+                    />
+                ) : (
+                    <div className="moderator-image-placeholder">
+                        🍲
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    // ==========================================
+    // MAIN DASHBOARD
+    // ==========================================
+
     return (
         <main className="moderator-dashboard">
-            <div className="moderator-container">
+            <div className="moderator-dashboard-content">
+
+                {/* HERO BANNER */}
 
                 <section className="moderator-hero">
-
                     <img
-                        src={DashboardInspiration}
-                        alt="Delicious recipes"
-                        className="moderator-hero-image"
+                        src={heroImage}
+                        alt="Delicious food"
+                        className="moderator-hero-bg"
                     />
 
-                    <div className="moderator-hero-overlay"></div>
+                    <div className="moderator-hero-shade" />
 
-                    <div className="hero-content">
-                        <span className="hero-tag">
+                    <div className="moderator-hero-content">
+                        <span className="moderator-hero-label">
                             RECIPE PORTAL / MODERATION
                         </span>
 
                         <h1>Moderation Dashboard</h1>
 
-                        <p className="hero-description">
-                            Welcome back, {moderatorName}. Review community
-                            recipes and help great food ideas reach everyone.
+                        <h2>
+                            Welcome back, {moderatorName}!
+                        </h2>
+
+                        <p>
+                            Review community recipes and help great
+                            food ideas reach everyone.
                         </p>
 
-                        <div className="hero-status">
-                            <span className="hero-status-dot"></span>
-                            {pendingCount > 0
-                                ? `${pendingCount} recipes are waiting for your review`
-                                : "You're all caught up on recipe reviews"}
+                        <div className="moderator-hero-status">
+                            <span className="moderator-live-dot" />
+                            {pendingCount} recipes are waiting for your review
                         </div>
 
-                        <div className="hero-buttons">
+                        <div className="moderator-hero-buttons">
                             <button
-                                className="hero-action"
                                 type="button"
-                                onClick={showPendingRecipes}
+                                className="moderator-primary-btn"
+                                onClick={scrollToRecipes}
                             >
                                 Review Pending Recipes
                                 <span>→</span>
                             </button>
 
                             <button
-                                className="hero-refresh"
                                 type="button"
-                                onClick={loadRecipes}
+                                className="moderator-refresh-btn"
+                                onClick={loadDashboard}
                                 disabled={loading}
                             >
-                                <span className="refresh-symbol">↻</span>
-                                {loading ? 'Refreshing...' : 'Refresh'}
+                                <span>↻</span>
+                                Refresh
                             </button>
                         </div>
                     </div>
                 </section>
 
-                <section className="moderator-stats">
-                    <button
-                        type="button"
-                        className="moderator-stat-card"
-                        onClick={() => setFilter('All')}
-                    >
-                        <span className="stat-icon total-icon">01</span>
-                        <div className="stat-content">
-                            <strong>{totalCount}</strong>
-                            <span>Total Recipes</span>
-                            <small>Recipes in the collection</small>
-                        </div>
-                    </button>
+                {/* STATISTICS */}
 
-                    <button
-                        type="button"
-                        className="moderator-stat-card"
-                        onClick={() => setFilter('Pending')}
-                    >
-                        <span className="stat-icon pending-icon">02</span>
-                        <div className="stat-content">
-                            <strong>{pendingCount}</strong>
-                            <span>Pending Reviews</span>
-                            <small>Waiting for your attention</small>
-                        </div>
-                    </button>
+                <section className="moderator-stat-grid">
+                    {stats.map(stat => (
+                        <article
+                            className="moderator-stat-card"
+                            key={stat.type}
+                        >
+                            <div
+                                className={`moderator-stat-icon ${stat.type}`}
+                            >
+                                {stat.icon}
+                            </div>
 
-                    <button
-                        type="button"
-                        className="moderator-stat-card"
-                        onClick={() => setFilter('Approved')}
-                    >
-                        <span className="stat-icon approved-icon">03</span>
-                        <div className="stat-content">
-                            <strong>{approvedCount}</strong>
-                            <span>Approved Recipes</span>
-                            <small>Successfully approved</small>
-                        </div>
-                    </button>
-
-                    <button
-                        type="button"
-                        className="moderator-stat-card"
-                        onClick={() => setFilter('Rejected')}
-                    >
-                        <span className="stat-icon rejected-icon">04</span>
-                        <div className="stat-content">
-                            <strong>{rejectedCount}</strong>
-                            <span>Rejected Recipes</span>
-                            <small>Not approved submissions</small>
-                        </div>
-                    </button>
+                            <div className="moderator-stat-info">
+                                <strong>{stat.count}</strong>
+                                <span>{stat.title}</span>
+                                <small>{stat.note}</small>
+                            </div>
+                        </article>
+                    ))}
                 </section>
 
-                {showNotice && (
-                    <div className="moderator-notice">
-                        <span className="notice-symbol">i</span>
-                        <p>
-                            Review each community submission carefully before
-                            approving or rejecting it.
-                        </p>
+                {error && (
+                    <div className="moderator-error">
+                        <span>{error}</span>
+
                         <button
                             type="button"
-                            onClick={() => setShowNotice(false)}
-                            aria-label="Close notice"
+                            onClick={loadDashboard}
                         >
-                            ×
+                            Try Again
                         </button>
                     </div>
                 )}
 
-                <section className="moderator-summary">
-                    <div>
-                        <span className="summary-eyebrow">
-                            MODERATION PROGRESS
-                        </span>
-                        <h2>Your Community Review</h2>
-                        <p>
-                            {pendingCount > 0
-                                ? `${pendingCount} recipes are waiting for your review. Help creators share their recipes with the community.`
-                                : 'All submitted recipes have been reviewed. Keep supporting your cooking community.'}
-                        </p>
-                    </div>
+                {/* PROGRESS AND RECENT ACTIVITY */}
 
-                    <div className="summary-progress">
-                        <div className="summary-progress-heading">
-                            <span>Review completion</span>
-                            <strong>{completionPercentage}%</strong>
+                <section className="moderator-overview-grid">
+
+                    {/* MODERATION PROGRESS */}
+
+                    <article className="moderator-panel progress-panel">
+                        <div className="moderator-panel-heading">
+                            <span className="panel-heading-icon">★</span>
+                            <h3>Your Moderation Progress</h3>
                         </div>
 
-                        <div className="summary-progress-track">
-                            <span style={{ width: `${completionPercentage}%` }}></span>
+                        <div className="progress-panel-content">
+                            <div className="progress-message">
+                                <h2>
+                                    {progress >= 90
+                                        ? 'Keep up the great work!'
+                                        : 'Every review makes a difference!'}
+                                </h2>
+
+                                <p>
+                                    You've reviewed {progress}% of the
+                                    recipes currently in the portal.
+                                </p>
+                            </div>
+
+                            <div className="progress-decoration">
+                                <span>♡</span>
+                                <span>♧</span>
+                                <span className="chef-hat">♨</span>
+                            </div>
                         </div>
 
-                        <small>
-                            {readCount} of {totalCount} recipes reviewed
+                        <div className="progress-bar-row">
+                            <div className="moderator-progress-track">
+                                <div
+                                    className="moderator-progress-fill"
+                                    style={{ width: `${progress}%` }}
+                                />
+                            </div>
+
+                            <strong>{progress}%</strong>
+                        </div>
+
+                        <small className="progress-caption">
+                            {reviewedCount} out of {totalCount} recipes reviewed
                         </small>
-                    </div>
+                    </article>
+
+                    {/* RECENT ACTIVITY */}
+
+                    <article className="moderator-panel activity-panel">
+                        <div className="moderator-panel-heading activity-heading">
+                            <div>
+                                <span className="panel-heading-icon">◷</span>
+                                <h3>Recent Activity</h3>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setShowAllHistory(true)}
+                            >
+                                View All →
+                            </button>
+                        </div>
+
+                        {loading ? (
+                            <p className="moderator-muted">
+                                Loading recent activity...
+                            </p>
+                        ) : recentActivity.length === 0 ? (
+                            <p className="moderator-muted">
+                                No recent moderation activity.
+                            </p>
+                        ) : (
+                            <div className="activity-list">
+                                {recentActivity.map((record, index) => {
+                                    const rejected =
+                                        String(record.status || '')
+                                            .toLowerCase()
+                                            .includes('reject');
+
+                                    return (
+                                        <div
+                                            className="activity-item"
+                                            key={record.id ?? index}
+                                        >
+                                            {renderRecipeImage(
+                                                {
+                                                    title: record.recipe_title,
+                                                    imageUrl: getImage(record.recipe)
+                                                },
+                                                'activity-image'
+                                            )}
+
+                                            <div className="activity-info">
+                                                <strong>
+                                                    {record.recipe_title ||
+                                                        record.recipe?.title ||
+                                                        'Recipe'}
+                                                </strong>
+
+                                                <span>
+                                                    {rejected
+                                                        ? 'Rejected by you'
+                                                        : 'Approved by you'}
+                                                    {' • '}
+                                                    {getRelativeTime(
+                                                        record.reviewed_at ||
+                                                        record.created_at
+                                                    )}
+                                                </span>
+                                            </div>
+
+                                            <span
+                                                className={`activity-status ${
+                                                    rejected
+                                                        ? 'rejected'
+                                                        : 'approved'
+                                                }`}
+                                            >
+                                                {rejected
+                                                    ? 'Rejected'
+                                                    : 'Approved'}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </article>
                 </section>
 
-                <section className="moderator-recipes" id="recipe-management">
-                    <div className="management-heading">
-                        <div>
-                            <span className="section-eyebrow">
-                                COMMUNITY SUBMISSIONS
-                            </span>
-                            <h2>Manage Recipes</h2>
-                            <p>
-                                Explore submissions and review recipes from the community.
-                            </p>
-                        </div>
+                {/* MANAGE RECIPES AND MODERATION HISTORY */}
 
-                        <div className="management-total">
-                            Total Recipes: <strong>{totalCount}</strong>
-                        </div>
-                    </div>
+                <section className="moderator-bottom-grid">
 
-                    <div className="moderator-toolbar">
-                        <div className="recipe-search">
-                            <span className="search-icon">⌕</span>
-                            <input
-                                type="text"
-                                placeholder="Search recipes, categories or creators..."
-                                value={searchTerm}
-                                onChange={e => setSearchTerm(e.target.value)}
-                            />
+                    {/* MANAGE RECIPES */}
 
-                            {searchTerm && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearchTerm('')}
-                                    aria-label="Clear search"
-                                >
-                                    ×
-                                </button>
-                            )}
-                        </div>
+                    <article
+                        className="moderator-panel manage-panel"
+                        id="manage-recipes"
+                    >
+                        <div className="moderator-panel-heading manage-heading">
+                            <div>
+                                <span className="panel-heading-icon">♧</span>
+                                <h3>Manage Recipes</h3>
+                            </div>
 
-                        <span className="results-count">
-                            Showing <strong>{filteredRecipes.length}</strong> recipes
-                        </span>
-                    </div>
-
-                    <div className="moderator-filters">
-                        {filterOptions.map(option => (
                             <button
                                 type="button"
-                                key={option.value}
-                                className={`filter-tab ${filter === option.value ? 'active' : ''}`}
-                                onClick={() => setFilter(option.value)}
+                                onClick={() =>
+                                    setShowAllRecipes(value => !value)
+                                }
                             >
-                                {option.label}
-                                <span>{option.count}</span>
+                                {showAllRecipes
+                                    ? 'Show Less ↑'
+                                    : 'View All →'}
                             </button>
-                        ))}
-                    </div>
+                        </div>
 
-                    {loading ? (
-                        <div className="moderator-empty">
-                            <div className="loading-indicator"></div>
-                            <h3>Loading recipes</h3>
-                            <p>Please wait while recipes are fetched from the database.</p>
-                        </div>
-                    ) : dashboardError ? (
-                        <div className="moderator-empty error-state">
-                            <div className="empty-icon">!</div>
-                            <h3>Unable to load recipes</h3>
-                            <p>{dashboardError}</p>
-                            <button type="button" onClick={loadRecipes}>
-                                Try Again
-                            </button>
-                        </div>
-                    ) : filteredRecipes.length === 0 ? (
-                        <div className="moderator-empty">
-                            <div className="empty-icon">⌕</div>
-                            <h3>No recipes found</h3>
-                            <p>
-                                There are no matching recipes. Try another search
-                                or select a different filter.
+                        <p className="panel-description">
+                            Review and moderate recipe submissions from
+                            our community.
+                        </p>
+
+                        {loading ? (
+                            <p className="moderator-muted">
+                                Loading recipes...
                             </p>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFilter('All');
-                                    setSearchTerm('');
-                                }}
-                            >
-                                Show All Recipes
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="moderator-recipe-list">
-                            {filteredRecipes.map(recipe => {
-                                const status = (recipe.status || 'Pending').toLowerCase();
-                                const recipeImage = getRecipeImage(recipe);
-
-                                return (
-                                    <article
-                                        className={`moderator-recipe-card ${status}-card`}
-                                        key={`${recipe.isStatic ? 'static' : 'backend'}-${recipe.id}`}
+                        ) : displayedRecipes.length === 0 ? (
+                            <div className="moderator-no-recipes">
+                                <span>✓</span>
+                                <strong>No recipes found</strong>
+                                <p>
+                                    Recipes will appear here when they are
+                                    available in the portal.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="moderator-pending-grid">
+                                {displayedRecipes.map(recipe => (
+                                    <div
+                                        className="moderator-pending-card"
+                                        key={recipe.id}
                                     >
-                                        <div className="recipe-food-image">
-                                            {recipeImage ? (
-                                                <img
-                                                    src={recipeImage}
-                                                    alt={recipe.name || 'Recipe'}
-                                                    loading="lazy"
-                                                    onError={e => {
-                                                        e.currentTarget.style.display = 'none';
-                                                    }}
-                                                />
-                                            ) : (
-                                                <div className="recipe-image-unavailable">
-                                                    Recipe image unavailable
+                                        {renderRecipeImage(
+                                            recipe,
+                                            'pending-card-image'
+                                        )}
+
+                                        <div className="pending-card-details">
+                                            <h4>{recipe.title}</h4>
+
+                                            <p>
+                                                By {recipe.authorName}
+                                            </p>
+
+                                            <span
+                                                className={`pending-label ${
+                                                    String(recipe.status || 'Pending')
+                                                        .toLowerCase()
+                                                }`}
+                                            >
+                                                {recipe.status || 'Pending'}
+                                            </span>
+
+                                            {/* ACTIONS FOR PENDING RECIPES */}
+
+                                            {recipe.status === 'Pending' && (
+                                                <div className="pending-card-actions">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleApprove(recipe.id)
+                                                        }
+                                                    >
+                                                        Approve
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            openRejectModal(recipe)
+                                                        }
+                                                    >
+                                                        Reject
+                                                    </button>
                                                 </div>
                                             )}
 
-                                            <span className={`recipe-status ${status}`}>
-                                                {recipe.status || 'Pending'}
-                                            </span>
-                                        </div>
+                                            {/* STATUS FOR REVIEWED RECIPES */}
 
-                                        <div className="recipe-card-content">
-                                            <span className="recipe-category">
-                                                {recipe.category || 'General'}
-                                            </span>
-
-                                            <h3>{recipe.name}</h3>
-
-                                            <div className="recipe-card-meta">
-                                                <span>
-                                                    Submitted by
-                                                    <strong>
-                                                        {recipe.submittedBy || recipe.createdBy || 'User'}
-                                                    </strong>
+                                            {recipe.status !== 'Pending' && (
+                                                <span className="recipe-reviewed-label">
+                                                    {recipe.status === 'Approved'
+                                                        ? '✓ Successfully approved'
+                                                        : '✕ Recipe rejected'}
                                                 </span>
-
-                                                {recipe.reviewedAt && (
-                                                    <span>
-                                                        Reviewed by
-                                                        <strong>
-                                                            {recipe.reviewedBy || 'Moderator'}
-                                                        </strong>
-                                                    </span>
-                                                )}
-                                            </div>
+                                            )}
                                         </div>
-
-                                        {recipe.status === 'Pending' && !recipe.isStatic && (
-                                            <div className="moderator-actions">
-                                                <button
-                                                    type="button"
-                                                    className="approve-btn"
-                                                    onClick={() => approveRecipe(recipe.id)}
-                                                >
-                                                    Approve
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    className="reject-btn"
-                                                    onClick={() => openRejectForm(recipe.id)}
-                                                >
-                                                    Reject
-                                                </button>
-                                            </div>
-                                        )}
-
-                                        {recipe.status === 'Rejected' && recipe.reason && (
-                                            <div className="recipe-rejection-reason">
-                                                <strong>Reason for rejection</strong>
-                                                <p>{recipe.reason}</p>
-                                            </div>
-                                        )}
-                                    </article>
-                                );
-                            })}
-                        </div>
-                    )}
-                </section>
-
-                <section className="moderation-history">
-                    <div className="history-heading">
-                        <div>
-                            <span className="section-eyebrow">
-                                RECENT ACTIVITY
-                            </span>
-                            <h2>Moderation History</h2>
-                            <p>A record of recently reviewed recipes.</p>
-                        </div>
-
-                        <div className="history-heading-icon">MH</div>
-                    </div>
-
-                    {moderationHistory.length === 0 ? (
-                        <div className="history-empty">
-                            <div className="empty-icon">MH</div>
-                            <p>Your moderation activity will appear here.</p>
-                        </div>
-                    ) : (
-                        <div className="history-list">
-                            {moderationHistory.map((record, index) => {
-                                const status = String(
-                                    record.displayStatus || ''
-                                ).toLowerCase();
-
-                                return (
-                                    <div
-                                        className="history-item"
-                                        key={record.id ?? `${record.recipe_id}-${index}`}
-                                    >
-                                        <div className={`history-status-icon ${status}`}>
-                                            {status === 'approved' ? 'A' : 'R'}
-                                        </div>
-
-                                        <div className="history-details">
-                                            <strong>{record.name}</strong>
-                                            <span>Submitted by {record.createdBy}</span>
-                                            <span>
-                                                Reviewed by {record.moderator_name || 'Moderator'}
-                                            </span>
-                                        </div>
-
-                                        <span className={`history-badge ${status}`}>
-                                            {record.displayStatus}
-                                        </span>
-
-                                        <span className="history-date">
-                                            {formatDate(record.reviewedAt)}
-                                        </span>
                                     </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </section>
+                                ))}
+                            </div>
+                        )}
+                    </article>
 
-                {selectedRecipe !== null && (
-                    <div className="rejection-overlay">
-                        <div
-                            className="rejection-form"
-                            role="dialog"
-                            aria-modal="true"
-                            aria-labelledby="rejection-title"
-                        >
+                    {/* MODERATION HISTORY */}
+
+                    <article className="moderator-panel history-panel">
+                        <div className="moderator-panel-heading">
+                            <div>
+                                <span className="panel-heading-icon">◴</span>
+                                <h3>Moderation History</h3>
+                            </div>
+
                             <button
                                 type="button"
-                                className="close-rejection"
-                                onClick={cancelRejection}
-                                aria-label="Close"
+                                onClick={() =>
+                                    setShowAllHistory(value => !value)
+                                }
                             >
-                                ×
+                                {showAllHistory
+                                    ? 'Show Less ↑'
+                                    : 'View All →'}
                             </button>
-
-                            <div className="rejection-icon">!</div>
-
-                            <span className="section-eyebrow">
-                                MODERATION ACTION
-                            </span>
-
-                            <h2 id="rejection-title">Reject Recipe</h2>
-
-                            <p>
-                                Please provide a clear reason so the recipe
-                                creator understands what needs improvement.
-                            </p>
-
-                            <label htmlFor="rejectionReason">
-                                Reason for rejection
-                            </label>
-
-                            <textarea
-                                id="rejectionReason"
-                                rows="5"
-                                value={rejectionReason}
-                                onChange={e => setRejectionReason(e.target.value)}
-                                placeholder="Explain why this recipe cannot be approved..."
-                                autoFocus
-                            />
-
-                            <div className="rejection-actions">
-                                <button
-                                    type="button"
-                                    className="confirm-reject-btn"
-                                    onClick={rejectRecipe}
-                                >
-                                    Confirm Rejection
-                                </button>
-
-                                <button
-                                    type="button"
-                                    className="cancel-reject-btn"
-                                    onClick={cancelRejection}
-                                >
-                                    Cancel
-                                </button>
-                            </div>
                         </div>
-                    </div>
-                )}
 
-                <footer className="moderator-footer">
-                    <span></span>
-                    Recipe Portal · Supporting a better cooking community
-                    <span></span>
+                        {loading ? (
+                            <p className="moderator-muted">
+                                Loading history...
+                            </p>
+                        ) : displayedHistory.length === 0 ? (
+                            <p className="moderator-muted">
+                                No moderation history available.
+                            </p>
+                        ) : (
+                            <div className="moderator-history-list">
+                                {displayedHistory.map((record, index) => {
+                                    const rejected =
+                                        String(record.status || '')
+                                            .toLowerCase()
+                                            .includes('reject');
+
+                                    return (
+                                        <div
+                                            className="moderator-history-item"
+                                            key={record.id ?? index}
+                                        >
+                                            {renderRecipeImage(
+                                                {
+                                                    title: record.recipe_title,
+                                                    imageUrl: getImage(record.recipe)
+                                                },
+                                                'history-image'
+                                            )}
+
+                                            <div className="history-item-info">
+                                                <strong>
+                                                    {record.recipe_title ||
+                                                        record.recipe?.title ||
+                                                        'Recipe'}
+                                                </strong>
+
+                                                <span
+                                                    className={
+                                                        rejected
+                                                            ? 'history-rejected-text'
+                                                            : 'history-approved-text'
+                                                    }
+                                                >
+                                                    {rejected
+                                                        ? 'Rejected'
+                                                        : 'Approved'}
+                                                    {' • '}
+                                                    {getRelativeTime(
+                                                        record.reviewed_at ||
+                                                        record.created_at
+                                                    )}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </article>
+                </section>
+
+                {/* FOOTER */}
+
+                <footer className="moderator-dashboard-footer">
+                    <span>Recipe Portal</span>
+                    <span>Good Food · Good Mood</span>
                 </footer>
             </div>
+
+            {/* REJECTION MODAL */}
+
+            {selectedRecipe && (
+                <div
+                    className="moderator-modal-overlay"
+                    onClick={event => {
+                        if (event.target === event.currentTarget) {
+                            setSelectedRecipe(null);
+                        }
+                    }}
+                >
+                    <div className="moderator-modal">
+                        <button
+                            type="button"
+                            className="moderator-modal-close"
+                            onClick={() => setSelectedRecipe(null)}
+                        >
+                            ×
+                        </button>
+
+                        <span className="moderator-modal-icon">!</span>
+
+                        <h2>Reject Recipe</h2>
+
+                        <p>
+                            You're rejecting{' '}
+                            <strong>{selectedRecipe.title}</strong>.
+                            Please provide a reason for the creator.
+                        </p>
+
+                        <label htmlFor="moderator-rejection-reason">
+                            Rejection Reason
+                        </label>
+
+                        <textarea
+                            id="moderator-rejection-reason"
+                            value={rejectionReason}
+                            onChange={event =>
+                                setRejectionReason(event.target.value)
+                            }
+                            placeholder="Enter the reason for rejecting this recipe..."
+                            rows="4"
+                        />
+
+                        <div className="moderator-modal-actions">
+                            <button
+                                type="button"
+                                className="modal-confirm-btn"
+                                onClick={handleReject}
+                            >
+                                Confirm Reject
+                            </button>
+
+                            <button
+                                type="button"
+                                className="modal-cancel-btn"
+                                onClick={() => setSelectedRecipe(null)}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </main>
     );
 }

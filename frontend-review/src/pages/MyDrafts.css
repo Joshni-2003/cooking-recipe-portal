@@ -1261,3 +1261,725 @@
         margin-top: 14px;
     }
 }
+
+
+
+/* =========================================================
+   FINAL SCREENSHOT MATCH OVERRIDES
+   Keep this block at the very end of MyDrafts.css
+========================================================= */
+
+.my-drafts-page {
+    width: 100%;
+    min-height: 100vh;
+    padding: 18px 3.5% 34px;
+    background: #fff8f0;
+    color: #482719;
+}
+
+/* Collection banner: heading + three statistic cards */
+.drafts-info-strip {
+    width: 100%;
+    max-width: 1700px;
+    min-height: 195px;
+    margin: 0 auto 22px;
+    padding: 22px 26px;
+    display: grid;
+    grid-template-columns: minmax(330px, 1.45fr) minmax(0, 2.75fr);
+    align-items: center;
+    gap: 20px;
+    border: 1px solid #f4dfc9;
+    border-radius: 25px;
+    background: linear-gradient(105deg, #ffead2 0%, #fff0dd 68%, #ffe4c6 100%);
+    box-shadow: 0 4px 14px rgba(102, 57, 25, 0.07);
+}
+
+.drafts-info-text {
+    padding: 0;
+}
+
+.drafts-info-label {
+    margin-bottom: 5px;
+    color: #e65d0b;
+    font-size: 14px;
+    letter-spacing: 1.1px;
+}
+
+.drafts-info-text h2 {
+    margin: 4px 0 8px;
+    color: #492718;
+    font-size: clamp(27px, 2.5vw, 39px);
+    line-height: 1.12;
+}
+
+.drafts-info-text p {
+    color: #684b38;
+    font-size: 14px;
+}
+
+.drafts-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.drafts-stat-card {
+    min-height: 126px;
+    padding: 15px 17px;
+    gap: 13px;
+    border: 1px solid #f1ddc9;
+    border-radius: 22px;
+    background: rgba(255, 253, 249, 0.88);
+    box-shadow: 0 3px 9px rgba(102, 57, 25, 0.06);
+}
+
+.drafts-stat-icon {
+    width: 66px;
+    height: 66px;
+    flex-basis: 66px;
+    border-width: 7px;
+    font-size: 28px;
+}
+
+.drafts-stat-card strong {
+    font-size: 35px;
+}
+
+.drafts-stat-card h3 {
+    margin-top: 5px;
+    font-size: 15px;
+}
+
+.drafts-stat-card p {
+    font-size: 12px;
+}
+
+/* Main saved-recipes panel */
+.drafts-collection {
+    width: 100%;
+    max-width: 1700px;
+    margin: 0 auto;
+    padding: 20px 25px 19px;
+    border: 1px solid #f1e2d5;
+    border-radius: 28px;
+    background: rgba(255, 253, 250, 0.74);
+    box-shadow: 0 4px 15px rgba(90, 48, 22, 0.05);
+}
+
+.drafts-collection-heading {
+    margin: 0 0 14px;
+    padding: 0;
+}
+
+.drafts-collection-heading h2 {
+    margin: 4px 0 3px;
+    color: #492718;
+    font-size: clamp(28px, 2.5vw, 38px);
+}
+
+.drafts-collection-heading p {
+    color: #725b4b;
+    font-size: 14px;
+}
+
+.drafts-section-label {
+    color: #e65d0b;
+    font-size: 14px;
+}
+
+.drafts-count {
+    padding: 13px 22px;
+    border-radius: 28px;
+    background: #ffe6c9;
+    color: #492718;
+    font-size: 15px;
+}
+
+/* Three cards across, as in the reference screenshot */
+.draft-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 18px;
+}
+
+/* Recipe card: image on left, recipe details on right */
+.draft-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #f0e1d4;
+    border-radius: 25px;
+    background: #fffefd;
+    box-shadow: 0 4px 13px rgba(88, 47, 23, 0.07);
+}
+
+.draft-card-main {
+    grid-template-columns: minmax(125px, 42%) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+}
+
+.draft-card-image {
+    height: 180px;
+    border-radius: 17px;
+}
+
+.draft-status {
+    top: 8px;
+    right: 8px;
+    padding: 7px 13px;
+    background: #f1f1f1;
+    color: #252525;
+    font-size: 12px;
+}
+
+.draft-card-content {
+    padding: 0;
+}
+
+.draft-card-content h3 {
+    margin: 0 0 10px;
+    color: #492718;
+    font-size: clamp(18px, 1.55vw, 26px);
+    line-height: 1.18;
+}
+
+.draft-card-category {
+    margin-bottom: 10px;
+    padding: 7px 12px;
+    background: #ffead2;
+    color: #492718;
+    font-size: 13px;
+}
+
+.draft-category-icon {
+    color: #e9650c;
+    font-size: 15px;
+}
+
+.draft-card-content p {
+    color: #604b3d;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-line-clamp: 3;
+}
+
+/* Stack the three actions vertically and make them full width */
+.draft-card-actions {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin-top: 15px;
+}
+
+.draft-card-actions button {
+    width: 100%;
+    min-height: 47px;
+    padding: 8px 12px;
+    border-radius: 13px;
+    font-size: 16px;
+}
+
+.draft-card-actions button span {
+    font-size: 18px;
+}
+
+.draft-card-actions .draft-continue-button {
+    border: 1px solid #f4d2b3;
+    background: #ffead2;
+    color: #df5b08;
+}
+
+.draft-card-actions .draft-continue-button:hover {
+    border-color: #ed7a28;
+    background: #f7d9b9;
+    color: #b94a08;
+}
+
+.draft-card-actions .draft-submit-button {
+    border: 1px solid #f36a0a;
+    background: #f36a0a;
+    color: #fff;
+}
+
+.draft-card-actions .draft-submit-button:hover {
+    border-color: #d95305;
+    background: #d95305;
+}
+
+.draft-card-actions .draft-delete-button {
+    border: 1px solid #f4c9c5;
+    background: #ffe5e2;
+    color: #d52e2b;
+}
+
+.draft-card-actions .draft-delete-button:hover {
+    border-color: #d93636;
+    background: #d93636;
+    color: #fff;
+}
+
+/* The reference screenshot shows three recipe cards only */
+.draft-create-card {
+    display: none;
+}
+
+/* Responsive layout */
+@media (max-width: 1200px) {
+    .my-drafts-page {
+        padding-right: 22px;
+        padding-left: 22px;
+    }
+
+    .drafts-info-strip {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .draft-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .draft-card-main {
+        grid-template-columns: minmax(115px, 40%) minmax(0, 1fr);
+    }
+
+    .draft-card-actions button {
+        min-height: 43px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 700px) {
+    .my-drafts-page {
+        padding: 12px;
+    }
+
+    .drafts-info-strip {
+        padding: 20px 16px;
+        border-radius: 18px;
+    }
+
+    .drafts-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .drafts-stat-card {
+        min-height: 80px;
+    }
+
+    .drafts-collection {
+        padding: 17px 13px;
+        border-radius: 18px;
+    }
+
+    .drafts-collection-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .draft-list {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .draft-card {
+        padding: 12px;
+        border-radius: 17px;
+    }
+
+    .draft-card-main {
+        grid-template-columns: minmax(105px, 38%) minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .draft-card-image {
+        height: 145px;
+        border-radius: 12px;
+    }
+
+    .draft-card-content h3 {
+        font-size: 18px;
+    }
+
+    .draft-card-content p {
+        font-size: 12px;
+    }
+
+    .draft-card-actions button {
+        min-height: 40px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 390px) {
+    .draft-card-main {
+        grid-template-columns: 1fr;
+    }
+
+    .draft-card-image {
+        height: 190px;
+    }
+}
+
+
+
+/* =========================================================
+   APPROVED MOCKUP FINISH — MY DRAFTS HERO + PAGE RHYTHM
+========================================================= */
+
+.my-drafts-page {
+    padding: 10px 5.1% 28px;
+    background: #fff8f0;
+}
+
+/* Wide food-photo hero with the title on the left */
+.drafts-hero {
+    width: 100%;
+    max-width: 1700px;
+    min-height: 136px;
+    margin: 0 auto 12px;
+    padding: 22px 4.2%;
+    border: 1px solid rgba(246, 190, 140, 0.65);
+    border-radius: 19px;
+    background-size: cover;
+    background-position: center 52%;
+    box-shadow: 0 4px 12px rgba(104, 55, 23, 0.09);
+}
+
+.drafts-hero-content {
+    max-width: 650px;
+}
+
+.drafts-eyebrow {
+    padding: 6px 13px;
+    border-radius: 22px;
+    background: #f47712;
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+}
+
+.drafts-hero h1 {
+    margin: 7px 0 3px;
+    color: #fffaf4;
+    font-size: clamp(30px, 3vw, 42px);
+    line-height: 1.08;
+}
+
+.drafts-hero p {
+    margin: 0;
+    color: #fffaf4;
+    font-size: 14px;
+}
+
+/* Put collection summary directly below the hero */
+.drafts-info-strip {
+    min-height: 92px;
+    margin: 0 auto 18px;
+    padding: 9px 20px;
+    grid-template-columns: minmax(260px, 1.1fr) minmax(0, 2.8fr);
+    gap: 15px;
+    border-radius: 17px;
+    background: linear-gradient(105deg, #ffead2, #fff0dd 65%, #ffe5ca);
+}
+
+.drafts-info-label {
+    font-size: 13px;
+}
+
+.drafts-info-text h2 {
+    margin: 3px 0 4px;
+    font-size: clamp(21px, 2vw, 28px);
+}
+
+.drafts-info-text p {
+    font-size: 12px;
+}
+
+.drafts-stats {
+    gap: 12px;
+}
+
+.drafts-stat-card {
+    min-height: 74px;
+    padding: 9px 13px;
+    gap: 10px;
+    border-radius: 15px;
+}
+
+.drafts-stat-icon {
+    width: 49px;
+    height: 49px;
+    flex-basis: 49px;
+    border-width: 5px;
+    font-size: 23px;
+}
+
+.drafts-stat-card strong {
+    font-size: 29px;
+}
+
+.drafts-stat-card h3 {
+    margin: 3px 0 1px;
+    font-size: 12px;
+}
+
+.drafts-stat-card p {
+    font-size: 10px;
+}
+
+/* Match the reference: no extra footer banner or create-card tile */
+.drafts-bottom-message,
+.draft-create-card {
+    display: none;
+}
+
+@media (max-width: 1200px) {
+    .my-drafts-page {
+        padding-right: 22px;
+        padding-left: 22px;
+    }
+
+    .drafts-hero {
+        min-height: 145px;
+    }
+
+    .drafts-info-strip {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .my-drafts-page {
+        padding: 10px 12px 24px;
+    }
+
+    .drafts-hero {
+        min-height: 155px;
+        padding: 20px;
+        border-radius: 15px;
+    }
+
+    .drafts-hero h1 {
+        font-size: 30px;
+    }
+
+    .drafts-info-strip {
+        padding: 15px;
+    }
+}
+
+
+
+/* =========================================================
+   EXTRA FINISH — FOURTH CREATE TILE + KITCHEN TIP
+========================================================= */
+
+.my-drafts-page {
+    padding: 18px 2.8% 34px !important;
+    background:
+        radial-gradient(ellipse at 10% 30%, rgba(255, 229, 198, 0.22), transparent 38%),
+        #fff8f0;
+}
+
+/* Keep the food hero and collection summary visible below the navbar */
+.drafts-hero {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 1700px !important;
+    min-height: 155px !important;
+    margin: 0 auto 18px !important;
+    padding: 24px 4% !important;
+    border-radius: 22px !important;
+    background-size: cover !important;
+    background-position: center 52% !important;
+}
+
+.drafts-info-strip {
+    display: grid !important;
+    width: 100% !important;
+    max-width: 1700px !important;
+    margin: 0 auto 24px !important;
+}
+
+/* Use the available horizontal space: 3 recipe cards + create card */
+.drafts-collection {
+    width: 100% !important;
+    max-width: 1700px !important;
+    margin: 0 auto !important;
+    padding: 20px 22px 22px !important;
+    border: 1px solid #f1e1d3 !important;
+    border-radius: 24px !important;
+    background: rgba(255, 253, 250, 0.82) !important;
+    box-shadow: 0 5px 18px rgba(91, 49, 22, 0.055) !important;
+}
+
+.draft-list {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    align-items: stretch !important;
+}
+
+.draft-card {
+    min-width: 0;
+    padding: 13px;
+    border-radius: 19px;
+    background: #fffefd;
+}
+
+.draft-card-main {
+    grid-template-columns: minmax(95px, 39%) minmax(0, 1fr);
+    gap: 11px;
+}
+
+.draft-card-image {
+    height: 142px;
+}
+
+.draft-card-content h3 {
+    font-size: clamp(16px, 1.25vw, 21px);
+}
+
+.draft-card-content p {
+    font-size: 12px;
+}
+
+.draft-card-actions {
+    gap: 7px;
+    margin-top: 13px;
+}
+
+.draft-card-actions button {
+    min-height: 39px;
+    font-size: 13px;
+}
+
+/* Create-new card becomes the intentional fourth card, not a lonely second row */
+.draft-create-card {
+    display: flex !important;
+    min-height: 100% !important;
+    padding: 18px 13px !important;
+    border: 1px dashed #f2b77e !important;
+    border-radius: 19px !important;
+    background: linear-gradient(160deg, #fffaf1, #fff0dc) !important;
+}
+
+.draft-create-inner {
+    max-width: 230px;
+}
+
+.draft-create-plus {
+    width: 57px;
+    height: 57px;
+    margin-bottom: 13px;
+    background: #f47712;
+    font-size: 34px;
+}
+
+.draft-create-inner h3 {
+    font-size: 20px;
+}
+
+.draft-create-inner p {
+    font-size: 12px;
+}
+
+/* Turn the existing footer into a highlighted kitchen tip strip */
+.drafts-bottom-message {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 1700px !important;
+    min-height: 94px !important;
+    margin: 20px auto 0 !important;
+    padding: 17px 25px !important;
+    justify-content: center !important;
+    border: 1px solid #ffd8ae !important;
+    border-radius: 20px !important;
+    background: linear-gradient(105deg, #ffedda, #fff5e8 55%, #ffe5c5) !important;
+    text-align: center;
+}
+
+.drafts-bottom-message h3 {
+    margin-bottom: 6px;
+    color: #d95c0a;
+    font-size: 23px;
+    font-style: normal;
+}
+
+.drafts-bottom-message p {
+    color: #65432c;
+    font-size: 13px;
+}
+
+.drafts-heart {
+    color: #ed790f;
+}
+
+/* Tablet */
+@media (max-width: 1250px) {
+    .draft-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .draft-card-main {
+        grid-template-columns: minmax(110px, 40%) minmax(0, 1fr);
+    }
+
+    .draft-card-image {
+        height: 155px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 680px) {
+    .my-drafts-page {
+        padding: 12px !important;
+    }
+
+    .drafts-hero {
+        min-height: 145px !important;
+        padding: 18px !important;
+    }
+
+    .drafts-info-strip {
+        grid-template-columns: 1fr !important;
+        padding: 14px !important;
+    }
+
+    .drafts-stats {
+        grid-template-columns: 1fr !important;
+    }
+
+    .drafts-collection {
+        padding: 15px 12px !important;
+    }
+
+    .draft-list {
+        grid-template-columns: 1fr !important;
+    }
+
+    .draft-card-main {
+        grid-template-columns: minmax(105px, 38%) minmax(0, 1fr);
+    }
+
+    .draft-card-image {
+        height: 145px;
+    }
+
+    .draft-create-card {
+        min-height: 230px !important;
+    }
+
+    .drafts-bottom-message {
+        padding: 15px !important;
+    }
+}
+
+@media (max-width: 390px) {
+    .draft-card-main {
+        grid-template-columns: 1fr;
+    }
+
+    .draft-card-image {
+        height: 190px;
+    }
+}

@@ -354,16 +354,9 @@ function MyDrafts() {
                 }}
             >
                 <div className="drafts-hero-content">
-                    <span className="drafts-eyebrow">★ YOUR RECIPE WORKSPACE</span>
-                    <h1>My Drafts</h1>
-                    <p>
-                        Your unfinished recipes, all in one place.
-                        <br />
-                        Continue editing and submit them for approval.
-                    </p>
-                    <Link to="/create-recipe" className="drafts-hero-button">
-                        <span>＋</span> Create New Recipe
-                    </Link>
+                    <span className="drafts-eyebrow">MY DRAFTS</span>
+                    <h1>Your Recipe Drafts</h1>
+                    <p>Continue editing or submit your recipes.</p>
                 </div>
             </section>
 
@@ -639,9 +632,9 @@ function MyDrafts() {
             <div className="drafts-bottom-message">
                 <span className="drafts-heart drafts-heart-left">♡</span>
                 <div>
-                    <h3>Every Great Recipe Starts Somewhere</h3>
+                    <h3>💡 Quick Kitchen Tip</h3>
                     <p>
-                        Keep experimenting, save your progress and share your favourite creations with the community.
+                        Let your rice rest for 5 minutes after cooking for fluffier results!
                     </p>
                 </div>
                 <span className="drafts-heart drafts-heart-right">♡</span>
