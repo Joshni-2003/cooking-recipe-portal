@@ -1447,3 +1447,108 @@
         height: 32px;
     }
 }
+
+
+
+
+
+
+/* Recipe image management */
+
+.admin-recipe-thumbnail {
+    width: 65px;
+    height: 55px;
+    object-fit: cover;
+    border-radius: 9px;
+    border: 1px solid #f0dfd1;
+    display: block;
+}
+
+.admin-no-recipe-image {
+    color: #958174;
+    font-size: 10px;
+}
+
+.admin-action-buttons .change-recipe-image-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border: 1px solid #f3d1b8;
+    border-radius: 7px;
+    background: #fff1e5;
+    color: #b94e13;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.admin-action-buttons .change-recipe-image-btn:hover {
+    background: #e96c2c;
+    border-color: #e96c2c;
+    color: #ffffff;
+}
+
+.admin-action-buttons .change-recipe-image-btn:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+/* ==========================================
+   ADMIN DASHBOARD EXPORT BUTTONS
+========================================== */
+
+.admin-export-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.admin-export-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+}
+
+.excel-export-btn {
+    background: #e7f3e9;
+    color: #246b39;
+    border: 1px solid #b8d9c0;
+}
+
+.excel-export-btn:hover:not(:disabled) {
+    background: #246b39;
+    color: #ffffff;
+}
+
+.pdf-export-btn {
+    background: #fff0e9;
+    color: #b84e2b;
+    border: 1px solid #edc4b3;
+}
+
+.pdf-export-btn:hover:not(:disabled) {
+    background: #b84e2b;
+    color: #ffffff;
+}
+
+.admin-export-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .admin-export-actions {
+        width: 100%;
+    }
+
+    .admin-export-btn {
+        flex: 1;
+    }
+}

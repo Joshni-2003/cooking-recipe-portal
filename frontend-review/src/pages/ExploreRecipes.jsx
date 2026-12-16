@@ -10,6 +10,8 @@ import {
     getRecipeTags
 } from '../services/portalApi';
 
+import { getImageUrl } from '../api';
+
 import exploreHero from '../assets/explore-hero.jpg';
 import './ExploreRecipes.css';
 
@@ -26,7 +28,6 @@ function getMinutes(value) {
     return match ? Number(match[0]) : NaN;
 }
 
-// Remove duplicate options, including case and spacing differences
 function getUniqueOptions(values) {
     const unique = new Map();
 
@@ -58,6 +59,105 @@ function normalizeTagNames(response) {
     );
 }
 
+// ==========================================
+// FIND MATCHING STATIC RECIPE IMAGE
+// ==========================================
+
+function getStaticRecipeImage(recipe) {
+    const recipeName = String(
+        recipe?.title || recipe?.name || ''
+    )
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+
+    if (!recipeName) return '';
+
+    const matchingRecipe = staticRecipes.find(item => {
+        const staticName = String(
+            item.title || item.name || ''
+        )
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, ' ');
+
+        return staticName === recipeName;
+    });
+
+    return matchingRecipe?.image || '';
+}
+
+// ==========================================
+// GET RECIPE IMAGE
+// DATABASE IMAGE HAS FIRST PRIORITY
+// ==========================================
+
+function getRecipeImage(recipe) {
+    const image =
+        recipe?.image_url ||
+        recipe?.imageUrl ||
+        recipe?.image ||
+        '';
+
+    if (typeof image === 'string' && image.trim()) {
+        const imagePath = image.trim();
+
+        if (
+            imagePath.startsWith('http://') ||
+            imagePath.startsWith('https://') ||
+            imagePath.startsWith('data:') ||
+            imagePath.startsWith('blob:')
+        ) {
+            return imagePath;
+        }
+
+        return getImageUrl(imagePath);
+    }
+
+    // Static image is used only if the database image is missing.
+    return getStaticRecipeImage(recipe);
+}
+
+// ==========================================
+// DETERMINE DIETARY TAGS
+// ==========================================
+
+function getDietaryTags(recipe) {
+    if (
+        Array.isArray(recipe.dietaryTags) &&
+        recipe.dietaryTags.length > 0
+    ) {
+        return recipe.dietaryTags;
+    }
+
+    const ingredients = Array.isArray(recipe.ingredients)
+        ? recipe.ingredients.map(item =>
+            typeof item === 'string'
+                ? item
+                : item.name || item.ingredient_name || ''
+        )
+        : [];
+
+    const nonVegetarianIngredients =
+        /\b(chicken|mutton|lamb|beef|pork|fish|prawn|prawns|shrimp|crab|seafood|egg|eggs)\b/i;
+
+    const isNonVegetarian = ingredients.some(ingredient =>
+        nonVegetarianIngredients.test(ingredient)
+    );
+
+    if (isNonVegetarian) {
+        return ['Non-Vegetarian'];
+    }
+
+    return ingredients.length > 0
+        ? ['Vegetarian']
+        : [];
+}
+
+// ==========================================
+// NORMALIZE DATABASE RECIPE
+// ==========================================
+
 function normalizeDatabaseRecipe(recipe, categoryMap, dietaryTags = []) {
     const ingredients = Array.isArray(recipe.ingredients)
         ? recipe.ingredients.map(item => ({
@@ -78,27 +178,37 @@ function normalizeDatabaseRecipe(recipe, categoryMap, dietaryTags = []) {
         databaseId: Number(recipe.id),
         routeId: `db-${recipe.id}`,
         source: 'database',
+
         name: recipe.title || 'Untitled Recipe',
+
         category:
             categoryMap.get(Number(recipe.category_id)) || 'Other',
+
         cuisine: recipe.cuisine || '',
         description: recipe.description || '',
 
-        // Display uploaded image only.
-        // If no image was uploaded, RecipeCard displays its placeholder.
-        image: recipe.image_url || '',
+        image: getRecipeImage(recipe),
 
         time: recipe.cook_time_minutes ?? '',
         cookingTime: recipe.cook_time_minutes ?? '',
         preparationTime: recipe.prep_time_minutes ?? '',
+
         difficulty: recipe.difficulty
             ? recipe.difficulty.charAt(0).toUpperCase() +
               recipe.difficulty.slice(1)
             : 'Not specified',
+
         servings: recipe.servings || 1,
+
         ingredients,
         instructions,
-        dietaryTags,
+
+        dietaryTags: getDietaryTags({
+            ...recipe,
+            ingredients,
+            dietaryTags
+        }),
+
         author: `User ${recipe.author_id}`,
         status: recipe.status
     };
@@ -142,9 +252,14 @@ function ExploreRecipes() {
     useEffect(() => {
         let isMounted = true;
 
-        async function loadDatabaseData() {
-            setDatabaseLoading(true);
-            setTagsLoading(true);
+        async function loadDatabaseData(showLoading = false) {
+            // Only show the loading state on the initial load.
+            // Background image updates should not hide existing cards.
+            if (showLoading) {
+                setDatabaseLoading(true);
+                setTagsLoading(true);
+            }
+
             setDatabaseError('');
 
             try {
@@ -235,24 +350,47 @@ function ExploreRecipes() {
             }
         }
 
-        loadDatabaseData();
+        // Initial API load
+        loadDatabaseData(true);
+
+        // Refresh database recipes when an admin changes a recipe image.
+        const handleRecipeImageUpdated = () => {
+            loadDatabaseData(false);
+        };
+
+        window.addEventListener(
+            'recipe-image-updated',
+            handleRecipeImageUpdated
+        );
 
         return () => {
             isMounted = false;
+
+            window.removeEventListener(
+                'recipe-image-updated',
+                handleRecipeImageUpdated
+            );
         };
     }, []);
 
     // ==========================================
     // COMBINE STATIC + DATABASE RECIPES
-    // REMOVE DUPLICATES BY RECIPE NAME
     // DATABASE VERSION TAKES PRIORITY
     // ==========================================
 
     const allRecipes = useMemo(() => {
+        // IMPORTANT:
+        // Do not show static recipes while the first API request
+        // is still loading. This prevents the initial image change.
+        if (databaseLoading) {
+            return [];
+        }
+
         const uniqueRecipes = new Map();
 
         const existingStaticRecipes = staticRecipes.map(recipe => ({
             ...recipe,
+            dietaryTags: getDietaryTags(recipe),
             source: 'static'
         }));
 
@@ -275,12 +413,13 @@ function ExploreRecipes() {
             if (!uniqueRecipes.has(uniqueKey)) {
                 uniqueRecipes.set(uniqueKey, recipe);
             } else if (recipe.source === 'database') {
+                // Database recipe replaces matching static recipe.
                 uniqueRecipes.set(uniqueKey, recipe);
             }
         });
 
         return Array.from(uniqueRecipes.values());
-    }, [databaseRecipes]);
+    }, [databaseRecipes, databaseLoading]);
 
     // ==========================================
     // DYNAMIC FILTER OPTIONS
@@ -578,12 +717,16 @@ function ExploreRecipes() {
                     <div className="explore-hero-stats">
 
                         <div>
-                            <strong>{allRecipes.length}+</strong>
+                            <strong>
+                                {databaseLoading ? '...' : `${allRecipes.length}+`}
+                            </strong>
                             <span>Delicious Recipes</span>
                         </div>
 
                         <div>
-                            <strong>{categories.length - 1}</strong>
+                            <strong>
+                                {databaseLoading ? '...' : categories.length - 1}
+                            </strong>
                             <span>Categories</span>
                         </div>
 
@@ -611,7 +754,9 @@ function ExploreRecipes() {
                     </div>
 
                     <span className="explore-search-count">
-                        {allRecipes.length} recipes to explore
+                        {databaseLoading
+                            ? 'Loading recipes...'
+                            : `${allRecipes.length} recipes to explore`}
                     </span>
 
                 </div>
@@ -826,13 +971,19 @@ function ExploreRecipes() {
                         <h2>Explore delicious dishes</h2>
 
                         <p aria-live="polite">
-                            Showing {sortedRecipes.length === 0 ? 0 : startIndex + 1}
-                            {' – '}
-                            {Math.min(
-                                startIndex + recipesPerPage,
-                                sortedRecipes.length
-                            )}
-                            {' '}of {sortedRecipes.length} matching recipes
+                            {databaseLoading
+                                ? 'Preparing your recipes...'
+                                : (
+                                    <>
+                                        Showing {sortedRecipes.length === 0 ? 0 : startIndex + 1}
+                                        {' – '}
+                                        {Math.min(
+                                            startIndex + recipesPerPage,
+                                            sortedRecipes.length
+                                        )}
+                                        {' '}of {sortedRecipes.length} matching recipes
+                                    </>
+                                )}
                         </p>
                     </div>
 
@@ -840,12 +991,11 @@ function ExploreRecipes() {
 
                 {databaseLoading && (
                     <p className="explore-loading-message">
-                        Loading community recipes...
-                        Your existing recipes remain available.
+                        Loading recipes from the database. Please wait...
                     </p>
                 )}
 
-                {tagsLoading && (
+                {tagsLoading && !databaseLoading && (
                     <p className="explore-loading-message">
                         Loading dietary preferences...
                     </p>
@@ -854,11 +1004,11 @@ function ExploreRecipes() {
                 {databaseError && (
                     <p className="explore-error-message" role="status">
                         Community recipes could not be loaded.
-                        Your static recipes are still available.
+                        Showing available static recipes as a fallback.
                     </p>
                 )}
 
-                {sortedRecipes.length > 0 ? (
+                {!databaseLoading && sortedRecipes.length > 0 ? (
                     <>
 
                         <div className="explore-recipes-grid">
@@ -918,7 +1068,7 @@ function ExploreRecipes() {
                         )}
 
                     </>
-                ) : (
+                ) : !databaseLoading ? (
 
                     <div className="explore-empty-state">
 
@@ -940,7 +1090,7 @@ function ExploreRecipes() {
 
                     </div>
 
-                )}
+                ) : null}
 
             </section>
 

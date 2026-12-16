@@ -1,5 +1,7 @@
+
 /* ==========================================
-   ADMIN SETTINGS - UNIFIED PORTAL DESIGN
+   ADMIN SETTINGS - MOCKUP COLOR THEME
+   Original layout preserved
 ========================================== */
 
 .admin-settings-page {
@@ -8,8 +10,8 @@
     margin: 0;
     padding: 28px clamp(16px, 3.5%, 55px);
     box-sizing: border-box;
-    background: #fff9f2;
-    color: #492b1d;
+    background: #fffaf5;
+    color: #4a2412;
     font-family: 'Poppins', Arial, sans-serif;
 }
 
@@ -31,7 +33,7 @@
     overflow: hidden;
     margin-bottom: 30px;
     border-radius: 16px;
-    background: #492b1d;
+    background: #4a2412;
 }
 
 .settings-hero-background {
@@ -50,9 +52,9 @@
     z-index: 1;
     background: linear-gradient(
         90deg,
-        rgba(55, 30, 18, 0.94) 0%,
-        rgba(73, 43, 29, 0.83) 48%,
-        rgba(73, 43, 29, 0.28) 100%
+        rgba(74, 36, 18, 0.94) 0%,
+        rgba(74, 36, 18, 0.83) 48%,
+        rgba(74, 36, 18, 0.28) 100%
     );
 }
 
@@ -70,7 +72,7 @@
     margin-bottom: 13px;
     border: 1px solid rgba(255,255,255,0.25);
     border-radius: 30px;
-    background: rgba(233, 108, 44, 0.95);
+    background: #f47712;
     color: #ffffff;
     font-size: 11px;
     font-weight: 700;
@@ -89,7 +91,7 @@
 .settings-hero-content p {
     max-width: 500px;
     margin: 0;
-    color: #f8e9dd;
+    color: #fff1e6;
     font-size: 14px;
     line-height: 1.7;
 }
@@ -99,7 +101,7 @@
     height: 4px;
     margin-top: 17px;
     border-radius: 5px;
-    background: #e96c2c;
+    background: #f47712;
 }
 
 /* ==========================================
@@ -128,7 +130,7 @@
 .settings-section-label {
     display: block;
     margin-bottom: 5px;
-    color: #e96c2c;
+    color: #f47712;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.5px;
@@ -136,7 +138,7 @@
 
 .settings-heading h2 {
     margin: 0 0 6px;
-    color: #492b1d;
+    color: #4a2412;
     font-family: Georgia, serif;
     font-size: 28px;
     line-height: 1.3;
@@ -144,7 +146,7 @@
 
 .settings-heading p {
     margin: 0;
-    color: #8b796c;
+    color: #806b5b;
     font-size: 13px;
     line-height: 1.6;
 }
@@ -152,10 +154,10 @@
 .settings-count {
     flex-shrink: 0;
     padding: 11px 18px;
-    border: 1px solid #f1d7c5;
+    border: 1px solid #edddcd;
     border-radius: 30px;
-    background: #fff1e6;
-    color: #cf541b;
+    background: #ffffff;
+    color: #f47712;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.5px;
@@ -179,7 +181,7 @@
     align-items: center;
     gap: 16px;
     padding: 15px 19px;
-    border: 1px solid #efdfd2;
+    border: 1px solid #edddcd;
     border-radius: 13px;
     background: #ffffff;
     transition: border-color 0.2s ease, transform 0.2s ease;
@@ -187,7 +189,7 @@
 
 .settings-overview-item:hover {
     transform: translateY(-2px);
-    border-color: #e9b998;
+    border-color: #f47712;
 }
 
 .overview-icon {
@@ -199,7 +201,7 @@
     justify-content: center;
     border-radius: 12px;
     background: #fff1e6;
-    color: #e96c2c;
+    color: #f47712;
 }
 
 .overview-icon svg {
@@ -214,14 +216,14 @@
 }
 
 .overview-text strong {
-    color: #492b1d;
+    color: #4a2412;
     font-family: Georgia, serif;
     font-size: 25px;
     line-height: 1.2;
 }
 
 .overview-text span {
-    color: #8b796c;
+    color: #806b5b;
     font-size: 12px;
 }
 
@@ -243,15 +245,15 @@
     justify-content: space-between;
     gap: 20px;
     padding: 17px 21px;
-    border: 1px solid #efdfd2;
+    border: 1px solid #edddcd;
     border-radius: 13px;
     background: #ffffff;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .setting-item:hover {
-    border-color: #e9b998;
-    box-shadow: 0 5px 16px rgba(73, 43, 29, 0.05);
+    border-color: #f47712;
+    box-shadow: 0 5px 16px rgba(74, 36, 18, 0.05);
 }
 
 /* LEFT SIDE */
@@ -273,7 +275,7 @@
     justify-content: center;
     border-radius: 12px;
     background: #fff1e6;
-    color: #e96c2c;
+    color: #f47712;
 }
 
 .setting-icon svg {
@@ -288,7 +290,7 @@
 .setting-number {
     display: block;
     margin-bottom: 4px;
-    color: #cf541b;
+    color: #f47712;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 1.2px;
@@ -296,7 +298,7 @@
 
 .setting-text h3 {
     margin: 0 0 5px;
-    color: #492b1d;
+    color: #4a2412;
     font-family: Georgia, serif;
     font-size: 19px;
     font-weight: 700;
@@ -305,7 +307,7 @@
 
 .setting-text p {
     margin: 0;
-    color: #8b796c;
+    color: #806b5b;
     font-size: 12px;
     line-height: 1.6;
 }
@@ -331,25 +333,25 @@
     justify-content: center;
     gap: 7px;
     padding: 8px 12px;
-    border: 1px solid #efdfd2;
+    border: 1px solid #edddcd;
     border-radius: 30px;
-    background: #fff9f2;
-    color: #8b796c;
+    background: #fffaf5;
+    color: #806b5b;
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
 }
 
 .setting-status.is-enabled {
-    border-color: #f0c9ae;
+    border-color: #f5c99f;
     background: #fff1e6;
-    color: #cf541b;
+    color: #d95f0b;
 }
 
 .setting-status.is-disabled {
-    border-color: #e9dfd8;
-    background: #f8f4f0;
-    color: #8b796c;
+    border-color: #edddcd;
+    background: #f7f3ef;
+    color: #806b5b;
 }
 
 .status-symbol {
@@ -359,7 +361,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: #e96c2c;
+    background: #f47712;
     color: #ffffff;
     font-size: 11px;
     font-weight: 700;
@@ -411,7 +413,7 @@
 }
 
 .setting-switch input:checked + .setting-slider {
-    background: #e96c2c;
+    background: #f47712;
 }
 
 .setting-switch input:checked + .setting-slider::before {
@@ -419,7 +421,7 @@
 }
 
 .setting-switch input:focus-visible + .setting-slider {
-    outline: 3px solid rgba(233, 108, 44, 0.25);
+    outline: 3px solid rgba(244, 119, 18, 0.25);
     outline-offset: 3px;
 }
 
@@ -440,9 +442,9 @@
     gap: 18px;
     padding: 16px 19px;
     margin-top: 20px;
-    border: 1px solid #efdfd2;
+    border: 1px solid #edddcd;
     border-radius: 13px;
-    background: #fff3e8;
+    background: #fff1e6;
 }
 
 .settings-bottom-left {
@@ -461,21 +463,21 @@
     justify-content: center;
     border-radius: 11px;
     background: #ffffff;
-    color: #e96c2c;
+    color: #f47712;
     font-size: 29px;
     font-weight: 600;
 }
 
 .settings-bottom-text h3 {
     margin: 0 0 5px;
-    color: #492b1d;
+    color: #4a2412;
     font-family: Georgia, serif;
     font-size: 17px;
 }
 
 .settings-bottom-text p {
     margin: 0;
-    color: #8b796c;
+    color: #806b5b;
     font-size: 12px;
     line-height: 1.5;
 }
@@ -491,9 +493,9 @@
     justify-content: center;
     gap: 8px;
     padding: 10px 17px;
-    border: 1px solid #e96c2c;
+    border: 1px solid #f47712;
     border-radius: 8px;
-    background: #e96c2c;
+    background: #f47712;
     color: #ffffff;
     font-size: 12px;
     font-weight: 600;
@@ -508,8 +510,8 @@
 
 .reset-settings-btn:hover:not(:disabled) {
     transform: translateY(-1px);
-    border-color: #cf541b;
-    background: #cf541b;
+    border-color: #d95f0b;
+    background: #d95f0b;
 }
 
 .reset-settings-btn:disabled {
@@ -524,7 +526,7 @@
 .settings-message {
     padding: 11px 15px;
     margin: 13px 0;
-    border: 1px solid #efdfd2;
+    border: 1px solid #edddcd;
     border-radius: 9px;
     font-size: 12px;
     line-height: 1.6;
@@ -532,11 +534,11 @@
 
 .loading-message {
     background: #fff1e6;
-    color: #9b542d;
+    color: #806b5b;
 }
 
 .settings-success {
-    border-color: #f0c9ae;
+    border-color: #f5c99f;
     background: #fff1e6;
     color: #a94e20;
 }
@@ -557,10 +559,10 @@
     gap: 12px;
     padding: 13px 16px;
     margin-top: 13px;
-    border: 1px solid #efdfd2;
+    border: 1px solid #edddcd;
     border-radius: 11px;
     background: #ffffff;
-    color: #765f50;
+    color: #806b5b;
 }
 
 .note-icon {
@@ -572,14 +574,14 @@
     justify-content: center;
     border-radius: 50%;
     background: #fff1e6;
-    color: #cf541b;
+    color: #f47712;
     font-size: 13px;
     font-weight: 700;
 }
 
 .settings-note p {
     margin: 0;
-    color: #806e61;
+    color: #806b5b;
     font-size: 11px;
     line-height: 1.7;
 }
@@ -594,14 +596,14 @@
     justify-content: center;
     gap: 13px;
     padding: 20px 10px 5px;
-    color: #9a8272;
+    color: #806b5b;
     text-align: center;
 }
 
 .settings-footer span {
     width: 35px;
     height: 1px;
-    background: #e9cbb8;
+    background: #edddcd;
 }
 
 .settings-footer p {
@@ -672,8 +674,8 @@
     .settings-hero::before {
         background: linear-gradient(
             90deg,
-            rgba(55, 30, 18, 0.94),
-            rgba(73, 43, 29, 0.72)
+            rgba(74, 36, 18, 0.94),
+            rgba(74, 36, 18, 0.72)
         );
     }
 

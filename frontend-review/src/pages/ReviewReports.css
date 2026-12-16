@@ -561,7 +561,9 @@
     font-weight: 700;
 }
 
-/* ACTION BUTTONS */
+/* =========================================
+   ACTION BUTTONS - CORRECTED COLORS
+========================================= */
 
 .report-actions {
     display: flex;
@@ -576,45 +578,82 @@
 .report-actions button {
     width: 100%;
     min-height: 31px;
-    padding: 6px 5px;
+    padding: 7px 5px;
     border: 1px solid transparent;
     border-radius: 22px;
     font-size: 10px;
     font-weight: 700;
     white-space: normal;
     cursor: pointer;
-    transition: .2s ease;
+    transition: all .2s ease;
 }
 
-.report-actions button:hover:not(:disabled) {
+/* REVIEW - BLUE */
+
+.report-actions button.mark-reviewed-btn {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+.report-actions button.mark-reviewed-btn:hover:not(:disabled) {
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    color: #ffffff !important;
     transform: translateY(-2px);
 }
+
+/* DISMISS - RED */
+
+.report-actions button.dismiss-report-btn {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+.report-actions button.dismiss-report-btn:hover:not(:disabled) {
+    background: #b91c1c !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
+    transform: translateY(-2px);
+}
+
+/* HIDE REVIEW - DARK ORANGE */
+
+.report-actions button.hide-review-btn {
+    background: #c2410c !important;
+    border-color: #c2410c !important;
+    color: #ffffff !important;
+}
+
+.report-actions button.hide-review-btn:hover:not(:disabled) {
+    background: #9a3412 !important;
+    border-color: #9a3412 !important;
+    color: #ffffff !important;
+    transform: translateY(-2px);
+}
+
+/* RESTORE REVIEW - GREEN */
+
+.report-actions button.restore-review-btn {
+    background: #15803d !important;
+    border-color: #15803d !important;
+    color: #ffffff !important;
+}
+
+.report-actions button.restore-review-btn:hover:not(:disabled) {
+    background: #166534 !important;
+    border-color: #166534 !important;
+    color: #ffffff !important;
+    transform: translateY(-2px);
+}
+
+/* DISABLED BUTTON */
 
 .report-actions button:disabled {
     opacity: .5;
     cursor: not-allowed;
-}
-
-.mark-reviewed-btn {
-    background: linear-gradient(135deg, #ff8500, #f15b00);
-    color: white;
-}
-
-.dismiss-report-btn {
-    border-color: #ffb98e !important;
-    background: #fffaf5;
-    color: #df5109;
-}
-
-.hide-review-btn {
-    border-color: #ffb98e !important;
-    background: #fffaf5;
-    color: #df5109;
-}
-
-.restore-review-btn {
-    background: #ffe5c9;
-    color: #b94a0a;
+    transform: none;
 }
 
 /* LOADING / EMPTY / ERROR */
@@ -907,5 +946,80 @@
 
     .moderation-heading {
         flex-wrap: wrap;
+    }
+}
+/* =========================================
+   REVIEW REPORT EXPORT BUTTONS
+========================================= */
+
+.review-report-heading-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.review-export-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.review-export-btn {
+    min-height: 37px;
+    padding: 9px 17px;
+    border: 1px solid transparent;
+    border-radius: 25px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.excel-export-btn {
+    background: #218653;
+    border-color: #218653;
+}
+
+.excel-export-btn:hover:not(:disabled) {
+    background: #176b40;
+    transform: translateY(-2px);
+}
+
+.pdf-export-btn {
+    background: #c84d24;
+    border-color: #c84d24;
+}
+
+.pdf-export-btn:hover:not(:disabled) {
+    background: #a93b18;
+    transform: translateY(-2px);
+}
+
+.review-export-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.review-export-btn:focus-visible {
+    outline: 3px solid rgba(233, 108, 44, .3);
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    .review-report-heading-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .review-export-actions {
+        width: 100%;
+    }
+
+    .review-export-btn {
+        flex: 1;
     }
 }

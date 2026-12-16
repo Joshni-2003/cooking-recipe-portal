@@ -3,12 +3,16 @@ import './Profile.css';
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { recipes } from '../data/recipes';
+import { recipes as staticRecipes } from '../data/recipes';
+import { useFavorites } from '../context/FavoritesContext';
 
 import {
     getMyProfile,
-    updateMyProfile
+    updateMyProfile,
+    getRecipes
 } from '../services/portalApi';
+
+import { getImageUrl } from '../api';
 
 import loginFoodImage from '../assets/LoginFood.jpg';
 import biryaniImage from '../assets/Biryani.png';
@@ -50,6 +54,59 @@ const favoriteRecipes = [
         image: dosaImage
     }
 ];
+
+// ==========================================
+// HELPER FUNCTIONS
+// ==========================================
+
+function normalizeRecipeName(name) {
+    return String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+}
+
+function getDatabaseRecipe(recipe, databaseRecipes) {
+    const recipeName = normalizeRecipeName(recipe.name);
+
+    // First match by recipe name to avoid ID conflicts.
+    const matchedByName = databaseRecipes.find(item => {
+        const databaseName = normalizeRecipeName(
+            item.title || item.name
+        );
+
+        return databaseName === recipeName;
+    });
+
+    if (matchedByName) {
+        return matchedByName;
+    }
+
+    // If no name match is found, try matching by ID.
+    return databaseRecipes.find(
+        item => String(item.id) === String(recipe.id)
+    );
+}
+
+function getRecipeImage(recipe, databaseRecipes) {
+    const databaseRecipe = getDatabaseRecipe(
+        recipe,
+        databaseRecipes
+    );
+
+    const databaseImage =
+        databaseRecipe?.image_url ||
+        databaseRecipe?.imageUrl ||
+        databaseRecipe?.image ||
+        '';
+
+    if (databaseImage) {
+        return getImageUrl(databaseImage);
+    }
+
+    // Use the local asset only when the database image is missing.
+    return recipe.image;
+}
 
 // ==========================================
 // CUSTOM SVG ICONS
@@ -133,25 +190,6 @@ function ProfileIcon({ name, size = 22 }) {
 }
 
 // ==========================================
-// LOAD FAVORITE COUNT
-// ==========================================
-
-function loadFavoriteCount() {
-    try {
-        const savedFavorites = JSON.parse(
-            localStorage.getItem('favorites') || '[]'
-        );
-
-        return Array.isArray(savedFavorites)
-            ? savedFavorites.length
-            : 0;
-    } catch (error) {
-        console.error('Unable to load favorites:', error);
-        return 0;
-    }
-}
-
-// ==========================================
 // PROFILE COMPONENT
 // ==========================================
 
@@ -164,14 +202,25 @@ function Profile() {
     const [errors, setErrors] = useState({});
 
     const [imageError, setImageError] = useState(false);
-    const [favoriteCount, setFavoriteCount] = useState(loadFavoriteCount);
+
+    const { favoriteIds = [] } = useFavorites();
+    const favoriteCount = favoriteIds.length;
 
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
 
+    const [availableRecipeCount, setAvailableRecipeCount] = useState(0);
+
+    // DATABASE RECIPES FOR FAVORITE CARD IMAGES
+    const [databaseRecipes, setDatabaseRecipes] = useState([]);
+
+    // ==========================================
     // LOAD PROFILE
+    // ==========================================
 
     useEffect(() => {
+        let isMounted = true;
+
         async function loadProfile() {
             setIsLoading(true);
 
@@ -186,39 +235,141 @@ function Profile() {
                     image: data.avatar_url || ''
                 };
 
-                setProfile(userProfile);
-                setFormData(userProfile);
+                if (isMounted) {
+                    setProfile(userProfile);
+                    setFormData(userProfile);
+                }
             } catch (error) {
                 console.error('Unable to load profile:', error);
 
-                setMessage(
-                    error.message || 'Unable to load your profile.'
-                );
+                if (isMounted) {
+                    setMessage(
+                        error.message || 'Unable to load your profile.'
+                    );
+                }
             } finally {
-                setIsLoading(false);
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
         }
 
         loadProfile();
-    }, []);
-
-    // REFRESH FAVORITE COUNT
-
-    useEffect(() => {
-        const updateFavorites = () => {
-            setFavoriteCount(loadFavoriteCount());
-        };
-
-        window.addEventListener('storage', updateFavorites);
-        window.addEventListener('favorites-updated', updateFavorites);
 
         return () => {
-            window.removeEventListener('storage', updateFavorites);
-            window.removeEventListener('favorites-updated', updateFavorites);
+            isMounted = false;
         };
     }, []);
 
+    // ==========================================
+    // LOAD DATABASE RECIPES
+    // ==========================================
+
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadDatabaseRecipes() {
+            try {
+                const response = await getRecipes({
+                    page: 1,
+                    page_size: 100,
+                    sort_by: 'created_at',
+                    order: 'desc'
+                });
+
+                const recipes = Array.isArray(response)
+                    ? response
+                    : Array.isArray(response?.items)
+                        ? response.items
+                        : Array.isArray(response?.data)
+                            ? response.data
+                            : Array.isArray(response?.data?.items)
+                                ? response.data.items
+                                : [];
+
+                if (isMounted) {
+                    setDatabaseRecipes(recipes);
+                }
+            } catch (error) {
+                console.error(
+                    'Unable to load profile recipes:',
+                    error
+                );
+            }
+        }
+
+        loadDatabaseRecipes();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    // ==========================================
+    // LOAD AVAILABLE RECIPE COUNT
+    // ==========================================
+
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadRecipeCount() {
+            try {
+                const response = await getRecipes({
+                    page: 1,
+                    page_size: 100,
+                    sort_by: 'created_at',
+                    order: 'desc'
+                });
+
+                const recipes = Array.isArray(response)
+                    ? response
+                    : Array.isArray(response?.items)
+                        ? response.items
+                        : Array.isArray(response?.data)
+                            ? response.data
+                            : Array.isArray(response?.data?.items)
+                                ? response.data.items
+                                : [];
+
+                const publishedRecipes = recipes.filter(
+                    recipe =>
+                        String(recipe.status || '').toLowerCase() ===
+                        'published'
+                );
+
+                const uniqueRecipes = new Map();
+
+                [...staticRecipes, ...publishedRecipes].forEach(recipe => {
+                    const name = normalizeRecipeName(
+                        recipe.name || recipe.title
+                    );
+
+                    if (name) {
+                        uniqueRecipes.set(name, recipe);
+                    }
+                });
+
+                if (isMounted) {
+                    setAvailableRecipeCount(uniqueRecipes.size);
+                }
+            } catch (error) {
+                console.error(
+                    'Unable to load available recipe count:',
+                    error
+                );
+            }
+        }
+
+        loadRecipeCount();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    // ==========================================
     // HANDLE FORM CHANGES
+    // ==========================================
 
     function handleChange(e) {
         const { name, value } = e.target;
@@ -240,7 +391,9 @@ function Profile() {
         }
     }
 
+    // ==========================================
     // SAVE PROFILE
+    // ==========================================
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -328,7 +481,9 @@ function Profile() {
         }
     }
 
+    // ==========================================
     // CANCEL EDITING
+    // ==========================================
 
     function handleCancel() {
         setFormData(profile);
@@ -338,16 +493,16 @@ function Profile() {
         setImageError(false);
     }
 
+    // ==========================================
     // PROFILE VALUES
-
-    const availableRecipeCount = Array.isArray(recipes)
-        ? recipes.length
-        : 0;
+    // ==========================================
 
     const profileInitial = profile.name?.charAt(0).toUpperCase() || 'U';
     const showProfileImage = profile.image && !imageError;
 
+    // ==========================================
     // LOADING SCREEN
+    // ==========================================
 
     if (isLoading) {
         return (
@@ -360,13 +515,14 @@ function Profile() {
         );
     }
 
+    // ==========================================
     // MAIN PROFILE PAGE
+    // ==========================================
 
     return (
         <div className="profile-page">
 
             {/* HERO BANNER */}
-
             <section className="profile-hero">
                 <img
                     src={loginFoodImage}
@@ -384,7 +540,6 @@ function Profile() {
             </section>
 
             {/* PROFILE MAIN CARD */}
-
             <section className="profile-main-card">
                 <div className="profile-avatar-wrapper">
                     {showProfileImage ? (
@@ -435,7 +590,6 @@ function Profile() {
             </section>
 
             {/* SUCCESS / ERROR MESSAGE */}
-
             {message && (
                 <div
                     className={
@@ -449,7 +603,6 @@ function Profile() {
             )}
 
             {/* STATISTICS */}
-
             <section className="profile-stats">
                 <div className="profile-stat-card">
                     <div className="profile-stat-icon">
@@ -492,11 +645,9 @@ function Profile() {
             </section>
 
             {/* MAIN CONTENT */}
-
             <section className="profile-content-grid">
 
                 {/* ABOUT ME CARD */}
-
                 <div className="profile-about-card">
                     <div className="profile-section-heading">
                         <span className="profile-heading-icon">
@@ -552,7 +703,6 @@ function Profile() {
                 </div>
 
                 {/* FAVORITE RECIPES CARD */}
-
                 <div className="profile-favorites-card">
                     <div className="profile-favorites-heading">
                         <div className="profile-section-heading">
@@ -573,37 +723,57 @@ function Profile() {
                     </div>
 
                     <div className="profile-recipe-gallery">
-                        {favoriteRecipes.map(recipe => (
-                            <Link
-                                to={`/recipes/${recipe.id}`}
-                                className="profile-recipe-card"
-                                key={recipe.id}
-                            >
-                                <div className="profile-recipe-image-wrapper">
-                                    <img
-                                        src={recipe.image}
-                                        alt={recipe.name}
-                                        loading="lazy"
-                                    />
-                                </div>
+                        {favoriteRecipes.map(recipe => {
+                            const databaseRecipe = getDatabaseRecipe(
+                                recipe,
+                                databaseRecipes
+                            );
 
-                                <div className="profile-recipe-info">
-                                    <h3>{recipe.name}</h3>
+                            const recipeImage = getRecipeImage(
+                                recipe,
+                                databaseRecipes
+                            );
 
-                                    <div className="profile-recipe-rating">
-                                        <ProfileIcon name="star" size={15} />
-                                        <span>{recipe.rating}</span>
-                                        <ProfileIcon name="heart" size={19} />
+                            const recipeName =
+                                databaseRecipe?.title ||
+                                databaseRecipe?.name ||
+                                recipe.name;
+
+                            return (
+                                <Link
+                                    to={
+                                        databaseRecipe
+                                            ? `/recipes/db-${databaseRecipe.id}`
+                                            : `/recipes/${recipe.id}`
+                                    }
+                                    className="profile-recipe-card"
+                                    key={recipe.id}
+                                >
+                                    <div className="profile-recipe-image-wrapper">
+                                        <img
+                                            src={recipeImage}
+                                            alt={recipeName}
+                                            loading="lazy"
+                                        />
                                     </div>
-                                </div>
-                            </Link>
-                        ))}
+
+                                    <div className="profile-recipe-info">
+                                        <h3>{recipeName}</h3>
+
+                                        <div className="profile-recipe-rating">
+                                            <ProfileIcon name="star" size={15} />
+                                            <span>{recipe.rating}</span>
+                                            <ProfileIcon name="heart" size={19} />
+                                        </div>
+                                    </div>
+                                </Link>
+                            );
+                        })}
                     </div>
                 </div>
             </section>
 
             {/* BOTTOM QUOTE */}
-
             <div className="profile-quote">
                 <span className="profile-quote-icon">
                     <ProfileIcon name="cooking" size={35} />
@@ -621,7 +791,6 @@ function Profile() {
             </div>
 
             {/* EDIT PROFILE MODAL */}
-
             {isEditing && (
                 <div
                     className="profile-modal-overlay"

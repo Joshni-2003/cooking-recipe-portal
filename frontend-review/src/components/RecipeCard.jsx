@@ -6,11 +6,16 @@ import { useFavorites } from '../context/FavoritesContext';
 function RecipeCard({ recipe }) {
     const { toggleFavorite, isFavorite } = useFavorites();
 
+    // Identify database recipes consistently.
     const isDatabaseRecipe =
-        recipe.isDatabaseRecipe ||
+        recipe.isDatabaseRecipe === true ||
+        recipe.source === 'database' ||
+        recipe.source === 'backend' ||
         String(recipe.routeId || '').startsWith('db-') ||
         String(recipe.routeId || '').startsWith('database-');
 
+    // Database recipes use db-ID.
+    // Static recipes keep their original IDs.
     const favoriteIdentity = isDatabaseRecipe
         ? (recipe.routeId || `db-${recipe.id}`)
         : recipe.id;
@@ -53,9 +58,9 @@ function RecipeCard({ recipe }) {
         'Other';
 
     const cookingTime =
-        recipe.cookingTime ||
-        recipe.cook_time_minutes ||
-        recipe.time ||
+        recipe.cookingTime ??
+        recipe.cook_time_minutes ??
+        recipe.time ??
         'Not specified';
 
     const recipeUrl = `/recipes/${recipe.routeId || recipe.id}`;
@@ -76,6 +81,7 @@ function RecipeCard({ recipe }) {
     return (
         <article className="recipe-card">
             <div className="recipe-image-container">
+
                 {imageSource ? (
                     <img
                         src={imageSource}
@@ -127,6 +133,7 @@ function RecipeCard({ recipe }) {
                             strokeLinecap="round"
                         />
                     </svg>
+
                     <span>Recipe image unavailable</span>
                 </div>
 
@@ -160,12 +167,15 @@ function RecipeCard({ recipe }) {
                         <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
                     </svg>
                 </button>
+
             </div>
 
             <div className="recipe-card-content">
+
                 <h3>{recipeName}</h3>
 
                 <div className="recipe-card-meta">
+
                     <p>
                         <svg
                             viewBox="0 0 24 24"
@@ -180,6 +190,7 @@ function RecipeCard({ recipe }) {
                         >
                             <path d="M3 11h18M5 11l1.5 8h11L19 11M8 7a4 4 0 0 1 8 0M12 3v1" />
                         </svg>
+
                         <span>{categoryName}</span>
                     </p>
 
@@ -198,12 +209,14 @@ function RecipeCard({ recipe }) {
                             <circle cx="12" cy="12" r="9" />
                             <path d="M12 7v5l3 2" />
                         </svg>
+
                         <span>
                             {typeof cookingTime === 'number'
                                 ? `${cookingTime} min`
                                 : cookingTime}
                         </span>
                     </p>
+
                 </div>
 
                 <Link
@@ -211,6 +224,7 @@ function RecipeCard({ recipe }) {
                     className="view-recipe-btn"
                 >
                     View Recipe
+
                     <svg
                         viewBox="0 0 24 24"
                         width="17"
@@ -225,6 +239,7 @@ function RecipeCard({ recipe }) {
                         <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg>
                 </Link>
+
             </div>
         </article>
     );

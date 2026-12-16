@@ -7,16 +7,23 @@ import {
     createModerator,
     updateUserStatus,
     deleteUser,
-    getModerationStats,
+    getAdminAnalytics,
     getAllAdminRecipes,
     approveRecipe,
     rejectRecipe,
     deleteRecipe,
-    getCategories
+    getCategories,
+    uploadRecipeImage
 } from '../services/portalApi';
+
+import { apiRequest, getImageUrl } from '../api';
 
 import recipeHero from '../assets/admin-settings-hero.jpg';
 import dashboardImage from '../assets/DashboardInspiration.jpg';
+
+import * as XLSX from 'xlsx';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 function readStorage(key, fallback) {
     try {
@@ -64,6 +71,10 @@ function AdminDashboard() {
     const usersPerPage = 5;
     const currentUser = readStorage('portalUser', null);
 
+    // ==========================================
+    // LOAD DASHBOARD DATA
+    // ==========================================
+
     const loadDashboardData = useCallback(async () => {
         setLoading(true);
         setError('');
@@ -71,12 +82,12 @@ function AdminDashboard() {
         try {
             const [
                 usersResponse,
-                statsResponse,
+                analyticsResponse,
                 allRecipesResponse,
                 categoriesResponse
             ] = await Promise.all([
                 getAllUsers(),
-                getModerationStats(),
+                getAdminAnalytics(),
                 getAllAdminRecipes(),
                 getCategories()
             ]);
@@ -94,11 +105,17 @@ function AdminDashboard() {
                 : [];
 
             const categoryMap = new Map(
-                categories.map(category => [category.id, category.name])
+                categories.map(category => [
+                    category.id,
+                    category.name
+                ])
             );
 
             const userMap = new Map(
-                loadedUsers.map(user => [user.id, user.display_name])
+                loadedUsers.map(user => [
+                    user.id,
+                    user.display_name
+                ])
             );
 
             const formattedRecipes = allRecipes
@@ -106,6 +123,7 @@ function AdminDashboard() {
                 .map(recipe => ({
                     id: recipe.id,
                     name: recipe.title,
+                    image_url: recipe.image_url || '',
                     category:
                         categoryMap.get(recipe.category_id) ||
                         `Category ${recipe.category_id}`,
@@ -127,13 +145,17 @@ function AdminDashboard() {
             setUsers(loadedUsers);
             setRecipes(formattedRecipes);
 
+            // LIVE BACKEND ANALYTICS
+            const reportData = analyticsResponse?.reportData || {};
+
             setStats({
-                total_users: statsResponse.total_users ?? loadedUsers.length,
-                total_recipes: statsResponse.total_recipes ?? 0,
-                pending_recipes: statsResponse.pending_recipes ?? 0,
-                approved_recipes: statsResponse.approved_recipes ?? 0,
-                rejected_recipes: statsResponse.rejected_recipes ?? 0
+                total_users: reportData.totalUsers ?? loadedUsers.length,
+                total_recipes: reportData.totalRecipes ?? allRecipes.length,
+                pending_recipes: reportData.pending ?? 0,
+                approved_recipes: reportData.approved ?? 0,
+                rejected_recipes: reportData.rejected ?? 0
             });
+
         } catch (err) {
             setError(
                 err.message ||
@@ -148,12 +170,20 @@ function AdminDashboard() {
         loadDashboardData();
     }, [loadDashboardData]);
 
+    // ==========================================
+    // CHECK CURRENT ADMIN
+    // ==========================================
+
     function isCurrentAdmin(user) {
         return (
             user.email?.toLowerCase() ===
             currentUser?.email?.toLowerCase()
         );
     }
+
+    // ==========================================
+    // CREATE MODERATOR
+    // ==========================================
 
     async function handleCreateModerator(event) {
         event.preventDefault();
@@ -187,6 +217,7 @@ function AdminDashboard() {
             setModeratorMessage('Moderator created successfully!');
 
             await loadDashboardData();
+
         } catch (err) {
             setModeratorMessageType('error');
             setModeratorMessage(
@@ -196,6 +227,86 @@ function AdminDashboard() {
             setActionLoading(false);
         }
     }
+
+    // ==========================================
+    // CHANGE RECIPE IMAGE
+    // ==========================================
+
+    async function handleChangeRecipeImage(event, recipe) {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            window.alert(
+                'Only JPG, PNG and WEBP images are allowed.'
+            );
+            event.target.value = '';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            window.alert('Image size must be less than 5 MB.');
+            event.target.value = '';
+            return;
+        }
+
+        try {
+            setActionLoading(true);
+
+            const uploadResponse = await uploadRecipeImage(file);
+
+            if (!uploadResponse?.image_url) {
+                throw new Error(
+                    'Image upload failed. No image URL received.'
+                );
+            }
+
+            await apiRequest(`/recipes/admin/${recipe.id}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    image_url: uploadResponse.image_url
+                })
+            });
+
+            setRecipes(previousRecipes =>
+                previousRecipes.map(item =>
+                    item.id === recipe.id
+                        ? {
+                            ...item,
+                            image_url: uploadResponse.image_url
+                        }
+                        : item
+                )
+            );
+
+            window.dispatchEvent(
+                new Event('recipe-image-updated')
+            );
+
+            window.alert(
+                `Image updated successfully for ${recipe.name}!`
+            );
+
+        } catch (err) {
+            window.alert(
+                err.message || 'Unable to update recipe image.'
+            );
+        } finally {
+            setActionLoading(false);
+            event.target.value = '';
+        }
+    }
+
+    // ==========================================
+    // FILTER USERS
+    // ==========================================
 
     const filteredUsers = users.filter(user => {
         const search = searchUser.toLowerCase();
@@ -231,6 +342,10 @@ function AdminDashboard() {
         setCurrentPage(1);
     }, [searchUser, roleFilter, statusFilter]);
 
+    // ==========================================
+    // FILTER RECIPES
+    // ==========================================
+
     const filteredRecipes = recipes.filter(recipe => {
         const search = recipeSearch.toLowerCase();
 
@@ -243,6 +358,278 @@ function AdminDashboard() {
 
         return matchesSearch && matchesStatus;
     });
+
+    // ==========================================
+    // EXPORT HELPERS
+    // ==========================================
+
+    function getExportDate() {
+        return new Date().toISOString().slice(0, 10);
+    }
+
+    function getExportTimestamp() {
+        return new Date().toLocaleString();
+    }
+
+    // ==========================================
+    // EXPORT USERS TO EXCEL
+    // ==========================================
+
+    function exportUsersExcel() {
+        if (!filteredUsers.length) {
+            window.alert('No users available to export.');
+            return;
+        }
+
+        const userRows = filteredUsers.map(user => ({
+            ID: user.id,
+            Name: user.display_name || 'Unnamed',
+            Email: user.email || '',
+            Role: user.role || 'user',
+            Status: formatUserStatus(user.status)
+        }));
+
+        const summaryRows = [
+            { Detail: 'Report', Value: 'Registered Users' },
+            { Detail: 'Generated At', Value: getExportTimestamp() },
+            { Detail: 'Search', Value: searchUser || 'All' },
+            { Detail: 'Role Filter', Value: roleFilter },
+            { Detail: 'Status Filter', Value: statusFilter },
+            { Detail: 'Exported Users', Value: filteredUsers.length }
+        ];
+
+        const workbook = XLSX.utils.book_new();
+
+        const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+        const usersSheet = XLSX.utils.json_to_sheet(userRows);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            summarySheet,
+            'Overview'
+        );
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            usersSheet,
+            'Registered Users'
+        );
+
+        XLSX.writeFile(
+            workbook,
+            `Admin_Users_Report_${getExportDate()}.xlsx`
+        );
+    }
+
+    // ==========================================
+    // EXPORT USERS TO PDF
+    // ==========================================
+
+    function exportUsersPDF() {
+        if (!filteredUsers.length) {
+            window.alert('No users available to export.');
+            return;
+        }
+
+        const doc = new jsPDF();
+
+        doc.setFontSize(18);
+        doc.text('Registered Users Report', 14, 18);
+
+        doc.setFontSize(9);
+        doc.text(`Generated: ${getExportTimestamp()}`, 14, 26);
+        doc.text(`Search: ${searchUser || 'All'}`, 14, 32);
+        doc.text(`Role: ${roleFilter}`, 14, 38);
+        doc.text(`Status: ${statusFilter}`, 14, 44);
+        doc.text(`Total users: ${filteredUsers.length}`, 14, 50);
+
+        autoTable(doc, {
+            startY: 57,
+            head: [[
+                'ID',
+                'Name',
+                'Email',
+                'Role',
+                'Status'
+            ]],
+            body: filteredUsers.map(user => [
+                user.id,
+                user.display_name || 'Unnamed',
+                user.email || '',
+                user.role || 'user',
+                formatUserStatus(user.status)
+            ]),
+            styles: {
+                fontSize: 8,
+                cellPadding: 3,
+                overflow: 'linebreak'
+            },
+            headStyles: {
+                fillColor: [190, 91, 43]
+            },
+            margin: {
+                left: 14,
+                right: 14
+            }
+        });
+
+        doc.save(
+            `Admin_Users_Report_${getExportDate()}.pdf`
+        );
+    }
+
+    // ==========================================
+    // EXPORT RECIPES TO EXCEL
+    // ==========================================
+
+    function exportRecipesExcel() {
+        if (!filteredRecipes.length) {
+            window.alert('No recipes available to export.');
+            return;
+        }
+
+        const recipeRows = filteredRecipes.map(recipe => ({
+            ID: recipe.id,
+            'Recipe Name': recipe.name || '',
+            Category: recipe.category || '',
+            'Submitted By': recipe.submittedBy || '',
+            Status: recipe.status || '',
+            'Image URL': recipe.image_url || ''
+        }));
+
+        const statusCounts = filteredRecipes.reduce(
+            (counts, recipe) => {
+                const status = recipe.status || 'Unknown';
+                counts[status] = (counts[status] || 0) + 1;
+                return counts;
+            },
+            {}
+        );
+
+        const summaryRows = [
+            { Detail: 'Report', Value: 'Recipe Management' },
+            { Detail: 'Generated At', Value: getExportTimestamp() },
+            { Detail: 'Search', Value: recipeSearch || 'All' },
+            { Detail: 'Status Filter', Value: recipeFilter },
+            { Detail: 'Exported Recipes', Value: filteredRecipes.length },
+            ...Object.entries(statusCounts).map(([status, count]) => ({
+                Detail: `${status} Recipes`,
+                Value: count
+            }))
+        ];
+
+        const workbook = XLSX.utils.book_new();
+
+        const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+        const recipesSheet = XLSX.utils.json_to_sheet(recipeRows);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            summarySheet,
+            'Overview'
+        );
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            recipesSheet,
+            'Recipes'
+        );
+
+        XLSX.writeFile(
+            workbook,
+            `Admin_Recipes_Report_${getExportDate()}.xlsx`
+        );
+    }
+
+    // ==========================================
+    // EXPORT RECIPES TO PDF
+    // ==========================================
+
+    function exportRecipesPDF() {
+        if (!filteredRecipes.length) {
+            window.alert('No recipes available to export.');
+            return;
+        }
+
+        const doc = new jsPDF({
+            orientation: 'landscape',
+            unit: 'mm',
+            format: 'a4'
+        });
+
+        const statusCounts = filteredRecipes.reduce(
+            (counts, recipe) => {
+                const status = recipe.status || 'Unknown';
+                counts[status] = (counts[status] || 0) + 1;
+                return counts;
+            },
+            {}
+        );
+
+        doc.setFontSize(18);
+        doc.text('Recipe Management Report', 14, 18);
+
+        doc.setFontSize(9);
+        doc.text(`Generated: ${getExportTimestamp()}`, 14, 26);
+        doc.text(`Search: ${recipeSearch || 'All'}`, 14, 32);
+        doc.text(`Status Filter: ${recipeFilter}`, 14, 38);
+        doc.text(`Total recipes: ${filteredRecipes.length}`, 14, 44);
+
+        const statusSummary = Object.entries(statusCounts)
+            .map(([status, count]) => `${status}: ${count}`)
+            .join(' | ');
+
+        doc.text(
+            `Status Summary: ${statusSummary || 'No records'}`,
+            14,
+            50
+        );
+
+        autoTable(doc, {
+            startY: 57,
+            head: [[
+                'ID',
+                'Recipe Name',
+                'Category',
+                'Submitted By',
+                'Status',
+                'Image URL'
+            ]],
+            body: filteredRecipes.map(recipe => [
+                recipe.id,
+                recipe.name || '',
+                recipe.category || '',
+                recipe.submittedBy || '',
+                recipe.status || '',
+                recipe.image_url || ''
+            ]),
+            styles: {
+                fontSize: 8,
+                cellPadding: 3,
+                overflow: 'linebreak'
+            },
+            headStyles: {
+                fillColor: [190, 91, 43]
+            },
+            columnStyles: {
+                5: {
+                    cellWidth: 55
+                }
+            },
+            margin: {
+                left: 14,
+                right: 14
+            }
+        });
+
+        doc.save(
+            `Admin_Recipes_Report_${getExportDate()}.pdf`
+        );
+    }
+
+    // ==========================================
+    // ACTIVATE / DEACTIVATE USER
+    // ==========================================
 
     async function toggleUserStatus(id) {
         const selectedUser = users.find(user => user.id === id);
@@ -273,6 +660,10 @@ function AdminDashboard() {
         }
     }
 
+    // ==========================================
+    // DELETE USER
+    // ==========================================
+
     async function handleDeleteUser(id) {
         const selectedUser = users.find(user => user.id === id);
         if (!selectedUser) return;
@@ -298,6 +689,10 @@ function AdminDashboard() {
         }
     }
 
+    // ==========================================
+    // APPROVE RECIPE
+    // ==========================================
+
     async function handleApproveRecipe(id) {
         if (!window.confirm('Approve this recipe?')) return;
 
@@ -312,6 +707,10 @@ function AdminDashboard() {
             setActionLoading(false);
         }
     }
+
+    // ==========================================
+    // REJECT RECIPE
+    // ==========================================
 
     async function handleRejectRecipe(id) {
         const reason = window.prompt(
@@ -337,6 +736,10 @@ function AdminDashboard() {
         }
     }
 
+    // ==========================================
+    // ARCHIVE RECIPE
+    // ==========================================
+
     async function handleDeleteRecipe(id) {
         if (!window.confirm('Are you sure you want to archive this recipe?')) {
             return;
@@ -354,9 +757,19 @@ function AdminDashboard() {
         }
     }
 
+    // ==========================================
+    // FORMAT USER STATUS
+    // ==========================================
+
     function formatUserStatus(status) {
-        return status?.toLowerCase() === 'active' ? 'Active' : 'Inactive';
+        return status?.toLowerCase() === 'active'
+            ? 'Active'
+            : 'Inactive';
     }
+
+    // ==========================================
+    // TAB NAVIGATION
+    // ==========================================
 
     function showUsers() {
         setActiveTab('users');
@@ -370,6 +783,10 @@ function AdminDashboard() {
         setRecipeFilter(filter);
         setRecipeSearch('');
     }
+
+    // ==========================================
+    // UI
+    // ==========================================
 
     return (
         <main className="admin-dashboard">
@@ -489,6 +906,10 @@ function AdminDashboard() {
                             Recipes
                         </button>
                     </div>
+
+                    {/* =====================================
+                        USERS TAB
+                    ===================================== */}
 
                     {activeTab === 'users' && (
                         <div className="admin-table-section">
@@ -611,6 +1032,27 @@ function AdminDashboard() {
                                         <option value="Active">Active</option>
                                         <option value="Inactive">Inactive</option>
                                     </select>
+                                </div>
+
+                                {/* USER EXPORT BUTTONS */}
+                                <div className="admin-export-actions">
+                                    <button
+                                        type="button"
+                                        className="admin-export-btn excel-export-btn"
+                                        onClick={exportUsersExcel}
+                                        disabled={loading || filteredUsers.length === 0}
+                                    >
+                                        Export Excel
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="admin-export-btn pdf-export-btn"
+                                        onClick={exportUsersPDF}
+                                        disabled={loading || filteredUsers.length === 0}
+                                    >
+                                        Export PDF
+                                    </button>
                                 </div>
                             </div>
 
@@ -762,6 +1204,10 @@ function AdminDashboard() {
                         </div>
                     )}
 
+                    {/* =====================================
+                        RECIPES TAB
+                    ===================================== */}
+
                     {activeTab === 'recipes' && (
                         <div className="admin-table-section">
                             <div className="section-toolbar">
@@ -794,6 +1240,27 @@ function AdminDashboard() {
                                         <option value="Draft">Draft</option>
                                     </select>
                                 </div>
+
+                                {/* RECIPE EXPORT BUTTONS */}
+                                <div className="admin-export-actions">
+                                    <button
+                                        type="button"
+                                        className="admin-export-btn excel-export-btn"
+                                        onClick={exportRecipesExcel}
+                                        disabled={loading || filteredRecipes.length === 0}
+                                    >
+                                        Export Excel
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="admin-export-btn pdf-export-btn"
+                                        onClick={exportRecipesPDF}
+                                        disabled={loading || filteredRecipes.length === 0}
+                                    >
+                                        Export PDF
+                                    </button>
+                                </div>
                             </div>
 
                             <div className="admin-table-wrapper">
@@ -801,6 +1268,7 @@ function AdminDashboard() {
                                     <thead>
                                         <tr>
                                             <th>ID</th>
+                                            <th>Image</th>
                                             <th>Recipe Name</th>
                                             <th>Category</th>
                                             <th>Submitted By</th>
@@ -813,20 +1281,52 @@ function AdminDashboard() {
                                         {filteredRecipes.map(recipe => (
                                             <tr key={recipe.id}>
                                                 <td>{recipe.id}</td>
+
+                                                <td>
+                                                    {recipe.image_url ? (
+                                                        <img
+                                                            src={getImageUrl(recipe.image_url)}
+                                                            alt={recipe.name}
+                                                            className="admin-recipe-thumbnail"
+                                                        />
+                                                    ) : (
+                                                        <span className="admin-no-recipe-image">
+                                                            No image
+                                                        </span>
+                                                    )}
+                                                </td>
+
                                                 <td>
                                                     <strong className="recipe-name">
                                                         {recipe.name}
                                                     </strong>
                                                 </td>
+
                                                 <td>{recipe.category}</td>
                                                 <td>{recipe.submittedBy}</td>
+
                                                 <td>
                                                     <span className={`admin-status ${recipe.status.toLowerCase()}`}>
                                                         {recipe.status}
                                                     </span>
                                                 </td>
+
                                                 <td className="actions-cell">
                                                     <div className="admin-action-buttons">
+
+                                                        <label className="change-recipe-image-btn">
+                                                            Change Image
+                                                            <input
+                                                                type="file"
+                                                                accept="image/jpeg,image/png,image/webp"
+                                                                hidden
+                                                                disabled={actionLoading}
+                                                                onChange={event =>
+                                                                    handleChangeRecipeImage(event, recipe)
+                                                                }
+                                                            />
+                                                        </label>
+
                                                         {recipe.status === 'Pending' && (
                                                             <>
                                                                 <button
@@ -837,6 +1337,7 @@ function AdminDashboard() {
                                                                 >
                                                                     Approve
                                                                 </button>
+
                                                                 <button
                                                                     type="button"
                                                                     className="reject-admin-btn"

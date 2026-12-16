@@ -1,6 +1,4 @@
 
-/* eslint-disable react-refresh/only-export-components */
-
 import {
     createContext,
     useCallback,
@@ -22,73 +20,93 @@ const FavoritesContext = createContext(null);
 
 const STATIC_FAVORITES_KEY = 'portalStaticFavorites';
 
-function loadStaticFavorites() {
+const loadStaticFavorites = () => {
     try {
-        const saved = JSON.parse(
-            localStorage.getItem(STATIC_FAVORITES_KEY) || '[]'
-        );
+        const saved = localStorage.getItem(STATIC_FAVORITES_KEY);
+        const parsed = saved ? JSON.parse(saved) : [];
 
-        return Array.isArray(saved)
-            ? [...new Set(saved.map(String))]
+        return Array.isArray(parsed)
+            ? parsed.map(String)
             : [];
-    } catch (error) {
-        console.error('Unable to load static favorites:', error);
+    } catch {
         return [];
     }
-}
+};
 
-function saveStaticFavorites(ids) {
-    try {
-        localStorage.setItem(
-            STATIC_FAVORITES_KEY,
-            JSON.stringify(ids)
-        );
-    } catch (error) {
-        console.error('Unable to save static favorites:', error);
-    }
-}
-
-// Identify static and database recipes consistently
-function getRecipeIdentity(recipeOrId) {
-    if (recipeOrId === null || recipeOrId === undefined) {
-        return '';
-    }
-
-    if (typeof recipeOrId === 'object') {
-        if (recipeOrId.routeId) {
-            return String(recipeOrId.routeId);
-        }
-
-        if (
-            recipeOrId.isDatabaseRecipe === true ||
-            recipeOrId.source === 'database'
-        ) {
-            const databaseId =
-                recipeOrId.databaseId ?? recipeOrId.id;
-
-            return databaseId !== undefined && databaseId !== null
-                ? `db-${databaseId}`
-                : '';
-        }
-
-        if (recipeOrId.id !== undefined) {
-            return String(recipeOrId.id);
-        }
-    }
-
-    return String(recipeOrId);
-}
-
-function isDatabaseIdentity(identity) {
-    return (
-        identity.startsWith('db-') ||
-        identity.startsWith('database-')
+const saveStaticFavorites = (ids) => {
+    localStorage.setItem(
+        STATIC_FAVORITES_KEY,
+        JSON.stringify(ids)
     );
-}
+};
 
-function getDatabaseId(identity) {
-    return identity.replace(/^(db-|database-)/, '');
-}
+const getRecipeIdentity = (recipe) => {
+    if (recipe === null || recipe === undefined) {
+        return null;
+    }
+
+    if (typeof recipe !== 'object') {
+        return String(recipe);
+    }
+
+    const routeId = String(recipe.routeId || '');
+
+    const isDatabaseRecipe =
+        recipe.isDatabaseRecipe === true ||
+        recipe.source === 'database' ||
+        recipe.source === 'backend' ||
+        routeId.startsWith('db-') ||
+        routeId.startsWith('database-');
+
+    if (isDatabaseRecipe) {
+        const id =
+            recipe.id ??
+            routeId.replace(/^(db-|database-)/, '');
+
+        return id !== undefined && id !== null
+            ? `db-${id}`
+            : null;
+    }
+
+    return recipe.id !== undefined && recipe.id !== null
+        ? String(recipe.id)
+        : null;
+};
+
+const getDatabaseId = (identity) => {
+    if (!identity) return null;
+
+    const value = String(identity).replace(
+        /^(db-|database-)/,
+        ''
+    );
+
+    const id = Number(value);
+
+    return Number.isInteger(id) && id > 0
+        ? id
+        : null;
+};
+
+const normalizeDatabaseFavorites = (data) => {
+    if (!Array.isArray(data)) {
+        return [];
+    }
+
+    return data
+        .filter((recipe) =>
+            recipe &&
+            recipe.id !== undefined &&
+            recipe.id !== null
+        )
+        .map((recipe) => ({
+            ...recipe,
+            id: Number(recipe.id),
+            routeId: `db-${recipe.id}`,
+            isDatabaseRecipe: true,
+            source: 'database'
+        }));
+};
 
 export function FavoritesProvider({ children }) {
     const { user, token } = useAuth();
@@ -97,63 +115,56 @@ export function FavoritesProvider({ children }) {
     const [staticFavoriteIds, setStaticFavoriteIds] = useState(
         loadStaticFavorites
     );
-
     const [favoritesLoading, setFavoritesLoading] = useState(false);
 
     const isAuthenticated = Boolean(token && user);
 
-    // Reload static favorites from localStorage
     const refreshStaticFavorites = useCallback(() => {
         setStaticFavoriteIds(loadStaticFavorites());
     }, []);
 
-    // Load database favorites from FastAPI
     const refreshFavorites = useCallback(async () => {
         if (!isAuthenticated) {
             setDatabaseFavorites([]);
-            setFavoritesLoading(false);
-            return [];
+            return;
         }
 
         setFavoritesLoading(true);
 
         try {
-            const data = await getFavorites();
+            const response = await getFavorites();
 
-            const rows = Array.isArray(data) ? data : [];
-
-            setDatabaseFavorites(rows);
-
-            return rows;
+            setDatabaseFavorites(
+                normalizeDatabaseFavorites(response)
+            );
         } catch (error) {
-            console.error('Could not load database favorites:', error);
-            throw error;
+            console.error('Failed to load favorites:', error);
+            setDatabaseFavorites([]);
         } finally {
             setFavoritesLoading(false);
         }
     }, [isAuthenticated]);
 
-    // Refresh database favorites whenever authentication changes
     useEffect(() => {
-        if (isAuthenticated) {
-            refreshFavorites().catch(error =>
-                console.error('Could not refresh favorites:', error)
-            );
-        } else {
-            setDatabaseFavorites([]);
-            setFavoritesLoading(false);
-        }
-    }, [isAuthenticated, refreshFavorites]);
+        refreshFavorites();
+    }, [refreshFavorites]);
 
-    // Listen for favorite changes
     useEffect(() => {
         const handleFavoritesUpdate = () => {
             refreshStaticFavorites();
+            refreshFavorites();
+        };
 
-            if (isAuthenticated) {
-                refreshFavorites().catch(error =>
-                    console.error('Could not refresh favorites:', error)
-                );
+        const handleStorage = (event) => {
+            if (
+                event.key === STATIC_FAVORITES_KEY ||
+                event.key === null
+            ) {
+                refreshStaticFavorites();
+            }
+
+            if (event.key === 'portalToken') {
+                refreshFavorites();
             }
         };
 
@@ -162,10 +173,7 @@ export function FavoritesProvider({ children }) {
             handleFavoritesUpdate
         );
 
-        window.addEventListener(
-            'storage',
-            handleFavoritesUpdate
-        );
+        window.addEventListener('storage', handleStorage);
 
         return () => {
             window.removeEventListener(
@@ -175,134 +183,121 @@ export function FavoritesProvider({ children }) {
 
             window.removeEventListener(
                 'storage',
-                handleFavoritesUpdate
+                handleStorage
             );
         };
-    }, [
-        isAuthenticated,
-        refreshFavorites,
-        refreshStaticFavorites
-    ]);
+    }, [refreshFavorites, refreshStaticFavorites]);
 
-    // Combine database and static favorite identities
     const favoriteIds = useMemo(() => {
-        const databaseIds = databaseFavorites.map(
-            recipe => `db-${recipe.id}`
-        );
-
         return [
-            ...new Set([
-                ...staticFavoriteIds,
-                ...databaseIds
-            ])
+            ...staticFavoriteIds,
+            ...databaseFavorites.map(
+                (recipe) => `db-${recipe.id}`
+            )
         ];
-    }, [databaseFavorites, staticFavoriteIds]);
+    }, [staticFavoriteIds, databaseFavorites]);
 
-    // Check whether a recipe is already a favorite
-    const isFavorite = useCallback((recipeOrId) => {
-        const identity = getRecipeIdentity(recipeOrId);
+    const isFavorite = useCallback((recipe) => {
+        const identity = getRecipeIdentity(recipe);
 
-        if (!identity) {
-            return false;
-        }
+        if (!identity) return false;
 
-        if (isDatabaseIdentity(identity)) {
-            return favoriteIds.includes(identity);
+        if (
+            identity.startsWith('db-') ||
+            identity.startsWith('database-')
+        ) {
+            const databaseId = getDatabaseId(identity);
+
+            return databaseFavorites.some(
+                (item) => Number(item.id) === databaseId
+            );
         }
 
         return staticFavoriteIds.includes(identity);
-    }, [favoriteIds, staticFavoriteIds]);
+    }, [databaseFavorites, staticFavoriteIds]);
 
-    // Add or remove a favorite
-    const toggleFavorite = useCallback(async (recipeOrId) => {
-        const identity = getRecipeIdentity(recipeOrId);
+    const toggleFavorite = useCallback(async (recipe) => {
+        const identity = getRecipeIdentity(recipe);
 
         if (!identity) {
             throw new Error('Invalid recipe.');
         }
 
-        // Database recipe: save/remove through FastAPI and MySQL
-        if (isDatabaseIdentity(identity)) {
+        const isDatabaseRecipe =
+            identity.startsWith('db-') ||
+            identity.startsWith('database-');
+
+        if (isDatabaseRecipe) {
             if (!isAuthenticated) {
                 throw new Error(
                     'Please log in to save database recipes.'
                 );
             }
 
-            const databaseId = Number(getDatabaseId(identity));
+            const databaseId = getDatabaseId(identity);
 
-            if (!Number.isInteger(databaseId) || databaseId <= 0) {
+            if (!databaseId) {
                 throw new Error('Invalid database recipe ID.');
             }
 
-            const alreadyFavorite = favoriteIds.includes(identity);
+            const alreadyFavorite = databaseFavorites.some(
+                (item) => Number(item.id) === databaseId
+            );
 
             if (alreadyFavorite) {
                 await removeFavorite(databaseId);
 
-                setDatabaseFavorites(current =>
-                    current.filter(
-                        recipe => Number(recipe.id) !== databaseId
+                setDatabaseFavorites((previous) =>
+                    previous.filter(
+                        (item) => Number(item.id) !== databaseId
                     )
                 );
             } else {
                 await addFavorite(databaseId);
-
                 await refreshFavorites();
             }
         } else {
-            // Static and moderator-approved local recipes
-            setStaticFavoriteIds(current => {
-                const alreadyFavorite = current.includes(identity);
+            const alreadyFavorite =
+                staticFavoriteIds.includes(identity);
 
-                const updated = alreadyFavorite
-                    ? current.filter(id => id !== identity)
-                    : [...current, identity];
+            const updatedIds = alreadyFavorite
+                ? staticFavoriteIds.filter(
+                    (id) => id !== identity
+                )
+                : [...staticFavoriteIds, identity];
 
-                saveStaticFavorites(updated);
-
-                return updated;
-            });
+            setStaticFavoriteIds(updatedIds);
+            saveStaticFavorites(updatedIds);
         }
 
-        // Notify other components
         window.dispatchEvent(
             new Event('favorites-updated')
         );
     }, [
         isAuthenticated,
-        favoriteIds,
+        databaseFavorites,
+        staticFavoriteIds,
         refreshFavorites
     ]);
 
-    // Combine database favorite objects and static favorite identities
     const favorites = useMemo(() => {
-        const databaseItems = databaseFavorites.map(recipe => ({
-            ...recipe,
-            routeId: `db-${recipe.id}`,
-            isDatabaseRecipe: true
-        }));
-
         return [
-            ...databaseItems,
+            ...databaseFavorites,
             ...staticFavoriteIds
         ];
     }, [databaseFavorites, staticFavoriteIds]);
 
+    const value = {
+        favorites,
+        favoriteIds,
+        favoritesLoading,
+        isFavorite,
+        toggleFavorite,
+        refreshFavorites
+    };
+
     return (
-        <FavoritesContext.Provider
-            value={{
-                favorites,
-                favoriteIds,
-                databaseFavorites,
-                staticFavoriteIds,
-                favoritesLoading,
-                isFavorite,
-                toggleFavorite,
-                refreshFavorites,
-                refreshStaticFavorites
-            }}
-        >
+        <FavoritesContext.Provider value={value}>
             {children}
         </FavoritesContext.Provider>
     );

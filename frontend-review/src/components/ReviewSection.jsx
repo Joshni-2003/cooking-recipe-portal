@@ -27,6 +27,10 @@ import {
     reportReview
 } from '../services/portalApi';
 
+// ==========================================
+// LOCAL STORAGE HELPERS
+// ==========================================
+
 function loadSavedReviews(storageKey) {
     try {
         const savedReviews = localStorage.getItem(storageKey);
@@ -34,6 +38,7 @@ function loadSavedReviews(storageKey) {
         if (!savedReviews) return [];
 
         const parsedReviews = JSON.parse(savedReviews);
+
         return Array.isArray(parsedReviews) ? parsedReviews : [];
     } catch (error) {
         console.error('Unable to load reviews:', error);
@@ -48,6 +53,7 @@ function loadSavedReports() {
         if (!savedReports) return [];
 
         const parsedReports = JSON.parse(savedReports);
+
         return Array.isArray(parsedReports) ? parsedReports : [];
     } catch (error) {
         console.error('Unable to load reports:', error);
@@ -55,13 +61,18 @@ function loadSavedReports() {
     }
 }
 
+// ==========================================
+// SYNC MY REVIEWS
+// ==========================================
+
 function syncMyReviews(
     recipeId,
     recipeName,
     reviews,
     loggedInEmail,
     name,
-    loggedInUserId
+    loggedInUserId,
+    isDatabaseRecipe
 ) {
     try {
         if (!loggedInUserId && !loggedInEmail) return;
@@ -72,9 +83,17 @@ function syncMyReviews(
 
         const existingReviews = Array.isArray(saved) ? saved : [];
 
-        const otherReviews = existingReviews.filter(
-            review => String(review.recipeId) !== String(recipeId)
-        );
+        // Preserve reviews belonging to other recipes and recipe types.
+        const otherReviews = existingReviews.filter(review => {
+            const sameRecipeId =
+                String(review.recipeId) === String(recipeId);
+
+            const sameRecipeType =
+                review.isDatabaseRecipe !== undefined &&
+                Boolean(review.isDatabaseRecipe) === Boolean(isDatabaseRecipe);
+
+            return !(sameRecipeId && sameRecipeType);
+        });
 
         const userReviews = reviews
             .filter(review => {
@@ -97,7 +116,8 @@ function syncMyReviews(
             .map(review => ({
                 ...review,
                 recipeId,
-                recipeName
+                recipeName,
+                isDatabaseRecipe: Boolean(isDatabaseRecipe)
             }));
 
         localStorage.setItem(
@@ -106,10 +126,15 @@ function syncMyReviews(
         );
 
         window.dispatchEvent(new Event('my-reviews-updated'));
+
     } catch (error) {
         console.error('Unable to sync My Reviews:', error);
     }
 }
+
+// ==========================================
+// DATE FORMAT
+// ==========================================
 
 function formatReviewDate(value) {
     if (!value) return new Date().toLocaleDateString();
@@ -120,6 +145,10 @@ function formatReviewDate(value) {
         ? String(value)
         : date.toLocaleDateString();
 }
+
+// ==========================================
+// REVIEW SECTION
+// ==========================================
 
 function ReviewSection({
     recipeId,
@@ -146,7 +175,11 @@ function ReviewSection({
         currentRole === 'moderator' ||
         currentRole === 'admin';
 
-    const storageKey = `recipe-reviews-${recipeId}`;
+    // Separate storage for static and database recipes.
+    const storageKey = isDatabaseRecipe
+        ? `recipe-reviews-db-${recipeId}`
+        : `recipe-reviews-static-${recipeId}`;
+
     const reportsStorageKey = 'recipe-review-reports';
 
     const [reviews, setReviews] = useState(
@@ -206,6 +239,10 @@ function ReviewSection({
         ? `email:${loggedInEmail}`
         : `name:${String(name || '').trim().toLowerCase()}`;
 
+    // ==========================================
+    // NORMALIZE BACKEND REVIEW
+    // ==========================================
+
     function normalizeBackendReview(review) {
         return {
             id: `backend-${review.id}`,
@@ -218,9 +255,14 @@ function ReviewSection({
             comment: review.comment || '',
             date: formatReviewDate(review.created_at),
             status: review.status,
-            isHidden: String(review.status || '').trim().toLowerCase() === 'hidden'
+            isHidden:
+                String(review.status || '').trim().toLowerCase() === 'hidden'
         };
     }
+
+    // ==========================================
+    // LOAD BACKEND DATA
+    // ==========================================
 
     useEffect(() => {
         let active = true;
@@ -352,8 +394,12 @@ function ReviewSection({
         authLoading
     ]);
 
+    // ==========================================
+    // UPDATE DEFAULT REVIEWER NAME
+    // ==========================================
+
     useEffect(() => {
-        if (!editingReviewId) {
+        if (editingReviewId === null) {
             setName(
                 loggedInUser?.name ||
                 loggedInUser?.display_name ||
@@ -367,6 +413,10 @@ function ReviewSection({
         loggedInUser?.display_name,
         editingReviewId
     ]);
+
+    // ==========================================
+    // ADMIN SETTINGS
+    // ==========================================
 
     useEffect(() => {
         function checkReviewSetting() {
@@ -415,6 +465,10 @@ function ReviewSection({
         };
     }, []);
 
+    // ==========================================
+    // SAVE REVIEWS AND SYNC MY REVIEWS
+    // ==========================================
+
     useEffect(() => {
         const localReviews = reviews.filter(
             review => !review.isBackendReview
@@ -435,8 +489,10 @@ function ReviewSection({
             reviews,
             loggedInEmail,
             name,
-            loggedInUser?.id
+            loggedInUser?.id,
+            isDatabaseRecipe
         );
+
     }, [
         reviews,
         storageKey,
@@ -444,7 +500,8 @@ function ReviewSection({
         recipeName,
         loggedInEmail,
         name,
-        loggedInUser?.id
+        loggedInUser?.id,
+        isDatabaseRecipe
     ]);
 
     useEffect(() => {
@@ -458,6 +515,10 @@ function ReviewSection({
         }
     }, [reports]);
 
+    // ==========================================
+    // REVIEWER ID
+    // ==========================================
+
     function getReviewerId(reviewerName) {
         if (loggedInEmail) {
             return `email:${loggedInEmail}`;
@@ -465,6 +526,10 @@ function ReviewSection({
 
         return `name:${String(reviewerName || '').trim().toLowerCase()}`;
     }
+
+    // ==========================================
+    // EXISTING REVIEW
+    // ==========================================
 
     const existingReview = reviews.find(review => {
         if (review.isBackendReview && loggedInUser?.id) {
@@ -480,6 +545,10 @@ function ReviewSection({
             String(name || '').trim().toLowerCase()
         );
     });
+
+    // ==========================================
+    // FILTER AND SORT REVIEWS
+    // ==========================================
 
     const filteredReviews = reviews.filter(review => {
         if (review.isHidden && !canViewHiddenReviews) return false;
@@ -509,6 +578,10 @@ function ReviewSection({
         return 0;
     });
 
+    // ==========================================
+    // RATING SUMMARY
+    // ==========================================
+
     const localReviews = visibleReviews.filter(
         review => !review.isBackendReview
     );
@@ -536,6 +609,10 @@ function ReviewSection({
             ) / totalVisibleRatings
         ).toFixed(1)
         : '0.0';
+
+    // ==========================================
+    // SUBMIT OR UPDATE REVIEW
+    // ==========================================
 
     async function handleSubmitReview(event) {
         event.preventDefault();
@@ -573,7 +650,8 @@ function ReviewSection({
         setSubmittingReview(true);
         setReviewError('');
 
-        const currentReviewerId = getReviewerId(name);
+        const reviewerName = name.trim();
+        const currentReviewerId = getReviewerId(reviewerName);
         const ratingValue = Number(rating);
 
         const saveRating = async shouldUpdate => {
@@ -604,6 +682,10 @@ function ReviewSection({
         };
 
         try {
+            // ======================================
+            // EDIT EXISTING REVIEW
+            // ======================================
+
             if (editingReviewId !== null) {
                 const editingReview = reviews.find(
                     review =>
@@ -619,7 +701,8 @@ function ReviewSection({
                 if (editingReview.isBackendReview) {
                     await updateReview(
                         editingReview.backendId,
-                        comment.trim()
+                        comment.trim(),
+                        reviewerName
                     );
 
                     setReviews(previous =>
@@ -627,6 +710,7 @@ function ReviewSection({
                             String(review.id) === String(editingReviewId)
                                 ? {
                                     ...review,
+                                    name: reviewerName,
                                     comment: comment.trim(),
                                     rating: ratingValue,
                                     date: new Date().toLocaleDateString()
@@ -654,7 +738,7 @@ function ReviewSection({
                             String(review.id) === String(editingReviewId)
                                 ? {
                                     ...review,
-                                    name: name.trim(),
+                                    name: reviewerName,
                                     rating: ratingValue,
                                     comment: comment.trim(),
                                     reviewerId: currentReviewerId,
@@ -675,6 +759,10 @@ function ReviewSection({
                 return;
             }
 
+            // ======================================
+            // CHECK DUPLICATE REVIEW
+            // ======================================
+
             if (existingReview) {
                 alert(
                     'You have already reviewed this recipe. Please edit your existing review.'
@@ -682,20 +770,37 @@ function ReviewSection({
                 return;
             }
 
+            // ======================================
+            // CREATE NEW BACKEND REVIEW
+            // ======================================
+
             const reviewResponse = isDatabaseRecipe
-                ? await createReview(recipeId, comment.trim())
-                : await createStaticReview(recipeId, comment.trim());
+                ? await createReview(
+                    recipeId,
+                    comment.trim(),
+                    reviewerName
+                )
+                : await createStaticReview(
+                    recipeId,
+                    comment.trim(),
+                    reviewerName
+                );
 
             const newReview = normalizeBackendReview({
                 ...reviewResponse,
                 rating: ratingValue,
-                display_name: reviewResponse?.display_name || name.trim()
+                display_name:
+                    reviewResponse?.display_name || reviewerName
             });
 
             setReviews(previous => [
                 newReview,
                 ...previous
             ]);
+
+            // ======================================
+            // SAVE RATING
+            // ======================================
 
             let ratingSaved = false;
 
@@ -736,6 +841,10 @@ function ReviewSection({
                 );
             }
 
+            // ======================================
+            // NOTIFICATION FOR STATIC RECIPE
+            // ======================================
+
             if (!isDatabaseRecipe) {
                 const recipeOwnerEmail = getRecipeOwnerEmail(recipeId);
 
@@ -745,7 +854,7 @@ function ReviewSection({
                         actorEmail: loggedInEmail,
                         type: 'new-review',
                         title: 'New Recipe Review',
-                        message: `${name.trim()} added a new review to your recipe "${recipeName}".`,
+                        message: `${reviewerName} added a new review to your recipe "${recipeName}".`,
                         recipeId,
                         recipeName
                     });
@@ -776,6 +885,10 @@ function ReviewSection({
         }
     }
 
+    // ==========================================
+    // EDIT REVIEW
+    // ==========================================
+
     function handleEditReview(review) {
         if (!reviewsEnabled) {
             alert('Reviews are currently disabled.');
@@ -802,6 +915,10 @@ function ReviewSection({
         }, 100);
     }
 
+    // ==========================================
+    // CANCEL EDIT
+    // ==========================================
+
     function cancelEdit() {
         setEditingReviewId(null);
 
@@ -816,7 +933,10 @@ function ReviewSection({
         setComment('');
     }
 
-    // FIXED: Delete review and refresh the rating summary.
+    // ==========================================
+    // DELETE REVIEW
+    // ==========================================
+
     async function handleDeleteReview(reviewId) {
         const confirmDelete = window.confirm(
             'Are you sure you want to delete this review?'
@@ -830,22 +950,17 @@ function ReviewSection({
 
         try {
             if (review?.isBackendReview) {
-                // Delete the review and its matching rating in the backend.
                 await deleteReview(review.backendId);
 
-                // Fetch the latest rating summary from the backend.
                 const summary = isDatabaseRecipe
                     ? await getRatingSummary(recipeId)
                     : await getStaticRatingSummary(recipeId);
 
                 setBackendRatingSummary(summary || null);
-
-                // Clear the deleted user's rating from the component state.
                 setMyBackendRating(null);
                 setRating(0);
             }
 
-            // Remove the deleted review from the displayed list.
             setReviews(previous =>
                 previous.filter(
                     item => String(item.id) !== String(reviewId)
@@ -870,7 +985,10 @@ function ReviewSection({
         }
     }
 
-    // Submit review report to backend.
+    // ==========================================
+    // REPORT REVIEW
+    // ==========================================
+
     async function handleReportReview(review) {
         console.log('REPORT FUNCTION STARTED', review);
 
@@ -906,18 +1024,10 @@ function ReviewSection({
         }
 
         try {
-            console.log('SENDING REPORT TO BACKEND', {
-                reviewId: review.backendId,
-                reason: reportReason,
-                details: reportDetails.trim() || null
-            });
-
             const response = await reportReview(review.backendId, {
                 reason: reportReason,
                 details: reportDetails.trim() || null
             });
-
-            console.log('REPORT API SUCCESS:', response);
 
             const newReport = {
                 id: response?.id || Date.now(),
@@ -957,6 +1067,10 @@ function ReviewSection({
         setReportReason('Spam');
         setReportDetails('');
     }
+
+    // ==========================================
+    // UI
+    // ==========================================
 
     return (
         <section className="review-section">
@@ -1004,6 +1118,7 @@ function ReviewSection({
                             value={name}
                             onChange={event => setName(event.target.value)}
                             placeholder="Enter your name"
+                            maxLength={100}
                             required
                         />
 
@@ -1074,6 +1189,10 @@ function ReviewSection({
                     </p>
                 </div>
             )}
+
+            {/* ======================================
+                CUSTOMER REVIEWS
+            ====================================== */}
 
             <div className="reviews-list">
                 <h3>Customer Reviews</h3>

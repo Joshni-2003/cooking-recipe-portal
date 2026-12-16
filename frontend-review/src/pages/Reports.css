@@ -1136,3 +1136,69 @@
         font-size: 9px;
     }
 }
+
+/* ========================================
+   REPORTS EXCEL AND PDF EXPORT BUTTONS
+======================================== */
+
+.reports-export-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    max-width: 1600px;
+    margin: 22px auto 10px;
+    padding: 0 30px;
+}
+
+.reports-export-btn {
+    min-width: 145px;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.reports-export-excel {
+    background: #287c55;
+    color: #ffffff;
+}
+
+.reports-export-excel:hover:not(:disabled) {
+    background: #1e6343;
+    transform: translateY(-2px);
+}
+
+.reports-export-pdf {
+    background: #a94b32;
+    color: #ffffff;
+}
+
+.reports-export-pdf:hover:not(:disabled) {
+    background: #873a27;
+    transform: translateY(-2px);
+}
+
+.reports-export-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 600px) {
+    .reports-export-actions {
+        justify-content: center;
+        padding: 0 16px;
+        gap: 10px;
+    }
+
+    .reports-export-btn {
+        min-width: 0;
+        flex: 1;
+        padding: 11px 12px;
+        font-size: 13px;
+    }
+}

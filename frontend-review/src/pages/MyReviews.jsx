@@ -70,7 +70,8 @@ function findStaticRecipe(recipeId) {
     );
 }
 
-// Convert backend upload paths into complete image URLs.
+// Keep frontend assets on the frontend.
+// Convert only backend upload paths into backend URLs.
 function normalizeImageUrl(image) {
     if (!image || typeof image !== 'string') return '';
 
@@ -86,14 +87,26 @@ function normalizeImageUrl(image) {
         return trimmedImage;
     }
 
-    if (trimmedImage.startsWith('/')) {
+    // Vite/frontend assets must NOT be sent to FastAPI.
+    if (
+        trimmedImage.startsWith('/src/assets/') ||
+        trimmedImage.startsWith('/assets/')
+    ) {
+        return trimmedImage;
+    }
+
+    // Backend uploaded images.
+    if (trimmedImage.startsWith('/uploads/')) {
         return `${API_BASE_URL}${trimmedImage}`;
+    }
+
+    if (trimmedImage.startsWith('/')) {
+        return trimmedImage;
     }
 
     return trimmedImage;
 }
 
-// Get the image from the recipe API response.
 function getRecipeImageFromResponse(response) {
     if (!response) return '';
 
@@ -113,6 +126,7 @@ function getRecipeImageFromResponse(response) {
     );
 }
 
+// Normalize backend review data without mixing database and static images.
 function normalizeBackendReview(review) {
     const isDatabaseRecipe =
         review.recipe_id !== null && review.recipe_id !== undefined;
@@ -125,6 +139,15 @@ function normalizeBackendReview(review) {
         ? null
         : findStaticRecipe(review.static_recipe_id);
 
+    const backendImage = normalizeImageUrl(
+        review.recipe_image ||
+        review.recipe_image_url ||
+        review.image_url ||
+        review.recipe?.image_url ||
+        review.recipe?.image ||
+        ''
+    );
+
     return {
         id: `backend-${review.id}`,
         backendId: review.id,
@@ -132,6 +155,7 @@ function normalizeBackendReview(review) {
         isDatabaseRecipe,
         recipeId,
         staticRecipeId: review.static_recipe_id,
+
         recipeName:
             review.recipeName ||
             review.recipe_name ||
@@ -140,17 +164,13 @@ function normalizeBackendReview(review) {
             matchedRecipe?.name ||
             matchedRecipe?.title ||
             'Untitled Recipe',
-        recipeImage:
-            normalizeImageUrl(
-                review.recipe_image ||
-                review.recipe_image_url ||
-                review.image_url ||
-                review.recipe?.image_url ||
-                review.recipe?.image ||
-                ''
-            ) ||
-            matchedRecipe?.image ||
-            '',
+
+        // Static reviews may use their matching static asset.
+        // Database reviews must use their own backend image.
+        recipeImage: backendImage || (
+            !isDatabaseRecipe ? matchedRecipe?.image || '' : ''
+        ),
+
         rating: Number(review.rating) || 0,
         comment: review.comment || '',
         status: review.status,
@@ -159,7 +179,7 @@ function normalizeBackendReview(review) {
     };
 }
 
-// Load the uploaded images for database recipes.
+// Load images only for database recipes.
 async function enrichBackendReviews(response) {
     const backendReviews = response
         .filter(r => r.status !== 'deleted')
@@ -187,7 +207,11 @@ async function enrichBackendReviews(response) {
                     image: getRecipeImageFromResponse(recipe)
                 };
             } catch (error) {
-                console.error(`Unable to load image for recipe ${id}:`, error);
+                console.error(
+                    `Unable to load image for database recipe ${id}:`,
+                    error
+                );
+
                 return { id, image: '' };
             }
         })
@@ -201,21 +225,36 @@ async function enrichBackendReviews(response) {
         ...review,
         recipeImage:
             review.recipeImage ||
-            imageMap.get(String(review.recipeId)) ||
-            ''
+            (review.isDatabaseRecipe
+                ? imageMap.get(String(review.recipeId)) || ''
+                : '')
     }));
 }
 
+// Get the correct image based on recipe type.
 function getReviewImage(review) {
+    if (review.isDatabaseRecipe) {
+        return (
+            normalizeImageUrl(review.recipeImage) ||
+            normalizeImageUrl(review.image) ||
+            normalizeImageUrl(review.imageUrl) ||
+            normalizeImageUrl(review.recipeImageUrl) ||
+            normalizeImageUrl(review.recipe?.image) ||
+            normalizeImageUrl(review.recipe?.image_url) ||
+            ''
+        );
+    }
+
     const matchedRecipe =
         findStaticRecipe(review.staticRecipeId) ||
+        findStaticRecipe(review.recipeId) ||
         recipes.find(recipe =>
             recipe.name?.trim().toLowerCase() ===
             String(review.recipeName || '').trim().toLowerCase()
         );
 
     return (
-        review.recipeImage ||
+        normalizeImageUrl(review.recipeImage) ||
         normalizeImageUrl(review.image) ||
         normalizeImageUrl(review.imageUrl) ||
         normalizeImageUrl(review.recipeImageUrl) ||
@@ -242,10 +281,13 @@ function getReviewDate(review) {
     });
 }
 
+// Use separate localStorage keys for database and static recipes.
 function updateRecipeReview(review, action) {
     if (review.recipeId == null) return;
 
-    const key = `recipe-reviews-${review.recipeId}`;
+    const key = review.isDatabaseRecipe
+        ? `recipe-reviews-db-${review.recipeId}`
+        : `recipe-reviews-static-${review.recipeId}`;
 
     try {
         const saved = JSON.parse(localStorage.getItem(key) || '[]');
@@ -280,7 +322,7 @@ function MyReviews() {
     useEffect(() => {
         let active = true;
 
-        async function loadBackendReviews() {
+        async function refreshReviews() {
             try {
                 const response = await getMyReviews();
 
@@ -299,26 +341,7 @@ function MyReviews() {
             }
         }
 
-        loadBackendReviews();
-
-        async function refreshReviews() {
-            try {
-                const response = await getMyReviews();
-
-                if (!active || !Array.isArray(response)) return;
-
-                const backendReviews = await enrichBackendReviews(response);
-
-                if (!active) return;
-
-                const localReviews = loadReviews()
-                    .filter(r => !r.isBackendReview);
-
-                setReviews([...backendReviews, ...localReviews]);
-            } catch (error) {
-                console.error('Unable to refresh reviews:', error);
-            }
-        }
+        refreshReviews();
 
         window.addEventListener('my-reviews-updated', refreshReviews);
         window.addEventListener('storage', refreshReviews);
@@ -553,7 +576,6 @@ function MyReviews() {
 
     return (
         <main className="my-reviews-page">
-            {/* HERO */}
             <section
                 className="my-reviews-hero"
                 style={{
@@ -573,7 +595,6 @@ function MyReviews() {
                 </div>
             </section>
 
-            {/* STATUS MESSAGE */}
             {message && (
                 <div className="my-reviews-message" role="status">
                     <span>{message}</span>
@@ -583,7 +604,6 @@ function MyReviews() {
                 </div>
             )}
 
-            {/* OVERVIEW */}
             <section className="reviews-overview">
                 <div className="reviews-section-heading">
                     <div>
@@ -608,7 +628,6 @@ function MyReviews() {
                     ))}
                 </div>
 
-                {/* RATING ANALYSIS + COMMUNITY FEEDBACK */}
                 <div className="reviews-analytics-grid">
                     <article className="review-analytics-panel">
                         <div className="analytics-panel-heading">
@@ -681,7 +700,6 @@ function MyReviews() {
                 </div>
             </section>
 
-            {/* REVIEW COLLECTION */}
             <section className="reviews-collection">
                 <div className="reviews-collection-heading">
                     <div>
@@ -695,7 +713,6 @@ function MyReviews() {
                     </div>
                 </div>
 
-                {/* FILTERS */}
                 <div className="reviews-filter-tabs">
                     {filterOptions.map(option => (
                         <button
@@ -712,7 +729,6 @@ function MyReviews() {
                     ))}
                 </div>
 
-                {/* EDIT REVIEW FORM */}
                 {editingReview && (
                     <form className="edit-review-form" onSubmit={saveReview}>
                         <div className="edit-review-heading">
@@ -781,7 +797,6 @@ function MyReviews() {
                     </form>
                 )}
 
-                {/* REVIEW CARDS */}
                 {filteredReviews.length === 0 ? (
                     <div className="no-reviews">
                         <div className="empty-review-line" />
@@ -882,7 +897,6 @@ function MyReviews() {
                 )}
             </section>
 
-            {/* FEEDBACK BANNER */}
             <section className="reviews-bottom-message">
                 <div className="footer-decoration" aria-hidden="true">♡</div>
                 <div>

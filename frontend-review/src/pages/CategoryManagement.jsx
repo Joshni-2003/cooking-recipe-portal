@@ -2,7 +2,10 @@
 import './CategoryManagement.css';
 import { useEffect, useMemo, useState } from 'react';
 
-import indianImage from '../assets/indian.jpg';
+import biryaniImage from '../assets/biryani-category.jpg';
+import southIndianImage from '../assets/south-indian-category.jpg';
+import startersImage from '../assets/starters-category.jpg';
+
 import chineseImage from '../assets/chinese.jpg';
 import italianImage from '../assets/italian.jpg';
 import dessertsImage from '../assets/desserts.jpg';
@@ -43,25 +46,15 @@ const defaultCategories = [
     }
 ];
 
+// DIFFERENT IMAGE FOR EACH CATEGORY
 const getCategoryImage = (name = '') => {
-    const category = name.toLowerCase();
+    const category = name.trim().toLowerCase();
 
-    if (
-        category.includes('indian') ||
-        category.includes('biryani') ||
-        category.includes('starter') ||
-        category.includes('south indian')
-    ) {
-        return indianImage;
-    }
-
-    if (category.includes('chinese')) {
-        return chineseImage;
-    }
-
-    if (category.includes('italian')) {
-        return italianImage;
-    }
+    if (category.includes('biryani')) return biryaniImage;
+    if (category.includes('south indian')) return southIndianImage;
+    if (category.includes('starter')) return startersImage;
+    if (category.includes('chinese')) return chineseImage;
+    if (category.includes('italian')) return italianImage;
 
     if (
         category.includes('dessert') ||
@@ -69,6 +62,9 @@ const getCategoryImage = (name = '') => {
     ) {
         return dessertsImage;
     }
+
+    if (category.includes('main course')) return mainCourseImage;
+    if (category.includes('indian')) return southIndianImage;
 
     return mainCourseImage;
 };
@@ -140,6 +136,7 @@ function CategoryManagement() {
     const [saving, setSaving] = useState(false);
     const [showForm, setShowForm] = useState(false);
 
+    // LOAD CATEGORIES
     useEffect(() => {
         const loadCategories = async () => {
             try {
@@ -168,6 +165,7 @@ function CategoryManagement() {
         loadCategories();
     }, []);
 
+    // SAVE STATIC CATEGORIES
     useEffect(() => {
         const staticCategories = categories
             .filter((category) => category.isStatic)
@@ -184,6 +182,7 @@ function CategoryManagement() {
         );
     }, [categories]);
 
+    // SEARCH AND FILTER
     const filteredCategories = useMemo(() => {
         return categories.filter((category) => {
             const matchesSearch =
@@ -203,6 +202,7 @@ function CategoryManagement() {
         });
     }, [categories, searchTerm, activeFilter]);
 
+    // RESET FORM
     const resetForm = () => {
         setCategoryName('');
         setCategoryDescription('');
@@ -210,11 +210,13 @@ function CategoryManagement() {
         setShowForm(false);
     };
 
+    // FEEDBACK
     const showFeedback = (text, type = 'success') => {
         setMessage(text);
         setMessageType(type);
     };
 
+    // SCROLL TO EDITOR
     const scrollToEditor = () => {
         setTimeout(() => {
             document.getElementById('category-editor')?.scrollIntoView({
@@ -224,6 +226,7 @@ function CategoryManagement() {
         }, 100);
     };
 
+    // ADD / UPDATE CATEGORY
     const handleCategorySubmit = async (event) => {
         event.preventDefault();
 
@@ -306,8 +309,8 @@ function CategoryManagement() {
 
             showFeedback(
                 error?.response?.data?.detail ||
-                    error?.message ||
-                    'Unable to save category. Please try again.',
+                error?.message ||
+                'Unable to save category. Please try again.',
                 'error'
             );
         } finally {
@@ -315,6 +318,7 @@ function CategoryManagement() {
         }
     };
 
+    // EDIT CATEGORY
     const editCategory = (category) => {
         if (category.isStatic) {
             showFeedback(
@@ -333,6 +337,7 @@ function CategoryManagement() {
         scrollToEditor();
     };
 
+    // DELETE CATEGORY
     const handleDeleteCategory = async (category) => {
         if (category.isStatic) {
             showFeedback(
@@ -367,13 +372,14 @@ function CategoryManagement() {
 
             showFeedback(
                 error?.response?.data?.detail ||
-                    error?.message ||
-                    'Unable to delete category. Please try again.',
+                error?.message ||
+                'Unable to delete category. Please try again.',
                 'error'
             );
         }
     };
 
+    // OPEN ADD FORM
     const openAddForm = () => {
         resetForm();
         setShowForm(true);
@@ -391,9 +397,9 @@ function CategoryManagement() {
                 style={{
                     backgroundImage: `linear-gradient(
                         90deg,
-                        rgba(65, 30, 15, 0.96),
-                        rgba(91, 43, 20, 0.83),
-                        rgba(112, 54, 22, 0.30)
+                        rgba(112, 39, 5, 0.97) 0%,
+                        rgba(165, 57, 5, 0.88) 42%,
+                        rgba(190, 76, 10, 0.28) 100%
                     ), url(${categoryHeroImage})`
                 }}
             >
@@ -422,6 +428,7 @@ function CategoryManagement() {
                 <div className="category-section-heading">
 
                     <div className="category-heading-content">
+
                         <span className="category-eyebrow">
                             YOUR COLLECTIONS
                         </span>
@@ -432,6 +439,7 @@ function CategoryManagement() {
                             Explore, organize and manage your recipe
                             categories with ease.
                         </p>
+
                     </div>
 
                     <button
@@ -456,6 +464,7 @@ function CategoryManagement() {
                         <div className="category-toolbar">
 
                             <div className="category-search">
+
                                 <span className="category-search-icon">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <circle cx="11" cy="11" r="7" />
@@ -481,6 +490,7 @@ function CategoryManagement() {
                                         Clear
                                     </button>
                                 )}
+
                             </div>
 
                             <div className="category-filters">
@@ -648,7 +658,9 @@ function CategoryManagement() {
                         <div className="category-tips-divider"></div>
 
                         <div className="category-tips-illustration">
+
                             <div className="category-chef-circle">
+
                                 <svg viewBox="0 0 180 180" aria-hidden="true">
                                     <path d="M48 70c-18 0-28-12-28-27 0-14 11-25 25-25 5-13 17-20 31-18 9-12 28-12 37 0 15-2 27 8 29 22 14 3 22 14 22 27 0 14-12 24-28 24H48Z" />
                                     <path d="M58 73v47c0 14 13 24 32 24s32-10 32-24V73M58 95c19 12 45 12 64 0M78 82c-4 8-4 16 0 21M102 82c4 8 4 16 0 21" />
@@ -656,6 +668,7 @@ function CategoryManagement() {
                                     <path d="m23 122-8 5m18-2-6 9m128-12 8 5m-18-2 6 9" />
                                     <path d="M65 148c13 10 37 10 50 0" />
                                 </svg>
+
                             </div>
 
                             <div className="category-tips-decoration">
@@ -665,6 +678,7 @@ function CategoryManagement() {
                             </div>
 
                             <strong>Organize with care</strong>
+
                         </div>
 
                         <div className="category-tips-bottom">
@@ -692,6 +706,7 @@ function CategoryManagement() {
                     <div className="category-editor-heading">
 
                         <div>
+
                             <span className="category-eyebrow">
                                 CATEGORY DETAILS
                             </span>
@@ -705,6 +720,7 @@ function CategoryManagement() {
                             <p>
                                 Add the details to organize your recipe collection.
                             </p>
+
                         </div>
 
                         <button
@@ -722,6 +738,7 @@ function CategoryManagement() {
                         <div className="category-form-grid">
 
                             <div className="category-form-field">
+
                                 <label htmlFor="categoryName">
                                     Category Name
                                 </label>
@@ -736,9 +753,11 @@ function CategoryManagement() {
                                     }
                                     required
                                 />
+
                             </div>
 
                             <div className="category-form-field">
+
                                 <label htmlFor="categoryDescription">
                                     Category Description
                                 </label>
@@ -753,6 +772,7 @@ function CategoryManagement() {
                                     }
                                     required
                                 />
+
                             </div>
 
                         </div>
@@ -775,8 +795,8 @@ function CategoryManagement() {
                                 {saving
                                     ? 'Saving...'
                                     : editingCategoryId !== null
-                                      ? 'Update Category'
-                                      : 'Save Category'}
+                                        ? 'Update Category'
+                                        : 'Save Category'}
                             </button>
 
                         </div>

@@ -7,9 +7,16 @@ import { recipes as recipeImageLibrary } from '../data/recipes';
 
 import {
     getReviewReports,
+    getRecipes,
     updateReportStatus,
     setReviewVisibility
 } from '../services/portalApi';
+
+import { getImageUrl } from '../api';
+
+import * as XLSX from 'xlsx';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 /* =====================================
    HELPER FUNCTIONS
@@ -22,23 +29,110 @@ function normalizeName(name) {
         .replace(/[^a-z0-9]/g, '');
 }
 
-function getRecipe(report) {
-    const recipeId = report.static_recipe_id ?? report.recipe_id;
+/* Extract recipes from different API response formats */
+function extractRecipes(response) {
+    if (Array.isArray(response)) {
+        return response;
+    }
 
-    return recipeImageLibrary.find(recipe => {
-        const ids = [recipe.id, recipe._id, recipe.recipeId]
-            .filter(id => id !== undefined && id !== null);
+    if (Array.isArray(response?.items)) {
+        return response.items;
+    }
+
+    if (Array.isArray(response?.data)) {
+        return response.data;
+    }
+
+    if (Array.isArray(response?.data?.items)) {
+        return response.data.items;
+    }
+
+    return [];
+}
+
+/* Get the correct recipe for a report */
+function getRecipe(report, databaseRecipes = []) {
+    const recipeId = report.static_recipe_id ?? report.recipe_id;
+    const recipeName = normalizeName(
+        report.recipe_name || report.recipeName
+    );
+
+    /* 1. Check database recipes by ID */
+    const databaseRecipe = databaseRecipes.find(recipe => {
+        const ids = [
+            recipe.id,
+            recipe._id,
+            recipe.recipeId
+        ].filter(id => id !== undefined && id !== null);
+
+        return ids.some(
+            id => String(id) === String(recipeId)
+        );
+    });
+
+    if (databaseRecipe) {
+        return databaseRecipe;
+    }
+
+    /* 2. Check database recipes by name */
+    const databaseRecipeByName = databaseRecipes.find(recipe => {
+        const name = recipe.title || recipe.name;
+
+        return (
+            recipeName &&
+            normalizeName(name) === recipeName
+        );
+    });
+
+    if (databaseRecipeByName) {
+        return databaseRecipeByName;
+    }
+
+    /* 3. Static recipe fallback */
+    const staticRecipe = recipeImageLibrary.find(recipe => {
+        const ids = [
+            recipe.id,
+            recipe._id,
+            recipe.recipeId
+        ].filter(id => id !== undefined && id !== null);
 
         const matchesId = ids.some(
             id => String(id) === String(recipeId)
         );
 
         const matchesName =
-            report.recipe_name &&
-            normalizeName(recipe.name) === normalizeName(report.recipe_name);
+            recipeName &&
+            normalizeName(recipe.name || recipe.title) === recipeName;
 
         return matchesId || matchesName;
     });
+
+    return staticRecipe || null;
+}
+
+/* Get correct image URL */
+function getRecipeImage(recipe) {
+    if (!recipe) {
+        return '';
+    }
+
+    if (recipe.image_url) {
+        return getImageUrl(recipe.image_url);
+    }
+
+    if (recipe.imageUrl) {
+        return getImageUrl(recipe.imageUrl);
+    }
+
+    if (recipe.image) {
+        return recipe.image;
+    }
+
+    return '';
+}
+
+function getRecipeName(recipe) {
+    return recipe?.title || recipe?.name || '';
 }
 
 function formatReportStatus(status) {
@@ -116,14 +210,17 @@ function ReviewReports() {
         };
 
     const [reports, setReports] = useState([]);
+    const [databaseRecipes, setDatabaseRecipes] = useState([]);
+
     const [filterStatus, setFilterStatus] = useState('All');
     const [searchTerm, setSearchTerm] = useState('');
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [updatingId, setUpdatingId] = useState(null);
 
     /* =====================================
-       LOAD REPORTS
+       LOAD REPORTS AND DATABASE RECIPES
     ===================================== */
 
     useEffect(() => {
@@ -154,11 +251,39 @@ function ReviewReports() {
                 reason: report.reason || 'Not specified',
                 details: report.details || '',
                 status: formatReportStatus(report.status),
-                reviewHidden: report.review_status === 'hidden',
+                reviewHidden:
+                    String(report.review_status || '').toLowerCase() === 'hidden',
                 date: formatReportDate(report.date)
             }));
 
             setReports(formattedReports);
+
+            /* Fetch database recipes separately */
+            try {
+                const recipeResponse = await getRecipes({
+                    page: 1,
+                    page_size: 100,
+                    sort_by: 'created_at',
+                    order: 'desc'
+                });
+
+                const fetchedRecipes = extractRecipes(recipeResponse);
+
+                setDatabaseRecipes(fetchedRecipes);
+
+                console.log(
+                    'Database recipes loaded for Review Reports:',
+                    fetchedRecipes
+                );
+
+            } catch (recipeError) {
+                console.error(
+                    'Unable to load database recipes:',
+                    recipeError
+                );
+
+                setDatabaseRecipes([]);
+            }
 
         } catch (err) {
             console.error('Unable to load review reports:', err);
@@ -262,7 +387,7 @@ function ReviewReports() {
                 filterStatus === 'All' ||
                 report.status === filterStatus;
 
-            const recipe = getRecipe(report);
+            const recipe = getRecipe(report, databaseRecipes);
 
             const searchableText = [
                 report.reviewName,
@@ -271,7 +396,7 @@ function ReviewReports() {
                 report.reportedBy,
                 report.recipeId,
                 report.recipeName,
-                recipe?.name
+                getRecipeName(recipe)
             ]
                 .filter(Boolean)
                 .join(' ')
@@ -280,7 +405,239 @@ function ReviewReports() {
             return matchesStatus && searchableText.includes(search);
         });
 
-    }, [reports, filterStatus, searchTerm]);
+    }, [reports, databaseRecipes, filterStatus, searchTerm]);
+
+    /* =====================================
+       EXPORT REVIEW REPORTS TO EXCEL
+    ===================================== */
+
+    function exportReviewReportsExcel() {
+        const exportData = filteredReports.map(report => {
+            const recipe = getRecipe(report, databaseRecipes);
+
+            return {
+                'Report ID': report.id,
+                'Recipe Name':
+                    report.recipeName ||
+                    getRecipeName(recipe) ||
+                    `Recipe #${report.recipeId}`,
+                'Review ID': report.reviewId || 'N/A',
+                'Reviewer': report.reviewName,
+                'Review Comment': report.reviewComment || 'N/A',
+                'Rating': report.reviewRating,
+                'Reported By': report.reportedBy,
+                'Report Date': report.date,
+                'Report Reason': report.reason,
+                'Additional Details': report.details || 'N/A',
+                'Review Visibility': report.reviewHidden
+                    ? 'Hidden'
+                    : 'Visible',
+                'Report Status': report.status
+            };
+        });
+
+        const summaryData = [
+            { Metric: 'Total Reports', Value: filteredReports.length },
+            {
+                Metric: 'Pending Reports',
+                Value: filteredReports.filter(
+                    r => r.status === 'Pending'
+                ).length
+            },
+            {
+                Metric: 'Reviewed Reports',
+                Value: filteredReports.filter(
+                    r => r.status === 'Reviewed'
+                ).length
+            },
+            {
+                Metric: 'Dismissed Reports',
+                Value: filteredReports.filter(
+                    r => r.status === 'Dismissed'
+                ).length
+            },
+            { Metric: 'Applied Filter', Value: filterStatus },
+            { Metric: 'Search', Value: searchTerm || 'None' },
+            {
+                Metric: 'Generated On',
+                Value: new Date().toLocaleString('en-IN')
+            }
+        ];
+
+        const workbook = XLSX.utils.book_new();
+
+        const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+        const reportsSheet = XLSX.utils.json_to_sheet(exportData);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            summarySheet,
+            'Overview'
+        );
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            reportsSheet,
+            'Review Reports'
+        );
+
+        XLSX.writeFile(
+            workbook,
+            'Recipe_Portal_Review_Reports.xlsx'
+        );
+    }
+
+    /* =====================================
+       EXPORT REVIEW REPORTS TO PDF
+    ===================================== */
+
+    function exportReviewReportsPDF() {
+        const doc = new jsPDF({
+            orientation: 'landscape',
+            unit: 'mm',
+            format: 'a4'
+        });
+
+        doc.setFontSize(18);
+        doc.setTextColor(110, 48, 18);
+
+        doc.text(
+            'Recipe Portal - Review Reports',
+            14,
+            18
+        );
+
+        doc.setFontSize(9);
+        doc.setTextColor(100, 100, 100);
+
+        doc.text(
+            `Generated On: ${new Date().toLocaleString('en-IN')}`,
+            14,
+            25
+        );
+
+        doc.setFontSize(12);
+        doc.setTextColor(70, 40, 25);
+
+        doc.text('Review Reports Overview', 14, 36);
+
+        const summaryRows = [
+            ['Total Reports', filteredReports.length],
+            [
+                'Pending',
+                filteredReports.filter(
+                    r => r.status === 'Pending'
+                ).length
+            ],
+            [
+                'Reviewed',
+                filteredReports.filter(
+                    r => r.status === 'Reviewed'
+                ).length
+            ],
+            [
+                'Dismissed',
+                filteredReports.filter(
+                    r => r.status === 'Dismissed'
+                ).length
+            ],
+            ['Applied Filter', filterStatus],
+            ['Search', searchTerm || 'None']
+        ];
+
+        autoTable(doc, {
+            startY: 41,
+            head: [['Metric', 'Value']],
+            body: summaryRows,
+            theme: 'grid',
+            headStyles: {
+                fillColor: [190, 83, 24],
+                textColor: [255, 255, 255]
+            },
+            styles: {
+                fontSize: 9,
+                cellPadding: 3
+            },
+            tableWidth: 100
+        });
+
+        const reportRows = filteredReports.map(report => {
+            const recipe = getRecipe(report, databaseRecipes);
+
+            const recipeName =
+                report.recipeName ||
+                getRecipeName(recipe) ||
+                `Recipe #${report.recipeId}`;
+
+            return [
+                report.id,
+                recipeName,
+                report.reviewId || 'N/A',
+                report.reviewName,
+                report.reviewComment || 'N/A',
+                `${report.reviewRating}/5`,
+                report.reportedBy,
+                report.date,
+                report.reason,
+                report.details || 'N/A',
+                report.reviewHidden ? 'Hidden' : 'Visible',
+                report.status
+            ];
+        });
+
+        autoTable(doc, {
+            startY: doc.lastAutoTable.finalY + 12,
+            head: [[
+                'ID',
+                'Recipe',
+                'Review ID',
+                'Reviewer',
+                'Review Comment',
+                'Rating',
+                'Reported By',
+                'Date',
+                'Reason',
+                'Details',
+                'Visibility',
+                'Status'
+            ]],
+            body: reportRows,
+            theme: 'grid',
+            headStyles: {
+                fillColor: [190, 83, 24],
+                textColor: [255, 255, 255],
+                fontSize: 7
+            },
+            styles: {
+                fontSize: 7,
+                cellPadding: 2,
+                overflow: 'linebreak'
+            },
+            columnStyles: {
+                4: { cellWidth: 38 },
+                9: { cellWidth: 30 }
+            },
+            margin: {
+                left: 10,
+                right: 10,
+                bottom: 12
+            },
+            didDrawPage: function () {
+                const pageNumber = doc.internal.getCurrentPageInfo().pageNumber;
+
+                doc.setFontSize(8);
+                doc.setTextColor(120, 120, 120);
+
+                doc.text(
+                    `Recipe Portal | Page ${pageNumber}`,
+                    14,
+                    doc.internal.pageSize.height - 7
+                );
+            }
+        });
+
+        doc.save('Recipe_Portal_Review_Reports.pdf');
+    }
 
     /* =====================================
        HERO IMAGE AND FILTER OPTIONS
@@ -406,8 +763,44 @@ function ReviewReports() {
 
                     </div>
 
-                    <div className="reports-count">
-                        {reports.length} Reports
+                    {/* EXPORT BUTTONS */}
+
+                    <div className="review-report-heading-actions">
+
+                        <div className="reports-count">
+                            {reports.length} Reports
+                        </div>
+
+                        <div className="review-export-actions">
+
+                            <button
+                                type="button"
+                                className="review-export-btn excel-export-btn"
+                                onClick={exportReviewReportsExcel}
+                                disabled={
+                                    loading ||
+                                    !!error ||
+                                    filteredReports.length === 0
+                                }
+                            >
+                                Export Excel
+                            </button>
+
+                            <button
+                                type="button"
+                                className="review-export-btn pdf-export-btn"
+                                onClick={exportReviewReportsPDF}
+                                disabled={
+                                    loading ||
+                                    !!error ||
+                                    filteredReports.length === 0
+                                }
+                            >
+                                Export PDF
+                            </button>
+
+                        </div>
+
                     </div>
 
                 </div>
@@ -500,14 +893,17 @@ function ReviewReports() {
 
                         filteredReports.map(report => {
 
-                            const recipe = getRecipe(report);
+                            const recipe = getRecipe(
+                                report,
+                                databaseRecipes
+                            );
 
                             const recipeName =
                                 report.recipeName ||
-                                recipe?.name ||
+                                getRecipeName(recipe) ||
                                 `Recipe #${report.recipeId}`;
 
-                            const recipeImage = recipe?.image || '';
+                            const recipeImage = getRecipeImage(recipe);
 
                             return (
 
@@ -525,15 +921,21 @@ function ReviewReports() {
                                             <img
                                                 src={recipeImage}
                                                 alt={recipeName}
+                                                onError={event => {
+                                                    event.currentTarget.style.display = 'none';
+                                                    event.currentTarget.parentElement
+                                                        .querySelector('.image-placeholder')
+                                                        ?.classList.add('show-placeholder');
+                                                }}
                                             />
 
-                                        ) : (
+                                        ) : null}
 
-                                            <div className="image-placeholder">
-                                                No Image
-                                            </div>
-
-                                        )}
+                                        <div
+                                            className={`image-placeholder ${recipeImage ? '' : 'show-placeholder'}`}
+                                        >
+                                            No Image
+                                        </div>
 
                                     </div>
 

@@ -1,9 +1,18 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+
 import RecipeCard from '../components/RecipeCard';
 import { recipes } from '../data/recipes';
-import { getFeaturedRecipes, getCategories } from '../services/portalApi';
+
+import {
+    getRecipes,
+    getFeaturedRecipes,
+    getCategories
+} from '../services/portalApi';
+
+import { getImageUrl } from '../api';
+
 import './Home.css';
 
 const defaultStaticRecipes = [
@@ -12,7 +21,6 @@ const defaultStaticRecipes = [
         name: 'Vegetable Biryani',
         category: 'Indian',
         description: 'A delicious and flavorful vegetable biryani.',
-        image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=700',
         featured: true
     },
     {
@@ -20,7 +28,6 @@ const defaultStaticRecipes = [
         name: 'Masala Dosa',
         category: 'Indian',
         description: 'Crispy dosa served with chutney and sambar.',
-        image: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=700',
         featured: false
     },
     {
@@ -28,7 +35,6 @@ const defaultStaticRecipes = [
         name: 'Chocolate Cake',
         category: 'Dessert',
         description: 'A soft and rich chocolate cake.',
-        image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=700',
         featured: true
     },
     {
@@ -36,7 +42,6 @@ const defaultStaticRecipes = [
         name: 'Paneer Butter Masala',
         category: 'Indian',
         description: 'Creamy paneer cooked in a rich tomato gravy.',
-        image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=700',
         featured: false
     },
     {
@@ -44,7 +49,6 @@ const defaultStaticRecipes = [
         name: 'Fruit Salad',
         category: 'Healthy',
         description: 'A refreshing mix of fresh fruits.',
-        image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=700',
         featured: false
     }
 ];
@@ -77,11 +81,42 @@ function getSavedStaticRecipes() {
     }
 }
 
+function normalizeRecipeName(recipe) {
+    return String(recipe?.title || recipe?.name || '')
+        .trim()
+        .toLowerCase();
+}
+
+// Find the actual recipe from the local recipes data using its name.
+function getLocalRecipe(recipe) {
+    const recipeName = normalizeRecipeName(recipe);
+
+    return recipes.find(
+        (staticRecipe) =>
+            normalizeRecipeName(staticRecipe) === recipeName
+    ) || null;
+}
+
+function getLocalRecipeImage(recipe) {
+    const matchingRecipe = getLocalRecipe(recipe);
+
+    return matchingRecipe?.image || matchingRecipe?.image_url || null;
+}
+
+function getDatabaseRecipeImage(recipe) {
+    if (!recipe?.image_url) {
+        return null;
+    }
+
+    return getImageUrl(recipe.image_url);
+}
+
 function Home() {
     const navigate = useNavigate();
 
     const [search, setSearch] = useState('');
     const [backendRecipes, setBackendRecipes] = useState([]);
+    const [allDatabaseRecipes, setAllDatabaseRecipes] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
 
@@ -95,41 +130,78 @@ function Home() {
                 setIsLoading(true);
                 setErrorMessage('');
 
-                const [recipeResponse, categoryResponse] = await Promise.all([
+                const [
+                    featuredResponse,
+                    allRecipesResponse,
+                    categoryResponse
+                ] = await Promise.all([
                     getFeaturedRecipes(),
+                    getRecipes({
+                        page: 1,
+                        page_size: 100
+                    }),
                     getCategories()
                 ]);
 
-                const recipeData = Array.isArray(recipeResponse)
-                    ? recipeResponse
-                    : recipeResponse?.items || [];
+                const featuredData = Array.isArray(featuredResponse)
+                    ? featuredResponse
+                    : featuredResponse?.items || [];
+
+                const allRecipeData = Array.isArray(allRecipesResponse)
+                    ? allRecipesResponse
+                    : allRecipesResponse?.items || [];
 
                 const categoryData = Array.isArray(categoryResponse)
                     ? categoryResponse
                     : categoryResponse?.items || [];
 
-                const formattedRecipes = recipeData.map((recipe) => {
+                const formatRecipe = (recipe) => {
                     const category = categoryData.find(
                         (item) =>
                             Number(item.id) === Number(recipe.category_id)
                     );
 
+                    const databaseImage = getDatabaseRecipeImage(recipe);
+                    const localImage = getLocalRecipeImage(recipe);
+
                     return {
                         ...recipe,
+
                         id: recipe.id,
-                        title: recipe.title,
-                        name: recipe.title,
+
+                        routeId: `db-${recipe.id}`,
+
+                        title: recipe.title || recipe.name,
+                        name: recipe.title || recipe.name,
+
                         category: {
                             name: category?.name || 'Recipe'
                         },
+
+                        image: databaseImage || localImage,
                         image_url: recipe.image_url || null,
+
                         cook_time_minutes: recipe.cook_time_minutes,
-                        source: 'backend'
+
+                        source: 'database',
+                        isDatabaseRecipe: true
                     };
-                });
+                };
+
+                const formattedAllRecipes = allRecipeData
+                    .filter(
+                        (recipe) =>
+                            !recipe.status ||
+                            String(recipe.status).toLowerCase() === 'published'
+                    )
+                    .map(formatRecipe);
+
+                const formattedFeaturedRecipes = featuredData
+                    .map(formatRecipe);
 
                 if (isMounted) {
-                    setBackendRecipes(formattedRecipes);
+                    setAllDatabaseRecipes(formattedAllRecipes);
+                    setBackendRecipes(formattedFeaturedRecipes);
                 }
             } catch (error) {
                 console.error('Unable to load featured recipes:', error);
@@ -137,7 +209,7 @@ function Home() {
                 if (isMounted) {
                     setErrorMessage(
                         error.message ||
-                        'Unable to load database featured recipes.'
+                        'Unable to load database recipes.'
                     );
                 }
             } finally {
@@ -149,41 +221,120 @@ function Home() {
 
         loadFeaturedRecipes();
 
+        window.addEventListener(
+            'recipe-image-updated',
+            loadFeaturedRecipes
+        );
+
+        window.addEventListener(
+            'backend-recipes-updated',
+            loadFeaturedRecipes
+        );
+
         return () => {
             isMounted = false;
+
+            window.removeEventListener(
+                'recipe-image-updated',
+                loadFeaturedRecipes
+            );
+
+            window.removeEventListener(
+                'backend-recipes-updated',
+                loadFeaturedRecipes
+            );
         };
     }, []);
 
+    // Replace matching static featured recipes with database recipes.
     const staticFeaturedRecipes = staticRecipes
         .filter((recipe) => recipe.featured === true)
-        .map((recipe) => ({
-            ...recipe,
-            title: recipe.name,
-            name: recipe.name,
-            category: {
-                name: recipe.category || 'Recipe'
-            },
-            image_url: recipe.image || null,
-            source: 'static'
-        }));
+        .map((staticRecipe) => {
+            const matchingDatabaseRecipe = allDatabaseRecipes.find(
+                (databaseRecipe) =>
+                    normalizeRecipeName(databaseRecipe) ===
+                    normalizeRecipeName(staticRecipe)
+            );
 
-    const staticRecipeNames = new Set(
-        staticFeaturedRecipes.map(
-            (recipe) => (recipe.name || '').trim().toLowerCase()
-        )
+            const matchingLocalRecipe = getLocalRecipe(staticRecipe);
+            const localImage = getLocalRecipeImage(staticRecipe);
+
+            if (matchingDatabaseRecipe) {
+                return {
+                    ...matchingDatabaseRecipe,
+
+                    routeId: `db-${matchingDatabaseRecipe.id}`,
+                    isDatabaseRecipe: true,
+
+                    image:
+                        matchingDatabaseRecipe.image ||
+                        matchingDatabaseRecipe.image_url ||
+                        localImage,
+
+                    image_url: matchingDatabaseRecipe.image_url || null,
+
+                    featured: true,
+                    source: 'database'
+                };
+            }
+
+            // Use the actual local recipe ID, not the placeholder ID.
+            return {
+                ...staticRecipe,
+
+                id: matchingLocalRecipe?.id ?? staticRecipe.id,
+
+                title: staticRecipe.name,
+                name: staticRecipe.name,
+
+                category: {
+                    name: staticRecipe.category || 'Recipe'
+                },
+
+                image: localImage,
+                image_url: null,
+
+                source: 'static',
+                isDatabaseRecipe: false
+            };
+        });
+
+    // Avoid displaying the same recipe twice.
+    const displayedRecipeNames = new Set(
+        staticFeaturedRecipes.map(normalizeRecipeName)
     );
 
     const uniqueBackendRecipes = backendRecipes.filter(
         (recipe) =>
-            !staticRecipeNames.has(
-                (recipe.title || recipe.name || '').trim().toLowerCase()
-            )
+            !displayedRecipeNames.has(normalizeRecipeName(recipe))
     );
 
     const featuredRecipes = [
         ...staticFeaturedRecipes,
         ...uniqueBackendRecipes
-    ];
+    ].filter(
+        (recipe, index, self) =>
+            self.findIndex(
+                (item) =>
+                    String(item.routeId || item.id) ===
+                    String(recipe.routeId || recipe.id)
+            ) === index
+    );
+
+    // Count unique static and database recipes.
+    const totalRecipeCount = useMemo(() => {
+        const uniqueRecipes = new Set();
+
+        recipes.forEach((recipe) => {
+            uniqueRecipes.add(normalizeRecipeName(recipe));
+        });
+
+        allDatabaseRecipes.forEach((recipe) => {
+            uniqueRecipes.add(normalizeRecipeName(recipe));
+        });
+
+        return uniqueRecipes.size;
+    }, [allDatabaseRecipes]);
 
     const handleSearch = (event) => {
         event.preventDefault();
@@ -197,6 +348,7 @@ function Home() {
         );
     };
 
+    // Keep the existing static hero image.
     const heroImage = recipes[0]?.image;
 
     return (
@@ -229,6 +381,7 @@ function Home() {
                         onSubmit={handleSearch}
                         role="search"
                     >
+
                         <span className="home-search-icon" aria-hidden="true">
                             ⌕
                         </span>
@@ -244,6 +397,7 @@ function Home() {
                         <button type="submit">
                             Explore Now <span>→</span>
                         </button>
+
                     </form>
 
                     <div className="home-hero-note">
@@ -297,9 +451,7 @@ function Home() {
                 <div className="home-welcome-stats">
 
                     <div className="home-stat-item">
-                        <strong>
-                            {recipes.length + uniqueBackendRecipes.length}+
-                        </strong>
+                        <strong>{totalRecipeCount}+</strong>
                         <span>Recipes</span>
                     </div>
 
@@ -339,10 +491,11 @@ function Home() {
 
                     {categories.map((category) => (
                         <Link
-                            to="/recipes"
+                            to={`/recipes?category=${encodeURIComponent(category.name)}`}
                             className="home-category-item"
                             key={category.name}
                         >
+
                             <span className="home-category-icon">
                                 {category.icon}
                             </span>
@@ -354,6 +507,7 @@ function Home() {
                             <span className="home-category-arrow">
                                 Explore dishes →
                             </span>
+
                         </Link>
                     ))}
 
@@ -400,7 +554,7 @@ function Home() {
                     <div className="home-featured-grid">
                         {featuredRecipes.map((recipe) => (
                             <RecipeCard
-                                key={`${recipe.source}-${recipe.id}`}
+                                key={recipe.routeId || recipe.id}
                                 recipe={recipe}
                             />
                         ))}

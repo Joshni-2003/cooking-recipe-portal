@@ -1,8 +1,9 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest, getImageUrl } from '../api';
 import { submitRecipe } from '../services/portalApi';
+import { recipes as staticRecipes } from '../data/recipes';
 import MyRecipesHero from '../assets/MyRecipesHero.png';
 import './MyRecipes.css';
 
@@ -37,6 +38,7 @@ const statusLabels = {
 
 function getStatus(status) {
     const value = String(status || 'pending').toLowerCase();
+
     return statusLabels[value] ||
         value.charAt(0).toUpperCase() + value.slice(1);
 }
@@ -48,9 +50,41 @@ function getRecipeImage(recipe) {
         recipe?.imageUrl ||
         '';
 
-    return typeof image === 'string'
-        ? getImageUrl(image.trim())
-        : '';
+    if (typeof image === 'string' && image.trim()) {
+        const imagePath = image.trim();
+
+        const isInvalidSourcePath = imagePath
+            .toLowerCase()
+            .includes('/src/assets/');
+
+        if (!isInvalidSourcePath) {
+            if (
+                imagePath.startsWith('http://') ||
+                imagePath.startsWith('https://') ||
+                imagePath.startsWith('data:') ||
+                imagePath.startsWith('blob:') ||
+                imagePath.startsWith('/assets/')
+            ) {
+                return imagePath;
+            }
+
+            return getImageUrl(imagePath);
+        }
+    }
+
+    const recipeName = String(
+        recipe?.title || recipe?.name || ''
+    ).trim().toLowerCase();
+
+    const matchingRecipe = staticRecipes.find((item) => {
+        const staticName = String(
+            item.title || item.name || ''
+        ).trim().toLowerCase();
+
+        return staticName === recipeName;
+    });
+
+    return matchingRecipe?.image || '';
 }
 
 function getIngredients(value) {
@@ -58,6 +92,7 @@ function getIngredients(value) {
 
     return value.map((item) => {
         if (typeof item === 'string') return item;
+
         return (
             item?.ingredient_name ||
             item?.name ||
@@ -74,6 +109,7 @@ function getEditableIngredients(value) {
         .map((item) => {
             if (typeof item === 'string') {
                 const name = item.trim();
+
                 return name
                     ? { ingredient_name: name, quantity: null, unit: null }
                     : null;
@@ -102,6 +138,7 @@ function getInstructions(value) {
 
     return value.map((item) => {
         if (typeof item === 'string') return item;
+
         return item?.instruction || item?.step || item?.description || '';
     }).filter(Boolean);
 }
@@ -241,11 +278,11 @@ export default function MyRecipes() {
     const [imagePreview, setImagePreview] = useState('');
     const [imageFile, setImageFile] = useState(null);
     const [modalError, setModalError] = useState('');
-
     const [duplicateModal, setDuplicateModal] = useState(null);
     const [submittingId, setSubmittingId] = useState(null);
 
-    const loadRecipes = async () => {
+    // Load recipes and categories from backend.
+    const loadRecipes = useCallback(async () => {
         setLoading(true);
         setError('');
 
@@ -281,11 +318,24 @@ export default function MyRecipes() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
+    // Initial load and refresh when admin changes a recipe image.
     useEffect(() => {
         loadRecipes();
-    }, []);
+
+        window.addEventListener(
+            'recipe-image-updated',
+            loadRecipes
+        );
+
+        return () => {
+            window.removeEventListener(
+                'recipe-image-updated',
+                loadRecipes
+            );
+        };
+    }, [loadRecipes]);
 
     const counts = useMemo(() => ({
         All: recipes.length,
@@ -387,6 +437,7 @@ export default function MyRecipes() {
 
             if (field === 'ingredients') {
                 const currentItem = list[index];
+
                 list[index] =
                     typeof currentItem === 'object' && currentItem !== null
                         ? { ...currentItem, ingredient_name: value }
@@ -497,8 +548,6 @@ export default function MyRecipes() {
         setModalError('');
     };
 
-    // Upload recipe image and convert the returned path
-    // into a complete image URL.
     const uploadRecipeImage = async () => {
         if (!imageFile) {
             return getImageUrl(editingRecipe.image_url || '');
@@ -533,7 +582,6 @@ export default function MyRecipes() {
         }
     };
 
-    // Save edited recipe.
     const saveRecipe = async (event) => {
         event.preventDefault();
 
@@ -631,7 +679,6 @@ export default function MyRecipes() {
         }
     };
 
-    // First submission attempt.
     const handleSubmitRecipe = async (recipe) => {
         setError('');
         setMessage('');
@@ -667,7 +714,6 @@ export default function MyRecipes() {
         }
     };
 
-    // Continue submission after duplicate confirmation.
     const continueWithDuplicate = async () => {
         if (!duplicateModal?.recipe) return;
 
@@ -695,7 +741,6 @@ export default function MyRecipes() {
         }
     };
 
-    // Delete recipe.
     const deleteRecipe = async (recipe) => {
         const confirmed = window.confirm(
             `Are you sure you want to delete "${recipe.title}"?`
@@ -737,7 +782,6 @@ export default function MyRecipes() {
     return (
         <main className="my-recipes-page">
 
-            {/* Hero Section */}
             <section
                 className="my-recipes-hero"
                 style={{
@@ -777,7 +821,6 @@ export default function MyRecipes() {
                 </div>
             </section>
 
-            {/* Alerts */}
             {(message || error) && (
                 <div
                     className={`my-recipes-alert ${
@@ -799,7 +842,6 @@ export default function MyRecipes() {
                 </div>
             )}
 
-            {/* Overview */}
             <section className="my-recipes-overview">
 
                 <div className="my-recipes-overview-intro">
@@ -817,7 +859,6 @@ export default function MyRecipes() {
                     <span className="my-recipes-stat-icon">
                         <Icon name="chef" size={30} />
                     </span>
-
                     <div>
                         <strong>{counts.All}</strong>
                         <span>Total Recipes</span>
@@ -828,7 +869,6 @@ export default function MyRecipes() {
                     <span className="my-recipes-stat-icon">
                         <Icon name="heart" size={30} />
                     </span>
-
                     <div>
                         <strong>{counts.Draft}</strong>
                         <span>Draft Recipes</span>
@@ -839,7 +879,6 @@ export default function MyRecipes() {
                     <span className="my-recipes-stat-icon">
                         <Icon name="star" size={30} />
                     </span>
-
                     <div>
                         <strong>{counts.Pending}</strong>
                         <span>Pending Review</span>
@@ -850,7 +889,6 @@ export default function MyRecipes() {
                     <span className="my-recipes-stat-icon">
                         <Icon name="thumb" size={30} />
                     </span>
-
                     <div>
                         <strong>{counts.Approved}</strong>
                         <span>Approved</span>
@@ -859,7 +897,6 @@ export default function MyRecipes() {
 
             </section>
 
-            {/* Recipe Collection */}
             <section className="my-recipes-collection">
 
                 <div className="my-recipes-collection-heading">
@@ -868,7 +905,6 @@ export default function MyRecipes() {
                             <Icon name="star" size={25} />
                             Your Recipe Collection
                         </h2>
-
                         <p>
                             Explore all your recipes and manage them here.
                         </p>
@@ -924,7 +960,6 @@ export default function MyRecipes() {
                     </div>
                 </div>
 
-                {/* Filter Tabs */}
                 <div className="my-recipes-filter-tabs">
                     {[
                         'All',
@@ -950,7 +985,6 @@ export default function MyRecipes() {
                     ))}
                 </div>
 
-                {/* Loading */}
                 {loading ? (
                     <div className="my-recipes-state">
                         <span className="my-recipes-loader" />
@@ -962,7 +996,6 @@ export default function MyRecipes() {
 
                 ) : filteredRecipes.length === 0 ? (
 
-                    /* Empty State */
                     <div className="my-recipes-state">
                         <div className="my-recipes-empty-icon">
                             <Icon name="chef" size={42} />
@@ -991,7 +1024,6 @@ export default function MyRecipes() {
 
                 ) : (
 
-                    /* Recipe Cards */
                     <div className="my-recipes-grid">
 
                         {filteredRecipes.map((recipe) => (
@@ -1178,7 +1210,6 @@ export default function MyRecipes() {
 
             </section>
 
-            {/* Bottom Banner */}
             <section className="my-recipes-bottom-banner">
                 <span className="my-recipes-leaf-decoration">✦</span>
                 <span className="my-recipes-bottom-line" />
@@ -1188,7 +1219,6 @@ export default function MyRecipes() {
                 <span className="my-recipes-leaf-decoration">✦</span>
             </section>
 
-            {/* Edit Recipe Modal */}
             {editingRecipe && (
                 <div
                     className="my-recipes-modal-backdrop"
@@ -1295,7 +1325,7 @@ export default function MyRecipes() {
 
                                     <input
                                         type="number"
-                                        min="1"
+                                        min="0"
                                         value={editingRecipe.cook_time_minutes}
                                         onChange={(event) =>
                                             updateEditField(
@@ -1359,7 +1389,6 @@ export default function MyRecipes() {
 
                             </div>
 
-                            {/* Recipe Image */}
                             <div className="my-recipes-form-section">
                                 <h3>Recipe Image</h3>
 
@@ -1414,7 +1443,6 @@ export default function MyRecipes() {
                                 </div>
                             </div>
 
-                            {/* Ingredients */}
                             <div className="my-recipes-form-section">
 
                                 <div className="my-recipes-section-title">
@@ -1505,10 +1533,7 @@ export default function MyRecipes() {
                                                         )
                                                     }
                                                 >
-                                                    <Icon
-                                                        name="trash"
-                                                        size={16}
-                                                    />
+                                                    <Icon name="trash" size={16} />
                                                 </button>
                                             </div>
                                         )
@@ -1517,7 +1542,6 @@ export default function MyRecipes() {
                                 </div>
                             </div>
 
-                            {/* Cooking Instructions */}
                             <div className="my-recipes-form-section">
 
                                 <div className="my-recipes-section-title">
@@ -1604,10 +1628,7 @@ export default function MyRecipes() {
                                                         )
                                                     }
                                                 >
-                                                    <Icon
-                                                        name="trash"
-                                                        size={16}
-                                                    />
+                                                    <Icon name="trash" size={16} />
                                                 </button>
                                             </div>
                                         )
@@ -1616,7 +1637,6 @@ export default function MyRecipes() {
                                 </div>
                             </div>
 
-                            {/* Dietary Preferences */}
                             <div className="my-recipes-form-section">
                                 <h3>Dietary Preferences</h3>
 
@@ -1629,12 +1649,9 @@ export default function MyRecipes() {
                                         >
                                             <input
                                                 type="checkbox"
-                                                checked={
-                                                    (
-                                                        editingRecipe.dietary_preferences ||
-                                                        []
-                                                    ).includes(option)
-                                                }
+                                                checked={(
+                                                    editingRecipe.dietary_preferences || []
+                                                ).includes(option)}
                                                 onChange={() =>
                                                     toggleArrayValue(
                                                         'dietary_preferences',
@@ -1650,7 +1667,6 @@ export default function MyRecipes() {
                                 </div>
                             </div>
 
-                            {/* Allergens */}
                             <div className="my-recipes-form-section">
                                 <h3>Allergens</h3>
 
@@ -1663,12 +1679,9 @@ export default function MyRecipes() {
                                         >
                                             <input
                                                 type="checkbox"
-                                                checked={
-                                                    (
-                                                        editingRecipe.allergens ||
-                                                        []
-                                                    ).includes(option)
-                                                }
+                                                checked={(
+                                                    editingRecipe.allergens || []
+                                                ).includes(option)}
                                                 onChange={() =>
                                                     toggleArrayValue(
                                                         'allergens',
@@ -1684,7 +1697,6 @@ export default function MyRecipes() {
                                 </div>
                             </div>
 
-                            {/* Modal Actions */}
                             <div className="my-recipes-modal-actions">
 
                                 <button
@@ -1713,7 +1725,6 @@ export default function MyRecipes() {
                 </div>
             )}
 
-            {/* Duplicate Recipe Warning Modal */}
             {duplicateModal && (
                 <div className="my-recipes-modal-backdrop">
 

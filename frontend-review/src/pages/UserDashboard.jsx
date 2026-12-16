@@ -1,14 +1,14 @@
 
 import './UserDashboard.css';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useFavorites } from '../context/FavoritesContext';
 import { recipes as staticRecipes } from '../data/recipes';
 
 import {
     getRecipes,
-    getFavorites,
     getCategories
 } from '../services/portalApi';
 
@@ -21,44 +21,30 @@ import dashboardInspirationImage from '../assets/DashboardInspiration.jpg';
 import loginFoodImage from '../assets/LoginFood.jpg';
 
 
-function loadFavoriteItems() {
-    try {
-        const savedFavorites = localStorage.getItem('favorites');
-
-        if (!savedFavorites) return [];
-
-        const parsedFavorites = JSON.parse(savedFavorites);
-
-        return Array.isArray(parsedFavorites) ? parsedFavorites : [];
-    } catch (error) {
-        console.error('Unable to load favorites:', error);
-        return [];
-    }
-}
-
-
-function getRecipeId(recipe) {
-    return recipe?.id ?? recipe?._id ?? recipe?.recipeId;
-}
-
-
+// Get a unique key for each favorite.
 function getFavoriteKey(favorite) {
     if (favorite === null || favorite === undefined) {
         return null;
     }
 
     if (typeof favorite === 'object') {
-        const id = getRecipeId(favorite);
+        const id =
+            favorite.id ??
+            favorite._id ??
+            favorite.recipeId;
 
-        return id !== undefined && id !== null
-            ? String(id)
-            : JSON.stringify(favorite);
+        if (id === undefined || id === null) {
+            return null;
+        }
+
+        return `db-${id}`;
     }
 
     return String(favorite);
 }
 
 
+// Handle different API response formats.
 function getCollection(response) {
     if (Array.isArray(response)) {
         return response;
@@ -80,6 +66,16 @@ function getCollection(response) {
 }
 
 
+// Normalize recipe names for duplicate checking.
+function normalizeRecipeName(name) {
+    return String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+}
+
+
+// Count recipe preparation steps.
 function getRecipeSteps(recipe) {
     if (Array.isArray(recipe?.steps)) {
         return recipe.steps.length;
@@ -96,12 +92,33 @@ function getRecipeSteps(recipe) {
 function UserDashboard() {
     const { user } = useAuth();
 
-    const [favoriteCount, setFavoriteCount] = useState(0);
+    const {
+        favorites = [],
+        favoritesLoading
+    } = useFavorites();
+
     const [allRecipes, setAllRecipes] = useState([]);
     const [categoryCount, setCategoryCount] = useState(0);
     const [instructionCount, setInstructionCount] = useState(0);
     const [dashboardLoading, setDashboardLoading] = useState(true);
 
+    // Calculate favorites using FavoritesContext.
+    const favoriteCount = useMemo(() => {
+        if (!Array.isArray(favorites)) {
+            return 0;
+        }
+
+        const favoriteKeys = new Set(
+            favorites
+                .map(getFavoriteKey)
+                .filter(Boolean)
+        );
+
+        return favoriteKeys.size;
+    }, [favorites]);
+
+
+    // Load dashboard recipe and category statistics.
     useEffect(() => {
         let isMounted = true;
 
@@ -115,25 +132,24 @@ function UserDashboard() {
                     sort_by: 'created_at',
                     order: 'desc'
                 }),
-                getFavorites(),
                 getCategories()
             ]);
 
             if (!isMounted) return;
 
             let databaseRecipes = [];
-            let backendFavorites = [];
             let backendCategories = [];
 
+            // Get published database recipes.
             if (results[0].status === 'fulfilled') {
                 const recipeResponse = results[0].value;
 
-                const backendItems = Array.isArray(recipeResponse?.items)
-                    ? recipeResponse.items
-                    : [];
+                const backendItems = getCollection(recipeResponse);
 
                 databaseRecipes = backendItems.filter(
-                    recipe => recipe.status === 'published'
+                    recipe =>
+                        String(recipe.status || '').toLowerCase() ===
+                        'published'
                 );
             } else {
                 console.error(
@@ -142,25 +158,17 @@ function UserDashboard() {
                 );
             }
 
+            // Get categories.
             if (results[1].status === 'fulfilled') {
-                backendFavorites = getCollection(results[1].value);
+                backendCategories = getCollection(results[1].value);
             } else {
                 console.error(
-                    'Unable to load favorites:',
+                    'Unable to load categories:',
                     results[1].reason
                 );
             }
 
-            if (results[2].status === 'fulfilled') {
-                backendCategories = getCollection(results[2].value);
-            } else {
-                console.error(
-                    'Unable to load categories:',
-                    results[2].reason
-                );
-            }
-
-            // Use the same category mapping as Explore Recipes.
+            // Category mapping.
             const categoryMap = new Map(
                 backendCategories.map(category => [
                     Number(category.id),
@@ -168,59 +176,68 @@ function UserDashboard() {
                 ])
             );
 
-            // Convert database recipes into the same category structure
-            // used by Explore Recipes.
+            // Normalize database recipes.
             const normalizedDatabaseRecipes = databaseRecipes.map(recipe => ({
                 ...recipe,
-                name: recipe.title,
+                name: recipe.title || recipe.name,
                 category:
-                    categoryMap.get(Number(recipe.category_id)) || 'Other',
+                    categoryMap.get(Number(recipe.category_id)) ||
+                    recipe.category ||
+                    'Other',
                 instructions: Array.isArray(recipe.steps)
                     ? recipe.steps
                         .slice()
                         .sort((a, b) => a.step_number - b.step_number)
                         .map(step => step.instruction)
-                    : []
+                    : Array.isArray(recipe.instructions)
+                        ? recipe.instructions
+                        : []
             }));
 
-            // Explore Recipes combines static and database recipes.
+            // Combine static and database recipes.
             const combinedRecipes = [
                 ...staticRecipes,
                 ...normalizedDatabaseRecipes
             ];
 
-            setAllRecipes(combinedRecipes);
+            // Remove duplicate recipes by name.
+            // Database recipes replace matching static recipes.
+            const uniqueRecipesMap = new Map();
 
-            // Count unique categories from the combined recipe list.
+            combinedRecipes.forEach(recipe => {
+                const recipeName = normalizeRecipeName(
+                    recipe.name || recipe.title
+                );
+
+                if (recipeName) {
+                    uniqueRecipesMap.set(recipeName, recipe);
+                }
+            });
+
+            const uniqueRecipes = Array.from(
+                uniqueRecipesMap.values()
+            );
+
+            if (!isMounted) return;
+
+            setAllRecipes(uniqueRecipes);
+
+            // Count unique categories.
             const uniqueCategories = new Set(
-                combinedRecipes
+                uniqueRecipes
                     .map(recipe => recipe.category)
                     .filter(Boolean)
             );
 
             setCategoryCount(uniqueCategories.size);
 
-            // Count cooking steps across the combined recipe list.
-            const totalInstructions = combinedRecipes.reduce(
+            // Count total cooking steps.
+            const totalInstructions = uniqueRecipes.reduce(
                 (total, recipe) => total + getRecipeSteps(recipe),
                 0
             );
 
             setInstructionCount(totalInstructions);
-
-            // Count backend and local favorites.
-            const localFavorites = loadFavoriteItems();
-
-            const favoriteKeys = new Set(
-                [
-                    ...backendFavorites,
-                    ...localFavorites
-                ]
-                    .map(getFavoriteKey)
-                    .filter(Boolean)
-            );
-
-            setFavoriteCount(favoriteKeys.size);
 
             setDashboardLoading(false);
         }
@@ -247,6 +264,7 @@ function UserDashboard() {
         'Food Lover';
 
 
+    // Dashboard statistics.
     const stats = [
         {
             icon: '🍲',
@@ -257,7 +275,10 @@ function UserDashboard() {
         },
         {
             icon: '❤️',
-            count: dashboardLoading ? '...' : favoriteCount,
+            count:
+                dashboardLoading || favoritesLoading
+                    ? '...'
+                    : favoriteCount,
             label: 'My Favorites',
             color: 'pink',
             description: 'Your saved dishes'
@@ -279,6 +300,7 @@ function UserDashboard() {
     ];
 
 
+    // Quick access links.
     const quickLinks = [
         {
             title: 'My Profile',
@@ -447,6 +469,7 @@ function UserDashboard() {
                         >
 
                             <div className="dashboard-stat-top">
+
                                 <div className="dashboard-stat-icon">
                                     {item.icon}
                                 </div>
@@ -454,6 +477,7 @@ function UserDashboard() {
                                 <span className="dashboard-stat-number">
                                     0{index + 1}
                                 </span>
+
                             </div>
 
                             <div className="dashboard-stat-details">

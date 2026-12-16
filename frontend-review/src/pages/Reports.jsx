@@ -4,10 +4,15 @@ import { useState, useEffect } from 'react';
 
 import {
     getReports,
-    resolveReport
+    resolveReport,
+    getAdminAnalytics
 } from '../services/portalApi';
 
 import reportsHeroImage from '../assets/reports-hero.png';
+
+import * as XLSX from 'xlsx';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const moderationColors = ['#319967', '#f5a000', '#ed4949'];
 
@@ -71,7 +76,10 @@ function ReportIcon({ type }) {
 }
 
 function createPieGradient(items, colors) {
-    const total = items.reduce((sum, item) => sum + item.count, 0);
+    const total = items.reduce(
+        (sum, item) => sum + Number(item.count || 0),
+        0
+    );
 
     if (!total) {
         return 'conic-gradient(#eee8e2 0deg 360deg)';
@@ -80,7 +88,8 @@ function createPieGradient(items, colors) {
     let angle = 0;
 
     const segments = items.map((item, index) => {
-        const nextAngle = angle + (item.count / total) * 360;
+        const nextAngle =
+            angle + (Number(item.count || 0) / total) * 360;
 
         const segment =
             `${colors[index % colors.length]} ${angle}deg ${nextAngle}deg`;
@@ -93,80 +102,85 @@ function createPieGradient(items, colors) {
 }
 
 function Reports() {
-    // Dashboard statistics
-    const [reportData] = useState({
-        totalUsers: 25,
-        activeUsers: 20,
-        inactiveUsers: 5,
-        totalRecipes: 18,
-        totalReviews: 32,
-        averageRating: 4.3,
-        approved: 10,
-        pending: 5,
-        rejected: 3,
-        featuredRecipes: 4
+    // LIVE ANALYTICS DATA
+    const [reportData, setReportData] = useState({
+        totalUsers: 0,
+        activeUsers: 0,
+        inactiveUsers: 0,
+        totalRecipes: 0,
+        totalReviews: 0,
+        averageRating: 0,
+        approved: 0,
+        pending: 0,
+        rejected: 0,
+        featuredRecipes: 0
     });
 
-    // Category statistics
-    const [categoryData] = useState([
-        { name: 'Indian', count: 8 },
-        { name: 'Desserts', count: 4 },
-        { name: 'Chinese', count: 3 },
-        { name: 'Italian', count: 2 },
-        { name: 'Healthy', count: 1 }
-    ]);
+    const [categoryData, setCategoryData] = useState([]);
+    const [activities, setActivities] = useState([]);
 
-    // Recent activities
-    const [activities] = useState([
-        {
-            id: 1,
-            activity: 'New recipe submitted',
-            recipe: 'Vegetable Biryani',
-            user: 'Rahul',
-            date: '2026-11-11',
-            status: 'Pending'
-        },
-        {
-            id: 2,
-            activity: 'Recipe approved',
-            recipe: 'Chocolate Cake',
-            user: 'Priya',
-            date: '2026-11-10',
-            status: 'Approved'
-        },
-        {
-            id: 3,
-            activity: 'New review added',
-            recipe: 'Masala Dosa',
-            user: 'Arun',
-            date: '2026-11-10',
-            status: 'Completed'
-        },
-        {
-            id: 4,
-            activity: 'Recipe rejected',
-            recipe: 'Fruit Salad',
-            user: 'Sneha',
-            date: '2026-11-09',
-            status: 'Rejected'
-        }
-    ]);
+    const [analyticsLoading, setAnalyticsLoading] = useState(true);
+    const [analyticsError, setAnalyticsError] = useState('');
 
-    // API reports
+    // CONTENT REPORTS
     const [contentReports, setContentReports] = useState([]);
     const [reportsLoading, setReportsLoading] = useState(true);
     const [reportsError, setReportsError] = useState('');
     const [resolvingId, setResolvingId] = useState(null);
 
-    // Date filter
+    // DATE FILTER
     const [dateFilter, setDateFilter] = useState('all');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
 
+    // LOAD DATA
     useEffect(() => {
+        loadAnalytics();
         loadContentReports();
     }, []);
 
+    // LOAD ADMIN ANALYTICS
+    async function loadAnalytics() {
+        try {
+            setAnalyticsLoading(true);
+            setAnalyticsError('');
+
+            const data = await getAdminAnalytics();
+
+            setReportData(data?.reportData || {
+                totalUsers: 0,
+                activeUsers: 0,
+                inactiveUsers: 0,
+                totalRecipes: 0,
+                totalReviews: 0,
+                averageRating: 0,
+                approved: 0,
+                pending: 0,
+                rejected: 0,
+                featuredRecipes: 0
+            });
+
+            setCategoryData(
+                Array.isArray(data?.categoryData)
+                    ? data.categoryData
+                    : []
+            );
+
+            setActivities(
+                Array.isArray(data?.activities)
+                    ? data.activities
+                    : []
+            );
+        } catch (error) {
+            setAnalyticsError(
+                error.message || 'Failed to load analytics'
+            );
+        } finally {
+            setAnalyticsLoading(false);
+        }
+    }
+
+    // LOAD CONTENT REPORTS
     async function loadContentReports() {
         try {
             setReportsLoading(true);
@@ -186,6 +200,7 @@ function Reports() {
         }
     }
 
+    // RESOLVE CONTENT REPORT
     async function handleResolveReport(reportId) {
         try {
             setResolvingId(reportId);
@@ -202,24 +217,28 @@ function Reports() {
         }
     }
 
+    // CHART DATA
     const totalStatuses =
-        reportData.approved +
-        reportData.pending +
-        reportData.rejected;
+        Number(reportData.approved || 0) +
+        Number(reportData.pending || 0) +
+        Number(reportData.rejected || 0);
 
     const moderationData = [
-        { title: 'Approved', count: reportData.approved },
-        { title: 'Pending', count: reportData.pending },
-        { title: 'Rejected', count: reportData.rejected }
+        { title: 'Approved', count: Number(reportData.approved || 0) },
+        { title: 'Pending', count: Number(reportData.pending || 0) },
+        { title: 'Rejected', count: Number(reportData.rejected || 0) }
     ];
 
     const categoryTotal = categoryData.reduce(
-        (sum, category) => sum + category.count,
+        (sum, category) => sum + Number(category.count || 0),
         0
     );
 
+    // HELPER FUNCTIONS
     function calculatePercentage(count, total) {
-        return total ? Math.round((count / total) * 100) : 0;
+        return total
+            ? Math.round((count / total) * 100)
+            : 0;
     }
 
     function formatDate(date) {
@@ -227,7 +246,9 @@ function Reports() {
 
         const parsedDate = new Date(date);
 
-        if (Number.isNaN(parsedDate.getTime())) return 'N/A';
+        if (Number.isNaN(parsedDate.getTime())) {
+            return 'N/A';
+        }
 
         return parsedDate.toLocaleDateString('en-IN', {
             day: '2-digit',
@@ -236,15 +257,23 @@ function Reports() {
         });
     }
 
-    // Activity date filtering
+    // ACTIVITY DATE FILTERING
     const filteredActivities = activities.filter((item) => {
         const activityDate = item.date;
+
+        if (!activityDate) return dateFilter === 'all';
 
         if (dateFilter === 'all') return true;
 
         if (dateFilter === 'custom') {
-            if (startDate && activityDate < startDate) return false;
-            if (endDate && activityDate > endDate) return false;
+            if (startDate && activityDate < startDate) {
+                return false;
+            }
+
+            if (endDate && activityDate > endDate) {
+                return false;
+            }
+
             return true;
         }
 
@@ -269,10 +298,12 @@ function Reports() {
         );
     });
 
+    // CONTENT REPORT HELPERS
     function getReportType(report) {
         if (report.review_id != null) return 'Review Report';
         if (report.recipe_id != null) return 'Recipe Report';
         if (report.static_recipe_id != null) return 'Static Recipe';
+
         return 'Unknown';
     }
 
@@ -292,7 +323,404 @@ function Reports() {
         return 'Unknown';
     }
 
-    // All seven summary cards, including their actual values
+    // EXPORT DATE
+    function getExportDate() {
+        return new Date().toLocaleString('en-IN');
+    }
+
+    // EXCEL EXPORT
+    function exportExcel() {
+        try {
+            const workbook = XLSX.utils.book_new();
+
+            // OVERVIEW SHEET
+            const overviewRows = [
+                ['Recipe Portal - Reports & Analytics'],
+                ['Generated On', getExportDate()],
+                [],
+                ['Metric', 'Value'],
+                ['Total Users', reportData.totalUsers],
+                ['Active Users', reportData.activeUsers],
+                ['Inactive Users', reportData.inactiveUsers],
+                ['Total Recipes', reportData.totalRecipes],
+                ['Total Reviews', reportData.totalReviews],
+                ['Average Rating', reportData.averageRating],
+                ['Featured Recipes', reportData.featuredRecipes],
+                ['Total Moderation Submissions', totalStatuses]
+            ];
+
+            const overviewSheet = XLSX.utils.aoa_to_sheet(overviewRows);
+            overviewSheet['!cols'] = [
+                { wch: 34 },
+                { wch: 22 }
+            ];
+
+            XLSX.utils.book_append_sheet(
+                workbook,
+                overviewSheet,
+                'Overview'
+            );
+
+            // MODERATION SHEET
+            const moderationRows = [
+                ['Status', 'Count', 'Percentage']
+            ];
+
+            moderationData.forEach((item) => {
+                moderationRows.push([
+                    item.title,
+                    item.count,
+                    `${calculatePercentage(item.count, totalStatuses)}%`
+                ]);
+            });
+
+            const moderationSheet =
+                XLSX.utils.aoa_to_sheet(moderationRows);
+
+            moderationSheet['!cols'] = [
+                { wch: 20 },
+                { wch: 15 },
+                { wch: 18 }
+            ];
+
+            XLSX.utils.book_append_sheet(
+                workbook,
+                moderationSheet,
+                'Moderation'
+            );
+
+            // CATEGORIES SHEET
+            const categoryRows = [
+                ['Category', 'Recipe Count', 'Percentage']
+            ];
+
+            categoryData.forEach((category) => {
+                categoryRows.push([
+                    category.name,
+                    Number(category.count || 0),
+                    `${calculatePercentage(category.count, categoryTotal)}%`
+                ]);
+            });
+
+            const categorySheet =
+                XLSX.utils.aoa_to_sheet(categoryRows);
+
+            categorySheet['!cols'] = [
+                { wch: 25 },
+                { wch: 18 },
+                { wch: 18 }
+            ];
+
+            XLSX.utils.book_append_sheet(
+                workbook,
+                categorySheet,
+                'Categories'
+            );
+
+            // RECENT ACTIVITY SHEET
+            const activityRows = [
+                ['Activity', 'User', 'Date', 'Details']
+            ];
+
+            filteredActivities.forEach((item) => {
+                activityRows.push([
+                    item.activity || 'N/A',
+                    item.user || 'N/A',
+                    formatDate(item.date),
+                    item.details || 'N/A'
+                ]);
+            });
+
+            const activitySheet =
+                XLSX.utils.aoa_to_sheet(activityRows);
+
+            activitySheet['!cols'] = [
+                { wch: 28 },
+                { wch: 22 },
+                { wch: 18 },
+                { wch: 45 }
+            ];
+
+            XLSX.utils.book_append_sheet(
+                workbook,
+                activitySheet,
+                'Recent Activity'
+            );
+
+            // CONTENT REPORTS SHEET
+            const contentReportRows = [
+                [
+                    'Report ID',
+                    'Type',
+                    'Reported Item',
+                    'Reporter ID',
+                    'Reason',
+                    'Date',
+                    'Status'
+                ]
+            ];
+
+            contentReports.forEach((report) => {
+                contentReportRows.push([
+                    report.id,
+                    getReportType(report),
+                    getReportedItem(report),
+                    report.reporter_id ?? 'N/A',
+                    report.reason || 'N/A',
+                    formatDate(report.created_at),
+                    report.status || 'N/A'
+                ]);
+            });
+
+            const contentReportSheet =
+                XLSX.utils.aoa_to_sheet(contentReportRows);
+
+            contentReportSheet['!cols'] = [
+                { wch: 13 },
+                { wch: 20 },
+                { wch: 22 },
+                { wch: 16 },
+                { wch: 25 },
+                { wch: 18 },
+                { wch: 18 }
+            ];
+
+            XLSX.utils.book_append_sheet(
+                workbook,
+                contentReportSheet,
+                'Content Reports'
+            );
+
+            XLSX.writeFile(
+                workbook,
+                'Recipe_Portal_Reports_Analytics.xlsx'
+            );
+        } catch (error) {
+            console.error('Excel export failed:', error);
+            window.alert('Unable to export Excel file. Please try again.');
+        }
+    }
+
+    // PDF EXPORT
+    function exportPDF() {
+        try {
+            const doc = new jsPDF({
+                orientation: 'landscape',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+
+            // PDF TITLE
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(20);
+            doc.setTextColor(91, 48, 29);
+
+            doc.text(
+                'Recipe Portal - Reports & Analytics',
+                14,
+                18
+            );
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(110, 100, 90);
+
+            doc.text(
+                `Generated On: ${getExportDate()}`,
+                14,
+                25
+            );
+
+            // OVERVIEW TABLE
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.setTextColor(91, 48, 29);
+
+            doc.text('Portal Performance Overview', 14, 36);
+
+            autoTable(doc, {
+                startY: 41,
+                head: [['Metric', 'Value']],
+                body: [
+                    ['Total Users', reportData.totalUsers],
+                    ['Active Users', reportData.activeUsers],
+                    ['Inactive Users', reportData.inactiveUsers],
+                    ['Total Recipes', reportData.totalRecipes],
+                    ['Total Reviews', reportData.totalReviews],
+                    ['Average Rating', `${reportData.averageRating}/5`],
+                    ['Featured Recipes', reportData.featuredRecipes]
+                ],
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [91, 48, 29],
+                    textColor: [255, 255, 255]
+                },
+                styles: {
+                    fontSize: 9,
+                    cellPadding: 3
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            // MODERATION TABLE
+            let currentY = doc.lastAutoTable.finalY + 12;
+
+            doc.setFontSize(13);
+            doc.setTextColor(91, 48, 29);
+            doc.text('Recipe Moderation Statistics', 14, currentY);
+
+            autoTable(doc, {
+                startY: currentY + 5,
+                head: [['Status', 'Count', 'Percentage']],
+                body: moderationData.map((item) => [
+                    item.title,
+                    item.count,
+                    `${calculatePercentage(item.count, totalStatuses)}%`
+                ]),
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [91, 48, 29],
+                    textColor: [255, 255, 255]
+                },
+                styles: {
+                    fontSize: 9,
+                    cellPadding: 3
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            // CATEGORY TABLE
+            currentY = doc.lastAutoTable.finalY + 12;
+
+            doc.setFontSize(13);
+            doc.setTextColor(91, 48, 29);
+            doc.text('Recipes by Category', 14, currentY);
+
+            autoTable(doc, {
+                startY: currentY + 5,
+                head: [['Category', 'Recipe Count', 'Percentage']],
+                body: categoryData.map((category) => [
+                    category.name,
+                    Number(category.count || 0),
+                    `${calculatePercentage(category.count, categoryTotal)}%`
+                ]),
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [91, 48, 29],
+                    textColor: [255, 255, 255]
+                },
+                styles: {
+                    fontSize: 9,
+                    cellPadding: 3
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            // RECENT ACTIVITY TABLE
+            doc.addPage();
+
+            doc.setFontSize(15);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(91, 48, 29);
+            doc.text('Recent Portal Activity', 14, 18);
+
+            autoTable(doc, {
+                startY: 24,
+                head: [['Activity', 'User', 'Date', 'Details']],
+                body: filteredActivities.map((item) => [
+                    item.activity || 'N/A',
+                    item.user || 'N/A',
+                    formatDate(item.date),
+                    item.details || 'N/A'
+                ]),
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [91, 48, 29],
+                    textColor: [255, 255, 255]
+                },
+                styles: {
+                    fontSize: 8,
+                    cellPadding: 3,
+                    overflow: 'linebreak'
+                },
+                columnStyles: {
+                    0: { cellWidth: 48 },
+                    1: { cellWidth: 40 },
+                    2: { cellWidth: 30 },
+                    3: { cellWidth: 'auto' }
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            // CONTENT REPORTS TABLE
+            doc.addPage();
+
+            doc.setFontSize(15);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(91, 48, 29);
+            doc.text('Content Reports', 14, 18);
+
+            autoTable(doc, {
+                startY: 24,
+                head: [[
+                    'ID',
+                    'Type',
+                    'Reported Item',
+                    'Reporter',
+                    'Reason',
+                    'Date',
+                    'Status'
+                ]],
+                body: contentReports.map((report) => [
+                    report.id,
+                    getReportType(report),
+                    getReportedItem(report),
+                    report.reporter_id ?? 'N/A',
+                    report.reason || 'N/A',
+                    formatDate(report.created_at),
+                    report.status || 'N/A'
+                ]),
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [91, 48, 29],
+                    textColor: [255, 255, 255]
+                },
+                styles: {
+                    fontSize: 8,
+                    cellPadding: 3,
+                    overflow: 'linebreak'
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            // PAGE NUMBERS
+            const pageCount = doc.internal.getNumberOfPages();
+
+            for (let page = 1; page <= pageCount; page++) {
+                doc.setPage(page);
+
+                doc.setFontSize(8);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(120, 110, 100);
+
+                doc.text(
+                    `Recipe Portal | Page ${page} of ${pageCount}`,
+                    pageWidth - 14,
+                    doc.internal.pageSize.getHeight() - 8,
+                    { align: 'right' }
+                );
+            }
+
+            doc.save('Recipe_Portal_Reports_Analytics.pdf');
+        } catch (error) {
+            console.error('PDF export failed:', error);
+            window.alert('Unable to export PDF file. Please try again.');
+        }
+    }
+
+    // SUMMARY CARDS
     const summaryCards = [
         {
             title: 'Total Users',
@@ -309,7 +737,7 @@ function Reports() {
         {
             title: 'Inactive Users',
             value: reportData.inactiveUsers,
-            subtitle: 'Inactive accounts',
+            subtitle: 'Deleted accounts',
             icon: 'inactive'
         },
         {
@@ -321,7 +749,7 @@ function Reports() {
         {
             title: 'Total Reviews',
             value: reportData.totalReviews,
-            subtitle: 'Community reviews',
+            subtitle: 'Active community reviews',
             icon: 'reviews'
         },
         {
@@ -337,6 +765,10 @@ function Reports() {
             icon: 'featured'
         }
     ];
+
+    const exportDisabled =
+        analyticsLoading || reportsLoading ||
+        Boolean(analyticsError) || Boolean(reportsError);
 
     return (
         <main className="reports-page">
@@ -367,42 +799,75 @@ function Reports() {
                 </div>
             </section>
 
+            {/* EXPORT ACTIONS */}
+            <section className="reports-export-actions">
+                <button
+                    type="button"
+                    className="reports-export-btn reports-export-excel"
+                    onClick={exportExcel}
+                    disabled={exportDisabled}
+                >
+                    Export Excel
+                </button>
+
+                <button
+                    type="button"
+                    className="reports-export-btn reports-export-pdf"
+                    onClick={exportPDF}
+                    disabled={exportDisabled}
+                >
+                    Export PDF
+                </button>
+            </section>
+
             {/* OVERVIEW */}
             <section className="reports-overview">
                 <div className="reports-section-heading">
                     <span className="reports-eyebrow">OVERVIEW</span>
-
                     <h2>Portal Performance</h2>
-
                     <p>
                         A complete overview of your platform statistics.
                     </p>
                 </div>
 
-                {/* SEVEN SUMMARY CARDS */}
-                <div className="report-summary">
-                    {summaryCards.map((card, index) => (
-                        <article className="report-card" key={card.title}>
-                            <div className="report-card-icon">
-                                <ReportIcon type={card.icon} />
-                            </div>
+                {analyticsLoading && (
+                    <p className="admin-empty">
+                        Loading analytics...
+                    </p>
+                )}
 
-                            <div className="report-card-content">
-                                <span className="report-card-number">
-                                    {String(index + 1).padStart(2, '0')}
-                                </span>
+                {analyticsError && (
+                    <p className="admin-empty">
+                        {analyticsError}
+                    </p>
+                )}
 
-                                <h3>{card.title}</h3>
+                {!analyticsLoading && !analyticsError && (
+                    <div className="report-summary">
+                        {summaryCards.map((card, index) => (
+                            <article
+                                className="report-card"
+                                key={card.title}
+                            >
+                                <div className="report-card-icon">
+                                    <ReportIcon type={card.icon} />
+                                </div>
 
-                                <h2>{card.value}</h2>
+                                <div className="report-card-content">
+                                    <span className="report-card-number">
+                                        {String(index + 1).padStart(2, '0')}
+                                    </span>
 
-                                <p>{card.subtitle}</p>
-                            </div>
+                                    <h3>{card.title}</h3>
+                                    <h2>{card.value}</h2>
+                                    <p>{card.subtitle}</p>
+                                </div>
 
-                            <div className="report-card-bottom"></div>
-                        </article>
-                    ))}
-                </div>
+                                <div className="report-card-bottom"></div>
+                            </article>
+                        ))}
+                    </div>
+                )}
             </section>
 
             {/* CHARTS */}
@@ -429,52 +894,61 @@ function Reports() {
                         </div>
                     </div>
 
-                    <div className="pie-chart-layout">
-                        <div className="pie-chart">
-                            <div
-                                className="pie-chart-circle"
-                                style={{
-                                    background: createPieGradient(
-                                        moderationData,
-                                        moderationColors
-                                    )
-                                }}
-                            >
-                                <div className="pie-chart-center">
-                                    <strong>{totalStatuses}</strong>
-                                    <span>Submissions</span>
+                    {analyticsLoading ? (
+                        <p className="admin-empty">
+                            Loading moderation statistics...
+                        </p>
+                    ) : (
+                        <div className="pie-chart-layout">
+                            <div className="pie-chart">
+                                <div
+                                    className="pie-chart-circle"
+                                    style={{
+                                        background: createPieGradient(
+                                            moderationData,
+                                            moderationColors
+                                        )
+                                    }}
+                                >
+                                    <div className="pie-chart-center">
+                                        <strong>{totalStatuses}</strong>
+                                        <span>Submissions</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="pie-chart-legend">
-                            {moderationData.map((item, index) => (
-                                <div className="pie-legend-item" key={item.title}>
-                                    <div className="pie-legend-left">
-                                        <span
-                                            className="pie-legend-dot"
-                                            style={{
-                                                backgroundColor: moderationColors[index]
-                                            }}
-                                        ></span>
+                            <div className="pie-chart-legend">
+                                {moderationData.map((item, index) => (
+                                    <div
+                                        className="pie-legend-item"
+                                        key={item.title}
+                                    >
+                                        <div className="pie-legend-left">
+                                            <span
+                                                className="pie-legend-dot"
+                                                style={{
+                                                    backgroundColor:
+                                                        moderationColors[index]
+                                                }}
+                                            ></span>
 
-                                        <span>{item.title}</span>
+                                            <span>{item.title}</span>
+                                        </div>
+
+                                        <div className="pie-legend-values">
+                                            <strong>{item.count}</strong>
+                                            <span>
+                                                {calculatePercentage(
+                                                    item.count,
+                                                    totalStatuses
+                                                )}%
+                                            </span>
+                                        </div>
                                     </div>
-
-                                    <div className="pie-legend-values">
-                                        <strong>{item.count}</strong>
-
-                                        <span>
-                                            {calculatePercentage(
-                                                item.count,
-                                                totalStatuses
-                                            )}%
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </article>
 
                 {/* CATEGORY CHART */}
@@ -498,55 +972,69 @@ function Reports() {
                         </div>
                     </div>
 
-                    <div className="pie-chart-layout">
-                        <div className="pie-chart">
-                            <div
-                                className="pie-chart-circle"
-                                style={{
-                                    background: createPieGradient(
-                                        categoryData,
-                                        categoryColors
-                                    )
-                                }}
-                            >
-                                <div className="pie-chart-center">
-                                    <strong>{categoryTotal}</strong>
-                                    <span>Total Recipes</span>
+                    {analyticsLoading ? (
+                        <p className="admin-empty">
+                            Loading category statistics...
+                        </p>
+                    ) : (
+                        <div className="pie-chart-layout">
+                            <div className="pie-chart">
+                                <div
+                                    className="pie-chart-circle"
+                                    style={{
+                                        background: createPieGradient(
+                                            categoryData,
+                                            categoryColors
+                                        )
+                                    }}
+                                >
+                                    <div className="pie-chart-center">
+                                        <strong>{categoryTotal}</strong>
+                                        <span>Total Recipes</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="pie-chart-legend">
-                            {categoryData.map((category, index) => (
-                                <div
-                                    className="pie-legend-item"
-                                    key={category.name}
-                                >
-                                    <div className="pie-legend-left">
-                                        <span
-                                            className="pie-legend-dot"
-                                            style={{
-                                                backgroundColor: categoryColors[index]
-                                            }}
-                                        ></span>
+                            <div className="pie-chart-legend">
+                                {categoryData.map((category, index) => (
+                                    <div
+                                        className="pie-legend-item"
+                                        key={category.name}
+                                    >
+                                        <div className="pie-legend-left">
+                                            <span
+                                                className="pie-legend-dot"
+                                                style={{
+                                                    backgroundColor:
+                                                        categoryColors[
+                                                            index % categoryColors.length
+                                                        ]
+                                                }}
+                                            ></span>
 
-                                        <span>{category.name}</span>
+                                            <span>{category.name}</span>
+                                        </div>
+
+                                        <div className="pie-legend-values">
+                                            <strong>{category.count}</strong>
+                                            <span>
+                                                {calculatePercentage(
+                                                    category.count,
+                                                    categoryTotal
+                                                )}%
+                                            </span>
+                                        </div>
                                     </div>
+                                ))}
 
-                                    <div className="pie-legend-values">
-                                        <strong>{category.count}</strong>
-
-                                        <span>
-                                            {calculatePercentage(
-                                                category.count,
-                                                categoryTotal
-                                            )}%
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
+                                {categoryData.length === 0 && (
+                                    <p className="admin-empty">
+                                        No category data available.
+                                    </p>
+                                )}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </article>
             </section>
 
@@ -609,39 +1097,44 @@ function Reports() {
                             <thead>
                                 <tr>
                                     <th>Activity</th>
-                                    <th>Recipe</th>
                                     <th>User</th>
                                     <th>Date</th>
-                                    <th>Status</th>
+                                    <th>Details</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                {filteredActivities.map((item) => (
-                                    <tr key={item.id}>
-                                        <td className="activity-name">
-                                            {item.activity}
-                                        </td>
+                                {!analyticsLoading && !analyticsError &&
+                                    filteredActivities.map((item) => (
+                                        <tr key={item.id}>
+                                            <td className="activity-name">
+                                                {item.activity}
+                                            </td>
 
-                                        <td>{item.recipe}</td>
-                                        <td>{item.user}</td>
-                                        <td>{formatDate(item.date)}</td>
+                                            <td>{item.user}</td>
+                                            <td>{formatDate(item.date)}</td>
 
-                                        <td>
-                                            <span className={`admin-status ${item.status.toLowerCase()}`}>
-                                                {item.status}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                ))}
+                                            <td>
+                                                {item.details || 'N/A'}
+                                            </td>
+                                        </tr>
+                                    ))}
                             </tbody>
                         </table>
 
-                        {filteredActivities.length === 0 && (
+                        {analyticsLoading && (
                             <p className="admin-empty">
-                                No activities found for this period.
+                                Loading recent activities...
                             </p>
                         )}
+
+                        {!analyticsLoading &&
+                            !analyticsError &&
+                            filteredActivities.length === 0 && (
+                                <p className="admin-empty">
+                                    No activities found for this period.
+                                </p>
+                            )}
                     </div>
 
                     <div className="activity-footer">
@@ -699,41 +1192,63 @@ function Reports() {
                                 </thead>
 
                                 <tbody>
-                                    {contentReports.map((report) => (
-                                        <tr key={report.id}>
-                                            <td>#{report.id}</td>
-                                            <td>{getReportType(report)}</td>
-                                            <td>{getReportedItem(report)}</td>
-                                            <td>User {report.reporter_id}</td>
-                                            <td>{report.reason}</td>
-                                            <td>{formatDate(report.created_at)}</td>
+                                    {contentReports.map((report) => {
+                                        const status =
+                                            report.status?.toLowerCase();
 
-                                            <td>
-                                                <span className={`admin-status ${report.status?.toLowerCase()}`}>
-                                                    {report.status}
-                                                </span>
-                                            </td>
+                                        return (
+                                            <tr key={report.id}>
+                                                <td>#{report.id}</td>
 
-                                            <td>
-                                                {report.status?.toLowerCase() !== 'resolved' ? (
-                                                    <button
-                                                        type="button"
-                                                        className="resolve-report-btn"
-                                                        onClick={() => handleResolveReport(report.id)}
-                                                        disabled={resolvingId === report.id}
+                                                <td>{getReportType(report)}</td>
+
+                                                <td>{getReportedItem(report)}</td>
+
+                                                <td>User {report.reporter_id}</td>
+
+                                                <td>{report.reason}</td>
+
+                                                <td>
+                                                    {formatDate(report.created_at)}
+                                                </td>
+
+                                                <td>
+                                                    <span
+                                                        className={`admin-status ${status || ''}`}
                                                     >
-                                                        {resolvingId === report.id
-                                                            ? 'Resolving...'
-                                                            : 'Resolve'}
-                                                    </button>
-                                                ) : (
-                                                    <span className="resolved-label">
-                                                        Resolved
+                                                        {report.status}
                                                     </span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                </td>
+
+                                                <td>
+                                                    {status === 'resolved' ? (
+                                                        <span className="resolved-label">
+                                                            Resolved
+                                                        </span>
+                                                    ) : status === 'dismissed' ? (
+                                                        <span className="resolved-label">
+                                                            Dismissed
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            className="resolve-report-btn"
+                                                            onClick={() =>
+                                                                handleResolveReport(report.id)
+                                                            }
+                                                            disabled={
+                                                                resolvingId === report.id
+                                                            }
+                                                        >
+                                                            {resolvingId === report.id
+                                                                ? 'Resolving...'
+                                                                : 'Resolve'}
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
 
@@ -754,10 +1269,13 @@ function Reports() {
             {/* FOOTER */}
             <div className="reports-bottom">
                 <span></span>
-                <p>Insights that help your recipe community grow</p>
+
+                <p>
+                    Insights that help your recipe community grow
+                </p>
+
                 <span></span>
             </div>
-
         </main>
     );
 }

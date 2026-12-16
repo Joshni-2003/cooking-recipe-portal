@@ -25,7 +25,7 @@
 
     width: 100%;
     min-height: 100vh;
-    padding: 18px 24px 0;
+    padding: 24px 28px 45px;
     color: var(--brown);
     background:
         radial-gradient(circle at 10% 10%, rgba(255, 228, 200, 0.35), transparent 28%),
@@ -57,10 +57,10 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 255px;
+    min-height: 270px;
     overflow: hidden;
-    padding: 36px 4.2%;
-    border-radius: 17px;
+    padding: 35px 58px;
+    border-radius: 20px;
     background-color: #64280e;
     background-size: cover;
     background-position: center;
@@ -169,7 +169,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 15px;
-    margin: 16px 0 0;
+    margin: 18px 0 0;
     padding: 12px 16px;
     border: 1px solid;
     border-radius: 10px;
@@ -207,13 +207,13 @@
 
 .my-recipes-overview {
     display: grid;
-    grid-template-columns: minmax(240px, 1.8fr) repeat(4, minmax(135px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
-    gap: 16px;
-    margin-top: 19px;
+    gap: 18px;
+    margin-top: 18px;
     padding: 17px 22px;
     border: 1px solid rgba(238, 215, 192, 0.8);
-    border-radius: 16px;
+    border-radius: 19px;
     background: rgba(255, 255, 255, 0.58);
     box-shadow: var(--shadow);
 }
@@ -223,6 +223,8 @@
     align-items: center;
     gap: 15px;
     min-width: 0;
+    grid-column: 1 / -1;
+    padding-bottom: 5px;
 }
 
 .my-recipes-overview-icon {
@@ -250,12 +252,12 @@
 
 .my-recipes-stat {
     display: flex;
-    min-height: 76px;
+    min-height: 112px;
     align-items: center;
     gap: 12px;
-    padding: 11px 13px;
+    padding: 17px 18px;
     border: 1px solid rgba(246, 221, 196, 0.65);
-    border-radius: 13px;
+    border-radius: 17px;
     background: linear-gradient(135deg, #fff1e2, #ffead7);
 }
 
@@ -296,10 +298,10 @@
 ========================================== */
 
 .my-recipes-collection {
-    margin-top: 19px;
+    margin-top: 18px;
     padding: 21px 22px 25px;
     border: 1px solid rgba(238, 215, 192, 0.8);
-    border-radius: 16px;
+    border-radius: 19px;
     background: rgba(255, 255, 255, 0.62);
     box-shadow: var(--shadow);
 }
@@ -444,7 +446,7 @@
 .my-recipes-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+    gap: 18px;
 }
 
 .my-recipe-card {
@@ -610,43 +612,96 @@
     cursor: pointer;
     font-size: 11px;
     font-weight: 600;
-    transition: 0.2s ease;
+    transition: all 0.22s ease;
 }
 
-.recipe-action-edit {
-    color: #fff;
-    background: linear-gradient(135deg, #ff791f, #ed570b);
+/* ==========================================
+   RECIPE ACTION BUTTON COLORS
+========================================== */
+
+/* EDIT - BURNT ORANGE */
+.my-recipe-actions .recipe-action-edit {
+    color: #ffffff;
+    background: #e96820;
+    border: 1px solid #e96820;
 }
 
-.recipe-action-edit:hover {
-    background: var(--orange-dark);
+.my-recipe-actions .recipe-action-edit:hover {
+    color: #ffffff;
+    background: #c95012;
+    border-color: #c95012;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 9px rgba(201, 80, 18, 0.18);
 }
 
-.recipe-action-view {
-    color: var(--brown);
-    border-color: #f0ddca !important;
+/* VIEW - WARM BEIGE */
+.my-recipe-actions .recipe-action-view {
+    color: #68402b;
+    border-color: #e8c8a9;
     background: #fff0df;
 }
 
-.recipe-action-view:hover {
-    border-color: #e8b88e !important;
-    background: #ffe6cf;
+.my-recipe-actions .recipe-action-view:hover {
+    color: #452316;
+    border-color: #d9a77c;
+    background: #f9dfc6;
+    transform: translateY(-2px);
 }
 
-.recipe-action-delete {
-    color: #bd3e2d;
-    border-color: #f0ddd5 !important;
-    background: #fff3ef;
+/* DELETE - TERRACOTTA */
+.my-recipe-actions .recipe-action-delete {
+    color: #ffffff;
+    border-color: #a94737;
+    background: #a94737;
 }
 
-.recipe-action-delete:hover {
-    border-color: #e7b5a9 !important;
-    background: #ffe5df;
+.my-recipe-actions .recipe-action-delete:hover {
+    color: #ffffff;
+    border-color: #873529;
+    background: #873529;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 9px rgba(135, 53, 41, 0.16);
 }
 
-.my-recipe-actions button:disabled {
+/* SUBMIT FOR REVIEW */
+.my-recipes-page .recipe-action-submit {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 15px;
+    border: 1px solid #d95716;
+    border-radius: 9px;
+    color: #ffffff;
+    background: #d95716;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.22s ease;
+}
+
+.my-recipes-page .recipe-action-submit:hover:not(:disabled) {
+    color: #ffffff;
+    background: #b94510;
+    border-color: #b94510;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 9px rgba(185, 69, 16, 0.18);
+}
+
+.my-recipes-page .recipe-action-submit:disabled,
+.my-recipes-page .my-recipe-actions button:disabled {
+    opacity: 0.55;
     cursor: not-allowed;
-    opacity: 0.6;
+    transform: none;
+    box-shadow: none;
+}
+
+.my-recipes-page .my-recipe-actions button:focus-visible,
+.my-recipes-page .my-recipe-actions a:focus-visible,
+.my-recipes-page .recipe-action-submit:focus-visible {
+    outline: 2px solid #d95716;
+    outline-offset: 3px;
 }
 
 /* ==========================================
@@ -759,7 +814,7 @@
     align-items: center;
     justify-content: center;
     gap: 18px;
-    margin: 20px -24px 0;
+    margin: 25px -28px -45px;
     padding: 13px 20px;
     overflow: hidden;
     color: #7d3517;
@@ -959,14 +1014,17 @@
 }
 
 .my-recipes-image-placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    color: #a77b5b;
-    background: #f8e6d4;
-    font-size: 11px;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+    color: #8b6248;
+    background: #f5eadc;
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .my-recipes-image-controls {
@@ -1199,7 +1257,7 @@
 }
 
 /* ==========================================
-   RESPONSIVE - LAPTOP
+   RESPONSIVE - TABLET
 ========================================== */
 
 @media (max-width: 1200px) {
@@ -1209,7 +1267,6 @@
 
     .my-recipes-overview-intro {
         grid-column: 1 / -1;
-        padding-bottom: 5px;
     }
 
     .my-recipes-grid {
@@ -1217,18 +1274,15 @@
     }
 }
 
-/* ==========================================
-   RESPONSIVE - TABLET
-========================================== */
-
 @media (max-width: 850px) {
     .my-recipes-page {
-        padding: 15px 16px 0;
+        padding: 16px 16px 35px;
     }
 
     .my-recipes-hero {
-        min-height: 245px;
+        min-height: 250px;
         padding: 30px;
+        border-radius: 18px;
         background-position: 58% center;
     }
 
@@ -1238,6 +1292,8 @@
 
     .my-recipes-overview {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+        margin-top: 18px;
         padding: 16px;
     }
 
@@ -1245,7 +1301,13 @@
         grid-column: 1 / -1;
     }
 
+    .my-recipes-stat {
+        min-height: 100px;
+        padding: 14px;
+    }
+
     .my-recipes-collection {
+        margin-top: 18px;
         padding: 18px 16px 21px;
     }
 
@@ -1259,8 +1321,7 @@
     }
 
     .my-recipes-bottom-banner {
-        margin-right: -16px;
-        margin-left: -16px;
+        margin: 22px -16px -35px;
     }
 }
 
@@ -1270,13 +1331,14 @@
 
 @media (max-width: 600px) {
     .my-recipes-page {
-        padding: 11px 11px 0;
+        padding: 11px 11px 25px;
     }
 
     .my-recipes-hero {
         min-height: 300px;
         align-items: flex-end;
         padding: 25px 20px;
+        border-radius: 15px;
         background-position: 62% center;
     }
 
@@ -1373,6 +1435,7 @@
     .my-recipes-collection {
         margin-top: 12px;
         padding: 15px 12px 17px;
+        border-radius: 15px;
     }
 
     .my-recipes-collection-heading {
@@ -1443,7 +1506,7 @@
     .my-recipes-bottom-banner {
         min-height: 65px;
         gap: 9px;
-        margin: 14px -11px 0;
+        margin: 14px -11px -25px;
         padding: 10px;
     }
 
@@ -1569,206 +1632,9 @@
 }
 
 /* ==========================================
-   REDUCED MOTION
+   DUPLICATE RECIPE MODAL
 ========================================== */
 
-@media (prefers-reduced-motion: reduce) {
-    .my-recipes-page *,
-    .my-recipes-page *::before,
-    .my-recipes-page *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
-}
-
-/* ==========================================
-   MY RECIPES - COMMON PAGE SIZING
-   Match Tag Management and Featured Recipes
-========================================== */
-
-/* Main page spacing */
-.my-recipes-page {
-    padding: 24px 28px 45px;
-}
-
-/* Hero banner sizing */
-.my-recipes-hero {
-    min-height: 270px;
-    padding: 35px 58px;
-    border-radius: 20px;
-}
-
-/* Collection overview */
-.my-recipes-overview {
-    gap: 18px;
-    margin-top: 18px;
-    padding: 17px 22px;
-    border-radius: 19px;
-}
-
-/* Overview statistic cards */
-.my-recipes-stat {
-    min-height: 112px;
-    padding: 17px 18px;
-    border-radius: 17px;
-}
-
-/* Collection panel */
-.my-recipes-collection {
-    margin-top: 18px;
-    padding: 21px 22px 25px;
-    border-radius: 19px;
-}
-
-/* Collection heading spacing */
-.my-recipes-collection-heading {
-    margin-bottom: 18px;
-}
-
-/* Filter spacing */
-.my-recipes-filter-tabs {
-    margin-bottom: 17px;
-}
-
-/* Recipe grid spacing */
-.my-recipes-grid {
-    gap: 18px;
-}
-
-/* Alert spacing */
-.my-recipes-alert {
-    margin-top: 18px;
-}
-
-/* Bottom banner - align with page edges */
-.my-recipes-bottom-banner {
-    margin: 25px -28px -45px;
-}
-
-/* ==========================================
-   RESPONSIVE - TABLET
-========================================== */
-
-@media (max-width: 850px) {
-    .my-recipes-page {
-        padding: 16px 16px 35px;
-    }
-
-    .my-recipes-hero {
-        min-height: 250px;
-        padding: 30px;
-        border-radius: 18px;
-    }
-
-    .my-recipes-overview {
-        gap: 15px;
-        margin-top: 18px;
-        padding: 16px;
-    }
-
-    .my-recipes-stat {
-        min-height: 100px;
-        padding: 14px;
-    }
-
-    .my-recipes-collection {
-        margin-top: 18px;
-        padding: 18px 16px 21px;
-    }
-
-    .my-recipes-grid {
-        gap: 15px;
-    }
-
-    .my-recipes-bottom-banner {
-        margin: 22px -16px -35px;
-    }
-}
-
-/* ==========================================
-   RESPONSIVE - MOBILE
-========================================== */
-
-@media (max-width: 600px) {
-    .my-recipes-page {
-        padding: 11px 11px 25px;
-    }
-
-    .my-recipes-hero {
-        min-height: 300px;
-        padding: 25px 20px;
-        border-radius: 15px;
-    }
-
-    .my-recipes-overview {
-        gap: 10px;
-        margin-top: 12px;
-        padding: 13px;
-    }
-
-    .my-recipes-stat {
-        min-height: 65px;
-        padding: 8px;
-    }
-
-    .my-recipes-collection {
-        margin-top: 12px;
-        padding: 15px 12px 17px;
-        border-radius: 15px;
-    }
-
-    .my-recipes-grid {
-        gap: 13px;
-    }
-
-    .my-recipes-bottom-banner {
-        margin: 14px -11px -25px;
-    }
-}
-.my-recipe-image-placeholder {
-    width: 100%;
-    height: 100%;
-    min-height: 200px;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 10px;
-    background: #f5eadc;
-    color: #8b6248;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-
-/* Submit for Review Button */
-.recipe-action-submit {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 10px 15px;
-    border: none;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #f97316, #ea580c);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.25s ease;
-}
-
-.recipe-action-submit:hover:not(:disabled) {
-    background: linear-gradient(135deg, #ea580c, #c2410c);
-    transform: translateY(-2px);
-}
-
-.recipe-action-submit:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-/* Duplicate Recipe Modal */
 .duplicate-recipe-modal {
     width: min(520px, calc(100% - 32px));
     max-height: 85vh;
@@ -1942,5 +1808,20 @@
 
     .duplicate-recipe-actions button {
         width: 100%;
+    }
+}
+
+/* ==========================================
+   REDUCED MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .my-recipes-page *,
+    .my-recipes-page *::before,
+    .my-recipes-page *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

@@ -2,7 +2,8 @@
 import './ModeratorDashboard.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../api';
+import { apiRequest, getImageUrl } from '../api';
+import { recipes as staticRecipes } from '../data/recipes';
 import heroImage from '../assets/recipe-hero.jpg';
 
 const getItems = data => {
@@ -24,11 +25,74 @@ const getAuthor = recipe =>
     recipe?.submitted_by ||
     'Community Member';
 
-const getImage = recipe =>
-    recipe?.image_url ||
-    recipe?.image ||
-    recipe?.imageUrl ||
-    '';
+// Get recipe image from backend or frontend static recipe data.
+const getImage = recipe => {
+    const image =
+        recipe?.image_url ||
+        recipe?.image ||
+        recipe?.imageUrl ||
+        '';
+
+    if (typeof image === 'string' && image.trim()) {
+        const imagePath = image.trim();
+
+        // A /src/assets/ URL is a frontend source path.
+        // It must not be loaded from the FastAPI backend.
+        const isInvalidFrontendSourceUrl =
+            imagePath.includes('/src/assets/');
+
+        if (!isInvalidFrontendSourceUrl) {
+            if (
+                imagePath.startsWith('http://') ||
+                imagePath.startsWith('https://') ||
+                imagePath.startsWith('data:') ||
+                imagePath.startsWith('blob:') ||
+                imagePath.startsWith('/assets/')
+            ) {
+                return imagePath;
+            }
+
+            return getImageUrl(imagePath);
+        }
+    }
+
+    // Use the imported frontend image when the backend
+    // provides an invalid /src/assets/ URL or no image.
+    const recipeTitle = String(
+        recipe?.title || recipe?.name || ''
+    ).trim().toLowerCase();
+
+    if (!recipeTitle) return '';
+
+    const matchingRecipe = staticRecipes.find(item => {
+        const staticTitle = String(
+            item.title || item.name || ''
+        ).trim().toLowerCase();
+
+        return staticTitle === recipeTitle;
+    });
+
+    return matchingRecipe?.image || '';
+};
+
+// Convert backend status into dashboard status.
+const normalizeStatus = status => {
+    const value = String(status || '').toLowerCase();
+
+    if (value === 'published' || value === 'approved') {
+        return 'Approved';
+    }
+
+    if (value === 'pending') {
+        return 'Pending';
+    }
+
+    if (value === 'rejected') {
+        return 'Rejected';
+    }
+
+    return value || 'Unknown';
+};
 
 const getRelativeTime = value => {
     if (!value) return 'Recently';
@@ -65,6 +129,7 @@ function ModeratorDashboard() {
     const moderatorName =
         user?.name ||
         user?.username ||
+        user?.display_name ||
         'Moderator';
 
     // ==========================================
@@ -76,21 +141,20 @@ function ModeratorDashboard() {
         setError('');
 
         try {
-            const [publishedData, pendingData, historyData] =
+            const [allRecipesData, historyData] =
                 await Promise.all([
-                    apiRequest('/recipes?page=1&page_size=100'),
-                    apiRequest('/moderation/pending'),
+                    apiRequest('/moderation/recipes'),
                     apiRequest('/moderation/history')
                 ]);
 
-            const published = getItems(publishedData);
-            const pending = getItems(pendingData);
+            const allRecipes = getItems(allRecipesData);
             const historyItems = getItems(historyData);
 
+            // Current recipe status comes ONLY from
+            // the /moderation/recipes database endpoint.
             const recipeMap = new Map();
 
-            // Add recipes returned by the recipes endpoint.
-            published.forEach(recipe => {
+            allRecipes.forEach(recipe => {
                 const id = getId(recipe);
 
                 if (id == null) return;
@@ -101,75 +165,12 @@ function ModeratorDashboard() {
                     title: getTitle(recipe),
                     authorName: getAuthor(recipe),
                     imageUrl: getImage(recipe),
-                    status: recipe.status || 'Approved'
+                    status: normalizeStatus(recipe.status)
                 });
             });
 
-            // Add pending recipes.
-            pending.forEach(recipe => {
-                const id = getId(recipe);
-
-                if (id == null) return;
-
-                recipeMap.set(String(id), {
-                    ...recipe,
-                    id,
-                    title: getTitle(recipe),
-                    authorName: getAuthor(recipe),
-                    imageUrl: getImage(recipe),
-                    status: 'Pending'
-                });
-            });
-
-            // Apply the latest moderation history to matching recipes.
-            historyItems.forEach(record => {
-                const id =
-                    record.recipe_id ??
-                    record.recipe?.id;
-
-                if (id == null) return;
-
-                const key = String(id);
-                const existing = recipeMap.get(key) || {};
-
-                const rawStatus = String(
-                    record.status || ''
-                ).toLowerCase();
-
-                const status =
-                    rawStatus.includes('reject')
-                        ? 'Rejected'
-                        : rawStatus.includes('approv')
-                            ? 'Approved'
-                            : existing.status || 'Approved';
-
-                recipeMap.set(key, {
-                    ...existing,
-                    ...record.recipe,
-                    id,
-                    title:
-                        existing.title ||
-                        record.recipe_title ||
-                        record.recipe?.title ||
-                        'Untitled Recipe',
-                    authorName:
-                        existing.authorName ||
-                        record.author_name ||
-                        getAuthor(record.recipe || {}),
-                    imageUrl:
-                        existing.imageUrl ||
-                        getImage(record.recipe || {}),
-                    status,
-                    reviewedAt:
-                        record.reviewed_at ||
-                        record.created_at,
-                    moderatorName:
-                        record.moderator_name ||
-                        moderatorName,
-                    rejectionReason:
-                        record.comments || ''
-                });
-            });
+            // History is kept separately.
+            // It must NEVER overwrite current recipe status.
 
             setRecipes(Array.from(recipeMap.values()));
             setHistory(historyItems);
@@ -182,7 +183,7 @@ function ModeratorDashboard() {
         } finally {
             setLoading(false);
         }
-    }, [moderatorName]);
+    }, []);
 
     useEffect(() => {
         loadDashboard();
@@ -215,7 +216,6 @@ function ModeratorDashboard() {
 
     // ==========================================
     // DISPLAYED RECIPES
-    // Show ALL recipe statuses in Manage Recipes.
     // ==========================================
 
     const displayedRecipes = showAllRecipes
@@ -231,9 +231,14 @@ function ModeratorDashboard() {
             .slice(0, 3);
     }, [history]);
 
-    const displayedHistory = showAllHistory
-        ? history
-        : history.slice(0, 3);
+    const displayedHistory = useMemo(() => {
+        const sorted = [...history].sort((a, b) =>
+            new Date(b.reviewed_at || b.created_at || 0) -
+            new Date(a.reviewed_at || a.created_at || 0)
+        );
+
+        return showAllHistory ? sorted : sorted.slice(0, 3);
+    }, [history, showAllHistory]);
 
     // ==========================================
     // STATISTICS
@@ -565,8 +570,15 @@ function ModeratorDashboard() {
                                         >
                                             {renderRecipeImage(
                                                 {
-                                                    title: record.recipe_title,
-                                                    imageUrl: getImage(record.recipe)
+                                                    title:
+                                                        record.recipe_title ||
+                                                        record.recipe?.title,
+                                                    imageUrl: getImage({
+                                                        ...(record.recipe || {}),
+                                                        title:
+                                                            record.recipe?.title ||
+                                                            record.recipe_title
+                                                    })
                                                 },
                                                 'activity-image'
                                             )}
@@ -680,10 +692,8 @@ function ModeratorDashboard() {
                                                         .toLowerCase()
                                                 }`}
                                             >
-                                                {recipe.status || 'Pending'}
+                                                {recipe.status}
                                             </span>
-
-                                            {/* ACTIONS FOR PENDING RECIPES */}
 
                                             {recipe.status === 'Pending' && (
                                                 <div className="pending-card-actions">
@@ -707,13 +717,13 @@ function ModeratorDashboard() {
                                                 </div>
                                             )}
 
-                                            {/* STATUS FOR REVIEWED RECIPES */}
-
                                             {recipe.status !== 'Pending' && (
                                                 <span className="recipe-reviewed-label">
                                                     {recipe.status === 'Approved'
                                                         ? '✓ Successfully approved'
-                                                        : '✕ Recipe rejected'}
+                                                        : recipe.status === 'Rejected'
+                                                            ? '✕ Recipe rejected'
+                                                            : ''}
                                                 </span>
                                             )}
                                         </div>
@@ -767,8 +777,15 @@ function ModeratorDashboard() {
                                         >
                                             {renderRecipeImage(
                                                 {
-                                                    title: record.recipe_title,
-                                                    imageUrl: getImage(record.recipe)
+                                                    title:
+                                                        record.recipe_title ||
+                                                        record.recipe?.title,
+                                                    imageUrl: getImage({
+                                                        ...(record.recipe || {}),
+                                                        title:
+                                                            record.recipe?.title ||
+                                                            record.recipe_title
+                                                    })
                                                 },
                                                 'history-image'
                                             )}

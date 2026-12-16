@@ -80,9 +80,6 @@ export const deleteRecipe = (id) =>
 // DUPLICATE RECIPE DETECTION
 // ==========================================
 
-// Check whether a recipe title already exists.
-// excludeRecipeId is useful while editing an existing recipe.
-
 export const checkDuplicateRecipe = (title, excludeRecipeId = null) => {
     const params = {
         title: title.trim()
@@ -97,11 +94,6 @@ export const checkDuplicateRecipe = (title, excludeRecipeId = null) => {
     );
 };
 
-
-// Submit a recipe.
-// allowDuplicate = false: backend checks for duplicates.
-// allowDuplicate = true: user has chosen to continue anyway.
-
 export const submitRecipe = (id, allowDuplicate = false) =>
     apiRequest(
         `/recipes/${id}/submit${toQueryString({
@@ -109,7 +101,6 @@ export const submitRecipe = (id, allowDuplicate = false) =>
         })}`,
         { method: "POST" }
     );
-
 
 export const getFeaturedRecipes = () =>
     apiRequest("/recipes/featured");
@@ -200,25 +191,37 @@ export const removeFavorite = (recipeId) =>
 export const getRecipeReviews = (id) =>
     apiRequest(`/reviews/recipe/${id}`);
 
-export const createReview = (id, comment) =>
+// Create a review for a database recipe
+export const createReview = (id, comment, reviewerName) =>
     apiRequest(
         `/reviews/${id}`,
-        json("POST", { comment })
+        json("POST", {
+            comment,
+            reviewer_name: reviewerName
+        })
     );
 
 export const getStaticRecipeReviews = (id) =>
     apiRequest(`/reviews/static/${encodeURIComponent(id)}`);
 
-export const createStaticReview = (id, comment) =>
+// Create a review for a static recipe
+export const createStaticReview = (id, comment, reviewerName) =>
     apiRequest(
         `/reviews/static/${encodeURIComponent(id)}`,
-        json("POST", { comment })
+        json("POST", {
+            comment,
+            reviewer_name: reviewerName
+        })
     );
 
-export const updateReview = (id, comment) =>
+// Update an existing review
+export const updateReview = (id, comment, reviewerName) =>
     apiRequest(
         `/reviews/${id}`,
-        json("PUT", { comment })
+        json("PUT", {
+            comment,
+            reviewer_name: reviewerName
+        })
     );
 
 export const deleteReview = (id) =>

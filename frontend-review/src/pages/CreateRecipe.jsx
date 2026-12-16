@@ -206,9 +206,11 @@ function CreateRecipe() {
 
     function validateForm() {
         if (!recipeName.trim()) return 'Please enter a recipe name.';
+
         if (recipeName.trim().length < 3) {
             return 'Recipe name must contain at least 3 characters.';
         }
+
         if (!description.trim()) return 'Please enter a recipe description.';
         if (!category) return 'Please select a recipe category.';
 

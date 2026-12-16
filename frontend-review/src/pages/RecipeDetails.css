@@ -1,4 +1,3 @@
-
 /* =========================================
    RECIPE DETAILS — PREMIUM RECIPE EXPERIENCE
    Palette: Cream • Burnt Orange • Chocolate
@@ -1473,5 +1472,151 @@
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+}
+.rd-hero-actions button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.rd-draft-message {
+    margin-top: 12px;
+    color: #557044;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* =========================================
+   PREMIUM DRAFT SUCCESS NOTIFICATION
+========================================= */
+
+.rd-draft-notification {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    margin-top: 22px;
+    padding: 20px;
+    border-radius: 13px;
+    animation: rd-notification-show 0.35s ease;
+}
+
+.rd-draft-notification-success {
+    border: 1px solid #d7e7d2;
+    background: linear-gradient(120deg, #f5faf1, #edf6e9);
+    box-shadow: 0 5px 18px rgba(68, 112, 59, 0.06);
+}
+
+.rd-draft-notification-error {
+    border: 1px solid #f0c8c0;
+    background: #fff1ee;
+    color: #a53f32;
+}
+
+.rd-draft-notification-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #dcebd5;
+    color: #4d7846;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.rd-draft-notification-error .rd-draft-notification-icon {
+    background: #f8dcd5;
+    color: #a53f32;
+}
+
+.rd-draft-notification-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.rd-draft-notification-content strong {
+    display: block;
+    margin: 2px 0 7px;
+    color: #42643c;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.rd-draft-notification-error .rd-draft-notification-content strong {
+    color: #a53f32;
+}
+
+.rd-draft-notification-content p {
+    margin: 0;
+    color: #6d8064;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.rd-draft-notification-error .rd-draft-notification-content p {
+    color: #a53f32;
+}
+
+.rd-draft-view-link {
+    display: inline-block;
+    margin-top: 11px;
+    color: #bd6535;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.rd-draft-view-link:hover {
+    color: #91451f;
+    text-decoration: underline;
+}
+
+@keyframes rd-notification-show {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.rd-hero-actions button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .rd-draft-notification {
+        gap: 11px;
+        margin-top: 17px;
+        padding: 15px;
+    }
+
+    .rd-draft-notification-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 17px;
+    }
+
+    .rd-draft-notification-content strong {
+        font-size: 15px;
+    }
+
+    .rd-draft-notification-content p {
+        font-size: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rd-draft-notification {
+        animation: none;
     }
 }
