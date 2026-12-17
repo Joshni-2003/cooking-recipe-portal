@@ -28,6 +28,11 @@ const defaultProfile = {
     image: ''
 };
 
+// ==========================================
+// FAVORITE RECIPES
+// Correct static recipe IDs
+// ==========================================
+
 const favoriteRecipes = [
     {
         id: 1,
@@ -36,19 +41,19 @@ const favoriteRecipes = [
         image: biryaniImage
     },
     {
-        id: 3,
+        id: 28,
         name: 'Chocolate Cake',
         rating: '4.9',
         image: chocolateCakeImage
     },
     {
-        id: 8,
+        id: 14,
         name: 'Paneer Butter Masala',
         rating: '4.8',
         image: paneerImage
     },
     {
-        id: 10,
+        id: 19,
         name: 'Masala Dosa',
         rating: '4.7',
         image: dosaImage
@@ -66,26 +71,20 @@ function normalizeRecipeName(name) {
         .replace(/\s+/g, ' ');
 }
 
+// Match database recipes ONLY by name.
+// Never match using IDs because static and database
+// recipe IDs can be different or overlap.
+
 function getDatabaseRecipe(recipe, databaseRecipes) {
     const recipeName = normalizeRecipeName(recipe.name);
 
-    // First match by recipe name to avoid ID conflicts.
-    const matchedByName = databaseRecipes.find(item => {
+    return databaseRecipes.find(item => {
         const databaseName = normalizeRecipeName(
             item.title || item.name
         );
 
         return databaseName === recipeName;
-    });
-
-    if (matchedByName) {
-        return matchedByName;
-    }
-
-    // If no name match is found, try matching by ID.
-    return databaseRecipes.find(
-        item => String(item.id) === String(recipe.id)
-    );
+    }) || null;
 }
 
 function getRecipeImage(recipe, databaseRecipes) {
@@ -104,7 +103,6 @@ function getRecipeImage(recipe, databaseRecipes) {
         return getImageUrl(databaseImage);
     }
 
-    // Use the local asset only when the database image is missing.
     return recipe.image;
 }
 
@@ -211,7 +209,6 @@ function Profile() {
 
     const [availableRecipeCount, setAvailableRecipeCount] = useState(0);
 
-    // DATABASE RECIPES FOR FAVORITE CARD IMAGES
     const [databaseRecipes, setDatabaseRecipes] = useState([]);
 
     // ==========================================
@@ -929,3 +926,4 @@ function Profile() {
 }
 
 export default Profile;
+    

@@ -1825,3 +1825,425 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+
+
+/* =========================================
+   MY RECIPES - REDESIGNED EDIT MODAL
+========================================= */
+
+.my-recipes-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(35, 22, 15, 0.58);
+    backdrop-filter: blur(7px);
+}
+
+.my-recipes-edit-modal {
+    width: min(960px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    border: 1px solid #f2dfce;
+    border-radius: 20px;
+    background: #fffaf5;
+    box-shadow: 0 24px 75px rgba(48, 27, 14, 0.22);
+}
+
+/* HEADER */
+
+.my-recipes-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: 22px 30px;
+    background: #fffaf5;
+    border-bottom: 1px solid #f1e2d4;
+}
+
+.my-recipes-modal-header h2 {
+    font-size: 30px;
+    color: #512b18;
+    margin-bottom: 5px;
+}
+
+.my-recipes-modal-header p {
+    font-size: 13px;
+    color: #8b7565;
+}
+
+.my-recipes-modal-close {
+    width: 40px;
+    height: 40px;
+    background: #fff0e1;
+    border: 1px solid #f0d5bc;
+    color: #65391f;
+    transition: 0.2s ease;
+}
+
+.my-recipes-modal-close:hover {
+    background: #ed681d;
+    border-color: #ed681d;
+    color: white;
+}
+
+/* FORM */
+
+.my-recipes-edit-form {
+    padding: 25px 30px 28px;
+}
+
+.my-recipes-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.my-recipes-field {
+    gap: 8px;
+    color: #563723;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.my-recipes-field input,
+.my-recipes-field select,
+.my-recipes-field textarea {
+    min-height: 45px;
+    padding: 11px 14px;
+    border: 1px solid #e9d9c9;
+    border-radius: 10px;
+    background: #ffffff;
+    font-size: 13px;
+    transition: 0.2s ease;
+}
+
+.my-recipes-field textarea {
+    min-height: 95px;
+}
+
+.my-recipes-field input:focus,
+.my-recipes-field select:focus,
+.my-recipes-field textarea:focus {
+    border-color: #ed701f;
+    box-shadow: 0 0 0 3px rgba(237, 112, 31, 0.10);
+}
+
+/* SECTION HEADINGS */
+
+.my-recipes-form-section {
+    margin-top: 25px;
+    padding-top: 22px;
+    border-top: 1px solid #f0e1d3;
+}
+
+.my-recipes-form-section h3 {
+    margin-bottom: 16px;
+    color: #512b18;
+    font-size: 21px;
+}
+
+/* IMAGE UPLOAD */
+
+.my-recipes-image-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    align-items: center;
+    gap: 20px;
+    padding: 16px;
+    border: 1px solid #edddce;
+    border-radius: 13px;
+    background: #fff5eb;
+}
+
+.my-recipes-image-editor > img,
+.my-recipes-image-editor .my-recipes-preview-img,
+.my-recipes-image-placeholder {
+    width: 100%;
+    height: 190px;
+    min-height: 190px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.my-recipes-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    color: #956b4d;
+    background: #f5e8d9;
+    font-size: 14px;
+}
+
+.my-recipes-image-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.my-recipes-upload-btn,
+.my-recipes-remove-image {
+    width: 100%;
+    min-height: 43px;
+    border-radius: 9px;
+    font-size: 12px;
+}
+
+.my-recipes-upload-btn {
+    color: white;
+    background: #ed681d;
+    border-color: #ed681d;
+}
+
+.my-recipes-upload-btn:hover {
+    background: #ce5010;
+}
+
+.my-recipes-remove-image {
+    color: #a34332;
+    background: white;
+    border-color: #e8c9b9;
+}
+
+/* INGREDIENTS AND INSTRUCTIONS */
+
+.my-recipes-section-title {
+    margin-bottom: 15px;
+}
+
+.my-recipes-add-item {
+    min-height: 37px;
+    padding: 0 13px;
+    border-radius: 9px;
+    color: #d65a15;
+    background: #fff0e3;
+    border-color: #f0c9aa;
+}
+
+.my-recipes-edit-list {
+    gap: 11px;
+}
+
+.my-recipes-edit-list-row {
+    grid-template-columns: 30px minmax(0, 1fr) 32px 32px 34px;
+    gap: 8px;
+}
+
+.my-recipes-edit-list-row input,
+.my-recipes-edit-list-row textarea {
+    min-height: 42px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.my-recipes-edit-list-row > button {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+}
+
+/* DIETARY AND ALLERGEN OPTIONS */
+
+.my-recipes-option-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px;
+}
+
+.my-recipes-check-option {
+    min-height: 43px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    transition: 0.2s ease;
+}
+
+.my-recipes-check-option:hover {
+    border-color: #e98b4e;
+    background: #fff5eb;
+}
+
+/* BOTTOM ACTIONS */
+
+.my-recipes-modal-actions {
+    position: sticky;
+    bottom: -28px;
+    z-index: 5;
+    justify-content: flex-end;
+    margin: 28px -30px -28px;
+    padding: 17px 30px;
+    border-top: 1px solid #efdfd1;
+    background: #fffaf5;
+}
+
+.my-recipes-cancel-btn,
+.my-recipes-save-btn {
+    min-width: 135px;
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.my-recipes-cancel-btn {
+    color: #67432e;
+    border: 1px solid #e6d3c2;
+    background: white;
+}
+
+.my-recipes-save-btn {
+    color: white;
+    border: 1px solid #e96116;
+    background: #e96116;
+}
+
+.my-recipes-save-btn:hover {
+    background: #c94c0d;
+}
+
+/* TABLET */
+
+@media (max-width: 768px) {
+    .my-recipes-edit-modal {
+        width: 100%;
+    }
+
+    .my-recipes-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .my-recipes-image-editor {
+        grid-template-columns: 1fr;
+    }
+
+    .my-recipes-image-controls {
+        flex-direction: row;
+    }
+
+    .my-recipes-option-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+    .my-recipes-modal-backdrop {
+        padding: 8px;
+    }
+
+    .my-recipes-edit-modal {
+        max-height: 96vh;
+        border-radius: 13px;
+    }
+
+    .my-recipes-modal-header {
+        padding: 17px;
+    }
+
+    .my-recipes-modal-header h2 {
+        font-size: 23px;
+    }
+
+    .my-recipes-edit-form {
+        padding: 18px 15px 22px;
+    }
+
+    .my-recipes-image-editor {
+        padding: 10px;
+    }
+
+    .my-recipes-image-editor > img,
+    .my-recipes-image-placeholder {
+        height: 165px;
+        min-height: 165px;
+    }
+
+    .my-recipes-image-controls {
+        flex-direction: column;
+    }
+
+    .my-recipes-option-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .my-recipes-edit-list-row {
+        grid-template-columns: 25px minmax(0, 1fr) 27px 27px 28px;
+        gap: 4px;
+    }
+
+    .my-recipes-modal-actions {
+        margin-right: -15px;
+        margin-left: -15px;
+        padding: 13px 15px;
+    }
+
+    .my-recipes-cancel-btn,
+    .my-recipes-save-btn {
+        min-width: 0;
+        flex: 1;
+    }
+}
+
+/* SMALL SQUARE RECIPE IMAGE UPLOAD */
+
+.my-recipes-image-editor {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 15px;
+}
+
+.my-recipes-image-editor > img,
+.my-recipes-image-editor .my-recipes-preview-img,
+.my-recipes-image-placeholder {
+    width: 160px !important;
+    height: 160px !important;
+    min-height: 160px !important;
+    flex: 0 0 160px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.my-recipes-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    background: #f5e8d9;
+    color: #956b4d;
+    font-size: 12px;
+}
+
+.my-recipes-image-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 170px;
+}
+
+.my-recipes-upload-btn,
+.my-recipes-remove-image {
+    width: 100%;
+    min-height: 40px;
+}
+
+@media (max-width: 480px) {
+    .my-recipes-image-editor {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .my-recipes-image-controls {
+        width: 100%;
+    }
+}
