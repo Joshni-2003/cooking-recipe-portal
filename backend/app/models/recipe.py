@@ -25,6 +25,9 @@ class Recipe(Base):
 
     title = Column(String(200), nullable=False)
 
+    # Recipe cuisine (North Indian, South Indian, Chinese, etc.)
+    cuisine = Column(String(100), nullable=True)
+
     description = Column(Text, nullable=True)
 
     image_url = Column(String(500), nullable=True)

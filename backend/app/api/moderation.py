@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,7 @@ from app.models.notification import Notification
 from app.models.user import User
 from app.api.dependencies import require_moderator_or_admin
 from app.services.audit_services import create_audit_log
+from app.services.email_services import send_email
 
 
 router = APIRouter(
@@ -31,7 +33,23 @@ def get_pending_recipes(
     return recipes
 
 
-# 2. Approve a recipe
+# 2. View all recipes with their current database status
+@router.get("/recipes")
+def get_all_moderation_recipes(
+    db: Session = Depends(get_db),
+    moderator: User = Depends(require_moderator_or_admin)
+):
+    recipes = (
+        db.query(Recipe)
+        .filter(Recipe.status != "archived")
+        .order_by(Recipe.created_at.desc())
+        .all()
+    )
+
+    return recipes
+
+
+# 3. Approve a recipe
 @router.post("/{recipe_id}/approve")
 def approve_recipe(
     recipe_id: int,
@@ -55,6 +73,10 @@ def approve_recipe(
             detail="Recipe is not pending moderation"
         )
 
+    author = db.query(User).filter(
+        User.id == recipe.author_id
+    ).first()
+
     recipe.status = "published"
 
     moderation = RecipeModeration(
@@ -64,7 +86,6 @@ def approve_recipe(
         comments=comments
     )
 
-    # Create notification for recipe author
     notification = Notification(
         recipient_id=recipe.author_id,
         actor_id=moderator.id,
@@ -81,7 +102,6 @@ def approve_recipe(
     db.add(moderation)
     db.add(notification)
 
-    # Save recipe status, moderation and notification together
     db.commit()
 
     db.refresh(recipe)
@@ -96,12 +116,29 @@ def approve_recipe(
         details="Recipe approved by moderator/admin"
     )
 
+    # Send approval email to recipe author
+    if author and author.email:
+        send_email(
+            recipient=author.email,
+            subject="Your Recipe Has Been Approved - Cooking Recipe Portal",
+            message=(
+                f"Hello {author.display_name},\n\n"
+                "Great news! Your recipe has been approved.\n\n"
+                f"Recipe: {recipe.title}\n"
+                f"Status: Approved and Published\n\n"
+                "Your recipe is now available in Cooking Recipe Portal.\n\n"
+                "Thank you for sharing your recipe with our community!\n\n"
+                "Regards,\n"
+                "Cooking Recipe Portal"
+            )
+        )
+
     return {
         "message": "Recipe approved and published successfully"
     }
 
 
-# 3. Reject a recipe
+# 4. Reject a recipe
 @router.post("/{recipe_id}/reject")
 def reject_recipe(
     recipe_id: int,
@@ -131,16 +168,21 @@ def reject_recipe(
             detail="Recipe is not pending moderation"
         )
 
+    author = db.query(User).filter(
+        User.id == recipe.author_id
+    ).first()
+
+    rejection_reason = comments.strip()
+
     recipe.status = "rejected"
 
     moderation = RecipeModeration(
         recipe_id=recipe.id,
         moderator_id=moderator.id,
         status="rejected",
-        comments=comments.strip()
+        comments=rejection_reason
     )
 
-    # Create notification for recipe author
     notification = Notification(
         recipient_id=recipe.author_id,
         actor_id=moderator.id,
@@ -149,7 +191,7 @@ def reject_recipe(
         title="Recipe Needs Changes",
         message=(
             f'Your recipe "{recipe.title}" was not approved. '
-            f"Reason: {comments.strip()}"
+            f"Reason: {rejection_reason}"
         ),
         is_read=False
     )
@@ -157,7 +199,6 @@ def reject_recipe(
     db.add(moderation)
     db.add(notification)
 
-    # Save recipe status, moderation and notification together
     db.commit()
 
     db.refresh(recipe)
@@ -172,12 +213,32 @@ def reject_recipe(
         details="Recipe rejected by moderator/admin"
     )
 
+    # Send rejection email to recipe author
+    if author and author.email:
+        send_email(
+            recipient=author.email,
+            subject="Recipe Update Required - Cooking Recipe Portal",
+            message=(
+                f"Hello {author.display_name},\n\n"
+                "Your submitted recipe needs some changes "
+                "before it can be published.\n\n"
+                f"Recipe: {recipe.title}\n"
+                "Status: Rejected\n\n"
+                f"Moderator's Comments: {rejection_reason}\n\n"
+                "Please log in to Cooking Recipe Portal, "
+                "edit your recipe and submit it again for review.\n\n"
+                "Thank you for contributing to our community.\n\n"
+                "Regards,\n"
+                "Cooking Recipe Portal"
+            )
+        )
+
     return {
         "message": "Recipe rejected successfully"
     }
 
 
-# 4. Moderator dashboard statistics
+# 5. Moderator dashboard statistics
 @router.get("/stats")
 def get_moderation_stats(
     db: Session = Depends(get_db),
@@ -210,7 +271,7 @@ def get_moderation_stats(
     }
 
 
-# 5. Moderation history
+# 6. Moderation history
 @router.get("/history")
 def get_moderation_history(
     db: Session = Depends(get_db),
@@ -245,5 +306,5 @@ def get_moderation_history(
             "comments": moderation.comments,
             "reviewed_at": moderation.reviewed_at
         }
-        for moderation,     recipe, moderator_user in history
+        for moderation, recipe, moderator_user in history
     ]

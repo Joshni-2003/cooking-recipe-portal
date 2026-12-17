@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -11,6 +12,8 @@ from app.schemas.user import (
     ModeratorCreate
 )
 from app.core.security import hash_password
+from app.services.email_services import send_email
+
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -115,6 +118,34 @@ def create_moderator(
     db.add(moderator)
     db.commit()
     db.refresh(moderator)
+
+    # Send moderator account creation email
+    subject = "Moderator Account Created - Cooking Recipe Portal"
+
+    message = f"""
+Hello {moderator.display_name},
+
+Your Moderator account has been successfully created
+in Cooking Recipe Portal.
+
+Account Details:
+Name: {moderator.display_name}
+Email: {moderator.email}
+Role: Moderator
+
+You can now log in to Cooking Recipe Portal
+using your registered email and the password
+provided during account creation.
+
+Thank you,
+Cooking Recipe Portal Admin
+"""
+
+    send_email(
+        recipient=moderator.email,
+        subject=subject,
+        message=message
+    )
 
     return moderator
 

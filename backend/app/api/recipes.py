@@ -28,7 +28,9 @@ from app.schemas.recipe import (
 )
 
 from app.schemas.tag import RecipeTagAssign, TagResponse
+
 from app.services.audit_services import create_audit_log
+from app.services.email_services import send_email
 
 
 router = APIRouter(prefix="/recipes", tags=["Recipes"])
@@ -274,6 +276,7 @@ def create_recipe(
         author_id=user.id,
         category_id=data.category_id,
         title=data.title,
+        cuisine=data.cuisine,
         description=data.description,
         image_url=data.image_url,
         prep_time_minutes=data.prep_time_minutes,
@@ -310,7 +313,7 @@ def create_recipe(
 
 
 # --------------------------------------------------
-# 2. LIST PUBLISHED RECIPES
+# 2. LIST PUBLISHED RECIPES - PUBLIC ACCESS
 # --------------------------------------------------
 
 @router.get(
@@ -428,7 +431,6 @@ def list_my_recipes(
     if not recipe_ids:
         return []
 
-    # Get average star ratings
     rating_records = db.query(
         Rating.recipe_id,
         func.avg(Rating.score).label("average_rating")
@@ -444,7 +446,6 @@ def list_my_recipes(
         for record in rating_records
     }
 
-    # Get active review counts
     review_records = db.query(
         Review.recipe_id,
         func.count(Review.id).label("review_count")
@@ -461,7 +462,6 @@ def list_my_recipes(
         for record in review_records
     }
 
-    # Get latest rejection reasons
     rejection_records = db.query(RecipeModeration).filter(
         RecipeModeration.recipe_id.in_(recipe_ids),
         RecipeModeration.status == "rejected"
@@ -475,7 +475,6 @@ def list_my_recipes(
         if record.recipe_id not in latest_reasons:
             latest_reasons[record.recipe_id] = record.comments
 
-    # Attach rating and review information
     for recipe in recipes:
         recipe.average_rating = rating_map.get(recipe.id, 0.0)
         recipe.review_count = review_map.get(recipe.id, 0)
@@ -485,7 +484,7 @@ def list_my_recipes(
 
 
 # --------------------------------------------------
-# 4. GET RECIPE DETAILS
+# 4. GET RECIPE DETAILS - PUBLIC ACCESS
 # --------------------------------------------------
 
 @router.get(
@@ -494,8 +493,7 @@ def list_my_recipes(
 )
 def get_recipe(
     recipe_id: int,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     recipe = db.query(Recipe).options(
         joinedload(Recipe.ingredients),
@@ -505,16 +503,22 @@ def get_recipe(
     ).first()
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     if recipe.status != "published":
-        check_recipe_access(recipe, user)
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found or not available"
+        )
 
     return recipe
 
 
 # --------------------------------------------------
-# 5. GET TAGS ASSIGNED TO A RECIPE
+# 5. GET RECIPE TAGS - PUBLIC ACCESS
 # --------------------------------------------------
 
 @router.get(
@@ -523,16 +527,15 @@ def get_recipe(
 )
 def get_recipe_tags(
     recipe_id: int,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     recipe = db.get(Recipe, recipe_id)
 
-    if not recipe:
-        raise HTTPException(404, "Recipe not found")
-
-    if recipe.status != "published":
-        check_recipe_access(recipe, user)
+    if not recipe or recipe.status != "published":
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found or not available"
+        )
 
     tags = db.query(DietaryTag).join(
         RecipeTag,
@@ -639,7 +642,9 @@ def remove_recipe_tag(
     db.delete(recipe_tag)
     db.commit()
 
-    return {"message": "Recipe tag removed successfully"}
+    return {
+        "message": "Recipe tag removed successfully"
+    }
 
 
 # --------------------------------------------------
@@ -746,7 +751,9 @@ def delete_recipe(
         details="Recipe archived successfully"
     )
 
-    return {"message": "Recipe archived successfully"}
+    return {
+        "message": "Recipe archived successfully"
+    }
 
 
 # --------------------------------------------------
@@ -762,20 +769,23 @@ def submit_recipe(
     recipe = db.get(Recipe, recipe_id)
 
     if not recipe:
-        raise HTTPException(404, "Recipe not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Recipe not found"
+        )
 
     check_recipe_access(recipe, user)
 
     if recipe.status not in ["draft", "rejected"]:
         raise HTTPException(
-            400,
-            "Recipe cannot be submitted"
+            status_code=400,
+            detail="Recipe cannot be submitted"
         )
 
     if not recipe.ingredients or not recipe.steps:
         raise HTTPException(
-            400,
-            "Add ingredients and steps first"
+            status_code=400,
+            detail="Add ingredients and steps first"
         )
 
     settings = db.query(AdminSetting).filter(
@@ -788,6 +798,9 @@ def submit_recipe(
             detail="Recipe submissions are currently disabled"
         )
 
+    email_recipients = []
+
+    # AUTOMATIC APPROVAL
     if settings and settings.automatic_approval:
 
         recipe.status = "published"
@@ -820,16 +833,19 @@ def submit_recipe(
         audit_action = "AUTO_APPROVE"
         audit_details = "Recipe automatically approved by admin settings"
 
+    # NORMAL MODERATION
     else:
 
         recipe.status = "pending"
 
         moderators = db.query(User).filter(
             User.role.in_(["admin", "moderator"]),
+            User.status == "active",
             User.id != user.id
         ).all()
 
         for moderator in moderators:
+
             notification = Notification(
                 recipient_id=moderator.id,
                 actor_id=user.id,
@@ -844,6 +860,12 @@ def submit_recipe(
             )
 
             db.add(notification)
+
+            if moderator.email:
+                email_recipients.append({
+                    "email": moderator.email,
+                    "name": moderator.display_name
+                })
 
         message = "Recipe submitted for moderation"
         audit_action = "SUBMIT"
@@ -861,4 +883,24 @@ def submit_recipe(
         details=audit_details
     )
 
-    return {"message": message}
+    # SEND EMAIL TO ACTIVE ADMIN AND MODERATORS
+    for recipient in email_recipients:
+
+        send_email(
+            recipient=recipient["email"],
+            subject="New Recipe Submitted - Cooking Recipe Portal",
+            message=(
+                f"Hello {recipient['name']},\n\n"
+                "A new recipe has been submitted for moderation.\n\n"
+                f"Recipe: {recipe.title}\n"
+                f"Submitted by: {user.display_name}\n\n"
+                "Please log in to Cooking Recipe Portal "
+                "to review this recipe.\n\n"
+                "Regards,\n"
+                "Cooking Recipe Portal"
+            )
+        )
+
+    return {
+        "message": message
+    }

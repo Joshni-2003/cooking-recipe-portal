@@ -17,6 +17,10 @@ class RecipeCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
     description: str | None = None
     category_id: int
+
+    # Cuisine information
+    cuisine: str | None = None
+
     image_url: str | None = None
     prep_time_minutes: int | None = None
     cook_time_minutes: int | None = None
@@ -47,6 +51,10 @@ class RecipeUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
     category_id: int | None = None
+
+    # Cuisine information
+    cuisine: str | None = None
+
     image_url: str | None = None
     prep_time_minutes: int | None = None
     cook_time_minutes: int | None = None
@@ -61,6 +69,10 @@ class RecipeResponse(BaseModel):
     author_id: int
     category_id: int
     title: str
+
+    # Cuisine information
+    cuisine: str | None = None
+
     description: str | None
     image_url: str | None
     prep_time_minutes: int | None
