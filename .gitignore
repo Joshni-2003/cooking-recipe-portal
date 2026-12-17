@@ -1,13 +1,23 @@
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+
+# Python virtual environments
 .venv/
 venv/
+
+# Node dependencies
 node_modules/
+
+# Python cache files
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
+
+# Operating system files
 .DS_Store
 
 # Local editor settings
@@ -16,6 +26,13 @@ __pycache__/
 # Previous frontend Git history backup
 frontend-review-git-backup/
 
-# Runtime uploaded images
-backend/uploads/
-backend/uploads_old
+# Ignore old runtime uploads folder
+backend/uploads_old/
+
+# Keep recipe images in backend/uploads
+backend/uploads/*
+!backend/uploads/
+!backend/uploads/*.jpg
+!backend/uploads/*.jpeg
+!backend/uploads/*.png
+!backend/uploads/*.webp
