@@ -6,6 +6,10 @@ import { apiRequest, getImageUrl } from '../api';
 import { recipes as staticRecipes } from '../data/recipes';
 import heroImage from '../assets/recipe-hero.jpg';
 
+// ==========================================
+// COMMON HELPERS
+// ==========================================
+
 const getItems = data => {
     if (Array.isArray(data)) return data;
     if (Array.isArray(data?.items)) return data.items;
@@ -25,41 +29,52 @@ const getAuthor = recipe =>
     recipe?.submitted_by ||
     'Community Member';
 
-// Get recipe image from backend or frontend static recipe data.
+// ==========================================
+// RECIPE IMAGE HELPER
+// ==========================================
+
 const getImage = recipe => {
     const image =
         recipe?.image_url ||
+        recipe?.recipe_image ||
         recipe?.image ||
         recipe?.imageUrl ||
+        recipe?.recipe?.image_url ||
+        recipe?.recipe?.recipe_image ||
+        recipe?.recipe?.image ||
+        recipe?.recipe?.imageUrl ||
         '';
 
     if (typeof image === 'string' && image.trim()) {
         const imagePath = image.trim();
 
-        // A /src/assets/ URL is a frontend source path.
-        // It must not be loaded from the FastAPI backend.
-        const isInvalidFrontendSourceUrl =
-            imagePath.includes('/src/assets/');
+        if (
+            imagePath.startsWith('http://') ||
+            imagePath.startsWith('https://') ||
+            imagePath.startsWith('data:') ||
+            imagePath.startsWith('blob:')
+        ) {
+            return imagePath;
+        }
 
-        if (!isInvalidFrontendSourceUrl) {
-            if (
-                imagePath.startsWith('http://') ||
-                imagePath.startsWith('https://') ||
-                imagePath.startsWith('data:') ||
-                imagePath.startsWith('blob:') ||
-                imagePath.startsWith('/assets/')
-            ) {
-                return imagePath;
-            }
-
+        if (imagePath.includes('/src/assets/')) {
+            // Invalid frontend source path.
+            // Continue to static fallback.
+        } else if (imagePath.startsWith('/assets/')) {
+            return imagePath;
+        } else {
             return getImageUrl(imagePath);
         }
     }
 
-    // Use the imported frontend image when the backend
-    // provides an invalid /src/assets/ URL or no image.
+    // Static image fallback
     const recipeTitle = String(
-        recipe?.title || recipe?.name || ''
+        recipe?.title ||
+        recipe?.name ||
+        recipe?.recipe_title ||
+        recipe?.recipe?.title ||
+        recipe?.recipe?.name ||
+        ''
     ).trim().toLowerCase();
 
     if (!recipeTitle) return '';
@@ -75,7 +90,10 @@ const getImage = recipe => {
     return matchingRecipe?.image || '';
 };
 
-// Convert backend status into dashboard status.
+// ==========================================
+// NORMALIZE STATUS
+// ==========================================
+
 const normalizeStatus = status => {
     const value = String(status || '').toLowerCase();
 
@@ -94,6 +112,10 @@ const normalizeStatus = status => {
     return value || 'Unknown';
 };
 
+// ==========================================
+// RELATIVE TIME
+// ==========================================
+
 const getRelativeTime = value => {
     if (!value) return 'Recently';
 
@@ -111,6 +133,10 @@ const getRelativeTime = value => {
 
     return days === 1 ? '1 day ago' : `${days} days ago`;
 };
+
+// ==========================================
+// MODERATOR DASHBOARD
+// ==========================================
 
 function ModeratorDashboard() {
     const { user } = useAuth();
@@ -150,8 +176,6 @@ function ModeratorDashboard() {
             const allRecipes = getItems(allRecipesData);
             const historyItems = getItems(historyData);
 
-            // Current recipe status comes ONLY from
-            // the /moderation/recipes database endpoint.
             const recipeMap = new Map();
 
             allRecipes.forEach(recipe => {
@@ -169,9 +193,6 @@ function ModeratorDashboard() {
                 });
             });
 
-            // History is kept separately.
-            // It must NEVER overwrite current recipe status.
-
             setRecipes(Array.from(recipeMap.values()));
             setHistory(historyItems);
 
@@ -188,6 +209,36 @@ function ModeratorDashboard() {
     useEffect(() => {
         loadDashboard();
     }, [loadDashboard]);
+
+    // ==========================================
+    // HISTORY IMAGE DATA
+    // MATCH HISTORY recipe_id WITH RECIPE ID
+    // ==========================================
+
+    const getHistoryImageData = record => {
+        const matchingRecipe = recipes.find(
+            recipe =>
+                String(recipe.id) === String(record.recipe_id)
+        );
+
+        const title =
+            matchingRecipe?.title ||
+            record.recipe_title ||
+            record.recipe?.title ||
+            record.recipe?.name ||
+            'Recipe';
+
+        return {
+            title,
+            imageUrl:
+                matchingRecipe?.imageUrl ||
+                getImage({
+                    ...record,
+                    ...(record.recipe || {}),
+                    title
+                })
+        };
+    };
 
     // ==========================================
     // DASHBOARD COUNTS
@@ -370,14 +421,32 @@ function ModeratorDashboard() {
                 {recipe.imageUrl ? (
                     <img
                         src={recipe.imageUrl}
-                        alt={recipe.title}
+                        alt={recipe.title || 'Recipe'}
                         loading="lazy"
+                        onError={event => {
+                            event.currentTarget.style.display = 'none';
+
+                            const placeholder =
+                                event.currentTarget.parentElement
+                                    ?.querySelector(
+                                        '.moderator-image-placeholder'
+                                    );
+
+                            if (placeholder) {
+                                placeholder.style.display = 'flex';
+                            }
+                        }}
                     />
-                ) : (
-                    <div className="moderator-image-placeholder">
-                        🍲
-                    </div>
-                )}
+                ) : null}
+
+                <div
+                    className="moderator-image-placeholder"
+                    style={{
+                        display: recipe.imageUrl ? 'none' : 'flex'
+                    }}
+                >
+                    🍲
+                </div>
             </div>
         );
     }
@@ -563,31 +632,22 @@ function ModeratorDashboard() {
                                             .toLowerCase()
                                             .includes('reject');
 
+                                    const historyImage =
+                                        getHistoryImageData(record);
+
                                     return (
                                         <div
                                             className="activity-item"
                                             key={record.id ?? index}
                                         >
                                             {renderRecipeImage(
-                                                {
-                                                    title:
-                                                        record.recipe_title ||
-                                                        record.recipe?.title,
-                                                    imageUrl: getImage({
-                                                        ...(record.recipe || {}),
-                                                        title:
-                                                            record.recipe?.title ||
-                                                            record.recipe_title
-                                                    })
-                                                },
+                                                historyImage,
                                                 'activity-image'
                                             )}
 
                                             <div className="activity-info">
                                                 <strong>
-                                                    {record.recipe_title ||
-                                                        record.recipe?.title ||
-                                                        'Recipe'}
+                                                    {historyImage.title}
                                                 </strong>
 
                                                 <span>
@@ -770,31 +830,22 @@ function ModeratorDashboard() {
                                             .toLowerCase()
                                             .includes('reject');
 
+                                    const historyImage =
+                                        getHistoryImageData(record);
+
                                     return (
                                         <div
                                             className="moderator-history-item"
                                             key={record.id ?? index}
                                         >
                                             {renderRecipeImage(
-                                                {
-                                                    title:
-                                                        record.recipe_title ||
-                                                        record.recipe?.title,
-                                                    imageUrl: getImage({
-                                                        ...(record.recipe || {}),
-                                                        title:
-                                                            record.recipe?.title ||
-                                                            record.recipe_title
-                                                    })
-                                                },
+                                                historyImage,
                                                 'history-image'
                                             )}
 
                                             <div className="history-item-info">
                                                 <strong>
-                                                    {record.recipe_title ||
-                                                        record.recipe?.title ||
-                                                        'Recipe'}
+                                                    {historyImage.title}
                                                 </strong>
 
                                                 <span

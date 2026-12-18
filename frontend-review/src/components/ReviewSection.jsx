@@ -62,6 +62,37 @@ function loadSavedReports() {
 }
 
 // ==========================================
+// CHECK HTTP ERROR STATUS
+// ==========================================
+
+function getErrorStatus(error) {
+    return (
+        Number(error?.status) ||
+        Number(error?.statusCode) ||
+        Number(error?.response?.status) ||
+        Number(error?.cause?.status) ||
+        0
+    );
+}
+
+function isNotFoundError(error) {
+    const status = getErrorStatus(error);
+
+    const message = String(
+        error?.message ||
+        error?.detail ||
+        error?.response?.data?.detail ||
+        ''
+    ).toLowerCase();
+
+    return (
+        status === 404 ||
+        message.includes('404') ||
+        message.includes('not found')
+    );
+}
+
+// ==========================================
 // SYNC MY REVIEWS
 // ==========================================
 
@@ -83,7 +114,6 @@ function syncMyReviews(
 
         const existingReviews = Array.isArray(saved) ? saved : [];
 
-        // Preserve reviews belonging to other recipes and recipe types.
         const otherReviews = existingReviews.filter(review => {
             const sameRecipeId =
                 String(review.recipeId) === String(recipeId);
@@ -175,7 +205,6 @@ function ReviewSection({
         currentRole === 'moderator' ||
         currentRole === 'admin';
 
-    // Separate storage for static and database recipes.
     const storageKey = isDatabaseRecipe
         ? `recipe-reviews-db-${recipeId}`
         : `recipe-reviews-static-${recipeId}`;
@@ -278,6 +307,7 @@ function ReviewSection({
             if (!isAuthenticated || !loggedInUser || authLoading) {
                 setReviews(savedLocalReviews);
                 setMyBackendRating(null);
+                setRating(0);
 
                 if (authLoading) {
                     setLoadingReviews(false);
@@ -285,6 +315,7 @@ function ReviewSection({
                 }
             }
 
+            // Load rating summary.
             const summaryRequest = isDatabaseRecipe
                 ? getRatingSummary(recipeId)
                 : getStaticRatingSummary(recipeId);
@@ -313,6 +344,7 @@ function ReviewSection({
                 return;
             }
 
+            // Load backend reviews.
             const reviewRequest = isDatabaseRecipe
                 ? getRecipeReviews(recipeId)
                 : getStaticRecipeReviews(recipeId);
@@ -347,6 +379,10 @@ function ReviewSection({
                 );
             }
 
+            // ======================================
+            // LOAD CURRENT USER RATING
+            // ======================================
+
             const myRatingRequest = isDatabaseRecipe
                 ? getMyRating(recipeId)
                 : getMyStaticRating(recipeId);
@@ -354,14 +390,28 @@ function ReviewSection({
             try {
                 const myRating = await myRatingRequest;
 
-                if (active) {
-                    setMyBackendRating(myRating || null);
-                    setRating(Number(myRating?.score || 0));
-                }
+                if (!active) return;
+
+                setMyBackendRating(myRating || null);
+                setRating(Number(myRating?.score || 0));
+
             } catch (error) {
-                if (active) {
-                    setMyBackendRating(null);
-                    setRating(0);
+                if (!active) return;
+
+                setMyBackendRating(null);
+                setRating(0);
+
+                if (isNotFoundError(error)) {
+                    // 404 means the user has not rated this recipe yet.
+                    // This is a normal situation, not an application error.
+                    console.info(
+                        'No previous rating found for this user and recipe.'
+                    );
+                } else {
+                    console.error(
+                        'Unable to load your rating:',
+                        error
+                    );
                 }
             }
 
@@ -815,6 +865,7 @@ function ReviewSection({
                     ).toLowerCase();
 
                     if (
+                        getErrorStatus(ratingError) === 409 ||
                         message.includes('409') ||
                         message.includes('already') ||
                         message.includes('exists')
@@ -1015,7 +1066,7 @@ function ReviewSection({
             String(report.reviewId) === String(review.id) &&
             String(report.recipeId) === String(recipeId) &&
             report.reporterId === reviewerId &&
-            report.status === 'Pending'
+            String(report.status).toLowerCase() === 'pending'
         ));
 
         if (alreadyReported) {
@@ -1190,9 +1241,7 @@ function ReviewSection({
                 </div>
             )}
 
-            {/* ======================================
-                CUSTOMER REVIEWS
-            ====================================== */}
+            {/* CUSTOMER REVIEWS */}
 
             <div className="reviews-list">
                 <h3>Customer Reviews</h3>
