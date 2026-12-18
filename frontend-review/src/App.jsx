@@ -42,7 +42,7 @@ function App() {
     return (
         <AuthProvider>
             <FavoritesProvider>
-                <BrowserRouter basename="/Cooking-Recipe-Portal">
+                <BrowserRouter basename="/cooking-recipe-portal">
 
                     <Navbar />
 
