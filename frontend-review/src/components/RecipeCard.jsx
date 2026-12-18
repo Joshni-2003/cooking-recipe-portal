@@ -22,31 +22,62 @@ function RecipeCard({ recipe }) {
 
     const favorite = isFavorite(favoriteIdentity);
 
+    // API base URL
     const apiBaseUrl = (
         import.meta.env.VITE_API_BASE_URL ||
         'http://127.0.0.1:8000'
     ).replace(/\/+$/, '');
 
+    // Vite base path for GitHub Pages
+    const basePath = import.meta.env.BASE_URL;
+
+    // Get image from recipe data
     const rawImage = recipe.image || recipe.image_url || '';
 
+    // Resolve image URL
     let imageSource = '';
 
-    if (typeof rawImage === 'string') {
+    if (typeof rawImage === 'string' && rawImage.trim()) {
+        const image = rawImage.trim();
+
+        // Already complete image URL
         if (
-            rawImage.startsWith('data:image/') ||
-            rawImage.startsWith('http://') ||
-            rawImage.startsWith('https://')
+            image.startsWith('data:image/') ||
+            image.startsWith('http://') ||
+            image.startsWith('https://') ||
+            image.startsWith('blob:')
         ) {
-            imageSource = rawImage;
-        } else if (
-            rawImage.startsWith('/src/assets/') ||
-            rawImage.startsWith('/assets/')
-        ) {
-            imageSource = rawImage;
-        } else if (rawImage.startsWith('/')) {
-            imageSource = `${apiBaseUrl}${rawImage}`;
+            imageSource = image;
         }
-    } else if (rawImage) {
+
+        // Already contains Vite base path
+        else if (image.startsWith(basePath)) {
+            imageSource = image;
+        }
+
+        // Static assets from Vite / GitHub Pages
+        else if (
+            image.startsWith('/assets/') ||
+            image.startsWith('/cooking-recipe-portal/assets/')
+        ) {
+            imageSource = `${basePath}${image.replace(/^\/+/, '') .replace(/^cooking-recipe-portal\//, '')}`;
+        }
+
+        // Backend uploaded images
+        else if (image.startsWith('/uploads/')) {
+            imageSource = `${apiBaseUrl}${image}`;
+        }
+
+        // Other backend absolute paths
+        else if (image.startsWith('/')) {
+            imageSource = `${apiBaseUrl}${image}`;
+        }
+
+        // Relative image paths
+        else {
+            imageSource = image;
+        }
+    } else if (rawImage && typeof rawImage !== 'string') {
         imageSource = rawImage;
     }
 
@@ -65,6 +96,7 @@ function RecipeCard({ recipe }) {
 
     const recipeUrl = `/recipes/${recipe.routeId || recipe.id}`;
 
+    // Favorite handler
     const handleFavorite = async () => {
         try {
             await toggleFavorite(favoriteIdentity);
@@ -82,7 +114,7 @@ function RecipeCard({ recipe }) {
         <article className="recipe-card">
             <div className="recipe-image-container">
 
-                {imageSource ? (
+                {imageSource && (
                     <img
                         src={imageSource}
                         alt={recipeName}
@@ -104,7 +136,7 @@ function RecipeCard({ recipe }) {
                             }
                         }}
                     />
-                ) : null}
+                )}
 
                 <div
                     className="recipe-image-fallback"
@@ -126,6 +158,7 @@ function RecipeCard({ recipe }) {
                             strokeWidth="2.5"
                             strokeLinejoin="round"
                         />
+
                         <path
                             d="M9 29h46M20 20c-3-4 3-6 0-10M32 20c-3-4 3-6 0-10M44 20c-3-4 3-6 0-10"
                             stroke="currentColor"
